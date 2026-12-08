@@ -3,7 +3,6 @@ import { PasswordPolicyViolationError } from './errors.js';
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_LENGTH = 128;
 
-/** Applies to new passwords only (provisioning), never to login attempts. */
 export function assertPasswordPolicy(password: string): void {
   // Spreading a string iterates Unicode code points, so an emoji counts as one character.
   const length = [...password].length;

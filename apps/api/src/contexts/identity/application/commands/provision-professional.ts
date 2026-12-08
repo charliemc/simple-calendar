@@ -27,11 +27,6 @@ export interface ProvisionProfessional {
   (input: ProvisionProfessionalInput): Promise<ProvisionProfessionalResult>;
 }
 
-/**
- * Creates a professional, or resets its password when the email already exists. Each path performs
- * a single write, so no transaction is needed; a concurrent run with the same new email fails on
- * the unique email constraint.
- */
 export function createProvisionProfessional({
   professionals,
   passwordHasher,

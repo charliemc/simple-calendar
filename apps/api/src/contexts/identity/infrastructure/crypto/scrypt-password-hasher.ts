@@ -16,7 +16,6 @@ const MAX_P = 16;
 const SALT_BYTES_RANGE = { min: 16, max: 64 } as const;
 const KEY_BYTES_RANGE = { min: 32, max: 64 } as const;
 
-/** A valid hash of a random throwaway value, for timing-safe checks when no professional matches. */
 export const DUMMY_PASSWORD_HASH =
   'scrypt$16384$8$1$o39PHBwt+sZx6PpafW6fpA==$MBfwvwgrOUmHbTQCmEf2J807degQLETFliQlI2y0dfl9y5kCloZVvjWyEexsWXGUh3CiDrRJQw3AFEfRt1o0XQ==';
 

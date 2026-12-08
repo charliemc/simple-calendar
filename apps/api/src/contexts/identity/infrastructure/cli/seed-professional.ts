@@ -21,7 +21,6 @@ The password is read from ${PASSWORD_VARIABLE} or, if unset, prompted in the ter
 `;
 
 export interface SeedProfessionalOptions {
-  /** Command-line arguments after the script path. */
   argv: string[];
   env: NodeJS.ProcessEnv;
   stdin: Readable & { isTTY?: boolean };
@@ -35,7 +34,6 @@ function parseEmail(argv: string[]): string | null {
     const { values } = parseArgs({ args: argv, options: { email: { type: 'string' } } });
     return values.email ?? null;
   } catch {
-    // Unknown options or a missing option value.
     return null;
   }
 }
@@ -49,7 +47,6 @@ async function readPassword({
   if (!isNil(fromEnv)) return fromEnv;
   if (!stdin.isTTY) return null;
 
-  // The prompt is visible on purpose: the script is run manually by the owner.
   const prompt = createInterface({ input: stdin, output: stdout });
   try {
     return await prompt.question('Password: ');

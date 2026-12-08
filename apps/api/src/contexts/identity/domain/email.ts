@@ -1,8 +1,6 @@
 import { InvalidEmailError } from './errors.js';
 
-// RFC 5321 limit for a forward path.
 const MAX_EMAIL_LENGTH = 254;
-// Pragmatic syntax check: one "@", no whitespace, and a dotted domain without empty labels.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
 
 export type Email = string & { readonly __brand: 'Email' };

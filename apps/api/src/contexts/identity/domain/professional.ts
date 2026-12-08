@@ -1,7 +1,6 @@
 import type { ProfessionalId } from '../../../shared/domain/professional-id.js';
 import type { Email } from './email.js';
 
-/** A professional as seen by `identity`: credentials and ownership only, nothing about scheduling. */
 export interface Professional {
   readonly id: ProfessionalId;
   readonly email: Email;
