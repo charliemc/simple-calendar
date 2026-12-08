@@ -39,7 +39,7 @@
 
 ### `fp-02-professional-identity-and-auth`
 
-- **Goal:** Implement the `identity` bounded context with the `professionals` SQL migration, single-owner seed script, `scrypt` password hashing, signed session auth (`HttpOnly` cookie / JWT), and an auth middleware exposing `ProfessionalId` to protected routes.
+- **Goal:** Implement the `identity` bounded context with the `professionals` SQL migration, single-owner seed script, `scrypt` password hashing, stateless `jose` JWT sent as a `Bearer` token, and an auth middleware exposing `ProfessionalId` to protected routes.
 - **Outcome:** Single owner can authenticate and access protected endpoints; unauthenticated access is rejected.
 
 ### `fp-03-calendar-settings-and-availability`
@@ -81,4 +81,5 @@ Deferred until after `fp-08` per `docs/constitution/mission.md`:
 - External calendar sync (Google, Outlook, iCal).
 - Multi-professional / multi-tenant support.
 - Client user accounts and login flows.
+- Login rate limiting / brute-force lockout (hardening required before any production deployment).
 - Variable-duration service catalog, approval workflows (`pending`), `completed`/`no_show` statuses, in-place rescheduling, and additive extra availability overrides.
