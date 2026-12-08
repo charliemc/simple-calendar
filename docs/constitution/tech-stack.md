@@ -112,7 +112,13 @@ apps/api/src/
    - Executed with Vitest against a real PostgreSQL instance (Docker Compose) with migrations applied and isolated test state between cases.
    - Must verify HTTP status codes, Zod error responses, auth enforcement, SQL persistence, and concurrent double-booking protection.
 
-## 7. Lightweight Architecture Decision Records (ADRs)
+## 7. Git Workflow & Branching
+
+- **`main` branch:** Always stays green and releasable; receives only validated documentation updates or completed Feature Phases.
+- **Feature Phase branches:** Each `fp-XX-<name>` phase is implemented on a dedicated branch created from `main` (e.g., `feat/fp-01-monorepo-and-api-bootstrap`, `feat/fp-02-professional-identity-and-auth`), and merged into `main` once Validation passes. Out-of-band fixes or docs updates use `fix/...` or `docs/...`.
+- **Commit messages:** Written strictly in English using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
+
+## 8. Lightweight Architecture Decision Records (ADRs)
 
 | ID | Decision | Rationale |
 | :--- | :--- | :--- |
