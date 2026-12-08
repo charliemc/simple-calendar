@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { StatusCodes } from 'http-status-codes';
 import { createPool } from '../../src/shared/infrastructure/database/pool.js';
 import { createApp } from '../../src/shared/infrastructure/http/create-app.js';
 import { testDatabaseUrl } from './test-database.js';
@@ -23,7 +24,7 @@ describe('GET /health', () => {
   it('returns 200 when PostgreSQL is reachable', async () => {
     const response = await request(createApp({ pool })).get('/health');
 
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(StatusCodes.OK);
     expect(response.body).toEqual({ status: 'ok', database: 'up' });
   });
 
@@ -34,7 +35,7 @@ describe('GET /health', () => {
 
     const response = await request(createApp({ pool: unreachablePool })).get('/health');
 
-    expect(response.status).toBe(503);
+    expect(response.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
     expect(response.body).toEqual({ status: 'error', database: 'down' });
     await unreachablePool.end();
   });
@@ -44,7 +45,7 @@ describe('fallback handlers', () => {
   it('returns a JSON 404 for unknown routes', async () => {
     const response = await request(createApp({ pool })).get('/unknown');
 
-    expect(response.status).toBe(404);
+    expect(response.status).toBe(StatusCodes.NOT_FOUND);
     expect(response.body).toEqual({ error: 'Not Found' });
   });
 
@@ -54,7 +55,7 @@ describe('fallback handlers', () => {
       .set('Content-Type', 'application/json')
       .send('{bad');
 
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body).toEqual({ error: 'Invalid JSON payload' });
   });
 });

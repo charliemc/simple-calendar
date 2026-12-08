@@ -1,6 +1,7 @@
 import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { StatusCodes } from 'http-status-codes';
 import { errorHandler } from '../../src/shared/infrastructure/http/create-app.js';
 
 function appThrowing(error: Error) {
@@ -22,7 +23,7 @@ describe('errorHandler', () => {
 
     const response = await request(appThrowing(new Error('internal detail'))).get('/boom');
 
-    expect(response.status).toBe(500);
+    expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
     expect(response.body).toEqual({ error: 'Internal Server Error' });
     expect(log).toHaveBeenCalledWith(expect.stringContaining('internal detail'));
   });
@@ -34,7 +35,7 @@ describe('errorHandler', () => {
 
     const response = await request(app).post('/').send({ value: 'far too long for the limit' });
 
-    expect(response.status).toBe(413);
+    expect(response.status).toBe(StatusCodes.REQUEST_TOO_LONG);
     expect(response.body).toEqual({ error: 'Payload Too Large' });
   });
 });

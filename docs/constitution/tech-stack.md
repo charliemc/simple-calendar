@@ -50,6 +50,7 @@ simple-calendar/
 
 - **Runtime & Language:** Node.js (v26+ / LTS), TypeScript (`strict: true`, native ESM).
 - **HTTP Framework:** **Express 5** (native async error propagation, minimal middleware model).
+- **HTTP Status Codes:** Use the `StatusCodes` constants from **`http-status-codes`** instead of numeric literals.
 - **Boundary Input Validation:** **Zod** at the HTTP boundary for payload shape, primitive types, and syntactic limits (see Section 4 for the validation boundary rule).
 - **Database:** **PostgreSQL** (managed locally and for tests via Docker Compose).
 - **Data Access:** **`pg` (`node-postgres`)** with plain parameterized SQL queries and explicit transaction helpers (`BEGIN` / `COMMIT` / `ROLLBACK`). No ORM.
