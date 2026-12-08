@@ -1,0 +1,32 @@
+{
+  "name": "@simple-calendar/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "start": "node --env-file-if-exists=.env dist/server.js",
+    "test": "vitest run",
+    "test:unit": "vitest run --project unit",
+    "test:unit:changed": "vitest run --project unit --changed origin/main --passWithNoTests",
+    "test:integration": "vitest run --project integration",
+    "migrate:up": "node-pg-migrate up -m migrations",
+    "migrate:down": "node-pg-migrate down -m migrations"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "@types/supertest": "^7.2.1",
+    "dotenv": "^18.0.10",
+    "node-pg-migrate": "^9.0.1",
+    "supertest": "^7.3.2",
+    "vitest": "^5.1.2"
+  }
+}
