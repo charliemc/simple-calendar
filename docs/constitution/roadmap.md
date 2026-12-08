@@ -22,7 +22,7 @@
 | Phase                                        | Title                                            | Block   | Depends On | Status    |
 | :------------------------------------------- | :----------------------------------------------- | :------ | :--------- | :-------- |
 | `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                         | Block 1 | —          | Completed |
-| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Pending   |
+| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed |
 | `fp-02b-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02a`   | Pending   |
 | `fp-02c-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02b`   | Pending   |
 | `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02c`   | Pending   |
@@ -52,6 +52,7 @@
 
 - **Goal:** Add `JWT_SECRET` / `JWT_EXPIRES_IN`, `jose` token issuance, the `AuthenticateProfessional` command, the shared Zod validation error format, the context-module composition (`createApp({ pool, routers })`), and `POST /auth/login`.
 - **Outcome:** A professional obtains a `Bearer` JWT with valid credentials; invalid credentials get a generic `401`.
+- **Carried over from `fp-02a`:** Align the `scrypt` parameter bounds with a memory budget and pass a matching `maxmem`. Today Node's default 32 MiB scrypt limit only admits `N=2^14` with `r=8`, so the stored parameters cannot be raised without code changes. Budget memory and cost together with login latency.
 
 #### `fp-02c-authenticated-access`
 

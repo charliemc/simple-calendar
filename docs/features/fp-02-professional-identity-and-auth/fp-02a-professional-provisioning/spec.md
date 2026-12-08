@@ -192,30 +192,30 @@ CREATE TABLE professionals (
 
 ## 6. Acceptance Criteria
 
-- [ ] **AC-1 (Migration):** `0002_create_professionals.sql` applies and reverts cleanly on `simple_calendar_test`. Integration tests prove that:
+- [x] **AC-1 (Migration):** `0002_create_professionals.sql` applies and reverts cleanly on `simple_calendar_test`. Integration tests prove that:
   - the unique email constraint rejects violating inserts;
   - an insert without `id` is rejected.
-- [ ] **AC-2 (Shared kernel):** Unit tests cover `createProfessionalId` (valid UUID, uppercase normalized, non-UUID rejected) and that `randomUuidGenerator` produces ids that `createProfessionalId` accepts.
-- [ ] **AC-3 (Domain):** Unit tests cover:
+- [x] **AC-2 (Shared kernel):** Unit tests cover `createProfessionalId` (valid UUID, uppercase normalized, non-UUID rejected) and that `randomUuidGenerator` produces ids that `createProfessionalId` accepts.
+- [x] **AC-3 (Domain):** Unit tests cover:
   - `Email` normalization and rejection;
   - `PasswordPolicy` boundaries (11 / 12 / 128 / 129 code points);
   - `createProfessional` and `changePassword` (a new object is returned and the original is unchanged).
-- [ ] **AC-4 (Hasher):** Unit tests verify:
+- [x] **AC-4 (Hasher):** Unit tests verify:
   - a hash/verify round-trip;
   - that a wrong password fails;
   - that two hashes of the same password differ (random salt);
   - the stored format, and that parameters are read back from it;
   - that malformed or out-of-bounds hashes return `false`.
-- [ ] **AC-5 (Command):** Unit tests with in-memory fakes and a fixed `IdGenerator` cover:
+- [x] **AC-5 (Command):** Unit tests with in-memory fakes and a fixed `IdGenerator` cover:
   - create (the saved professional has the generated id);
   - same-email password update (same id, new hash);
   - invalid email and policy violations (nothing is saved).
-- [ ] **AC-6 (Repository):** Integration tests cover `findByEmail` (found, not found) and `save` (insert, then update by id with `updated_at` bumped).
-- [ ] **AC-7 (Seed CLI):** Integration tests run `runSeedProfessional` against `simple_calendar_test` using `SEED_PROFESSIONAL_PASSWORD`. They cover:
+- [x] **AC-6 (Repository):** Integration tests cover `findByEmail` (found, not found) and `save` (insert, then update by id with `updated_at` bumped).
+- [x] **AC-7 (Seed CLI):** Integration tests run `runSeedProfessional` against `simple_calendar_test` using `SEED_PROFESSIONAL_PASSWORD`. They cover:
   - create, and a password reset (the stored hash verifies the new password and no longer the old one);
   - a second email creating a second professional;
   - a missing `--email`, policy violations and a missing password source, each with exit code `1`.
   - Output never contains the password or the hash.
-- [ ] **AC-8 (Boundaries):** The ESLint rules in 4.8 are configured, and `npm run lint` passes.
-- [ ] **AC-9 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
-- [ ] **AC-10 (English-only):** All code, tests, migrations, comments and docs are in English.
+- [x] **AC-8 (Boundaries):** The ESLint rules in 4.8 are configured, and `npm run lint` passes.
+- [x] **AC-9 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
+- [x] **AC-10 (English-only):** All code, tests, migrations, comments and docs are in English.
