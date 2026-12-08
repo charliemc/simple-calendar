@@ -68,7 +68,8 @@ simple-calendar/
 
 - **Test Runner:** **Vitest** (Jest-compatible API with native TypeScript and ESM support).
 - **Static Checks:** `tsc --noEmit`, ESLint, Prettier.
-- **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` lint/format on staged files; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
+- **Import Order:** enforced by ESLint `simple-import-sort` and fixed with `eslint --fix`. Imports form groups separated by a blank line: side-effect imports, `node:` built-ins, external packages, then relative imports from the farthest (`../../`) to the nearest (`./`), alphabetical within each group. Exports are sorted too.
+- **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` auto-fixes lint and formatting on staged files with `eslint --fix` and `prettier --write`; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
 - **Continuous Integration:** **GitHub Actions** (`.github/workflows/ci.yml`) runs lint, format check, typecheck, build, and the full test suite against PostgreSQL on every pull request and push to `main`.
 
 ## 4. Architecture & Validation Boundaries (`apps/api`)
