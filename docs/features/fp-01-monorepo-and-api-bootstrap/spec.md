@@ -9,6 +9,7 @@ This phase verifies the entire toolchain (`TypeScript`, `Express 5`, `Zod`, `pg`
 ## 2. Scope Boundaries
 
 ### In Scope
+
 - Root `npm workspaces` manifest (`workspaces: ["apps/*", "packages/*"]`) with lean `package.json` files and dedicated root/workspace config files.
 - Prettier configuration (`.prettierrc`): `singleQuote: true`, `semi: true`, `useTabs: false`, `tabWidth: 2`, `printWidth: 100`, `trailingComma: "all"`, `endOfLine: "lf"`.
 - ESLint flat config (`eslint.config.mjs`), TypeScript base config (`tsconfig.base.json`), `.gitignore`.
@@ -25,6 +26,7 @@ This phase verifies the entire toolchain (`TypeScript`, `Express 5`, `Zod`, `pg`
 - `apps/api/src/server.ts` — Composition root loading `env`, creating the `pg.Pool`, starting HTTP `listen()`, and handling graceful shutdown (`SIGINT`/`SIGTERM`).
 
 ### Out of Scope
+
 - `identity` and `scheduling` bounded contexts (`fp-02` through `fp-06`).
 - `apps/web` and `packages/shared` source code (`fp-07`+).
 
@@ -72,6 +74,7 @@ simple-calendar/
 ## 4. Detailed Flows & Contracts
 
 ### 4.1 Environment Validation (`loadEnv`)
+
 - Reads raw environment variables (defaulting to `process.env`) and validates them via Zod:
   - `NODE_ENV`: `'development' | 'test' | 'production'` (default `'development'`).
   - `PORT`: coerced integer in range `1..65535` (default `3000`).
@@ -79,6 +82,7 @@ simple-calendar/
 - **Fail-fast behavior:** On missing or invalid variables, `loadEnv` throws a descriptive `Error` immediately during startup before creating any database pool or opening an HTTP port.
 
 ### 4.2 Database Pool & Transaction Helper (`pool.ts`)
+
 - `createPool(databaseUrl: string): Pool` constructs a `pg.Pool` without creating a module-level global singleton on import.
 - `withTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T>`:
   1. Checks out a client via `pool.connect()`.
@@ -89,6 +93,7 @@ simple-calendar/
   6. Always calls `client.release()` in `finally`.
 
 ### 4.3 HTTP Application & `GET /health`
+
 - `createApp({ pool }): Express` configures Express 5 without calling `listen()`:
   - `express.json()` middleware.
   - `GET /health` executes `SELECT 1` via `pool.query('SELECT 1')`:
@@ -98,12 +103,14 @@ simple-calendar/
   - **Global error handler:** Logs unexpected errors server-side (excluding sensitive credentials) and responds with `400 Bad Request` for malformed JSON syntax errors or `500 Internal Server Error` with `{ "error": "Internal Server Error" }` for unhandled failures.
 
 ### 4.4 Composition Root (`server.ts`)
+
 - Loads `env = loadEnv(process.env)`.
 - Creates `pool = createPool(env.DATABASE_URL)`.
 - Builds `app = createApp({ pool })` and starts listening on `env.PORT`.
 - Registers `SIGINT` and `SIGTERM` handlers that close the HTTP server and call `await pool.end()` before exiting cleanly.
 
 ### 4.5 Migrations (`node-pg-migrate`)
+
 - Configured to run plain `.sql` migration files from `apps/api/migrations/` using `DATABASE_URL`.
 - `0001_enable_btree_gist.sql` runs `CREATE EXTENSION IF NOT EXISTS btree_gist;` (with corresponding `-- Down Migration` or reversible SQL comment convention supported by `node-pg-migrate`).
 

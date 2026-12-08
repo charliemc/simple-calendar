@@ -39,6 +39,7 @@ simple-calendar/
 ```
 
 ### Dependency & Config Rules
+
 - Each app/package maintains its own `package.json` declaring **only** its own dependencies so `apps/api` and `apps/web` remain decoupled and independently deployable.
 - Keep all `package.json` files lean: tool configurations (`tsconfig`, `eslint`, `prettier`, `vitest`) live in dedicated configuration files rather than inside `package.json`.
 - Scope configurations to where they belong: monorepo-wide tooling lives at the root, while app-specific infrastructure and environment configs (such as Docker Compose, PostgreSQL init scripts, and `.env.example` for `apps/api`) live inside their corresponding app directory.
@@ -46,6 +47,7 @@ simple-calendar/
 ## 3. Technology Stack
 
 ### 3.1 Backend (`apps/api`)
+
 - **Runtime & Language:** Node.js (v26+ / LTS), TypeScript (`strict: true`, native ESM).
 - **HTTP Framework:** **Express 5** (native async error propagation, minimal middleware model).
 - **Boundary Input Validation:** **Zod** at the HTTP boundary for payload shape, primitive types, and syntactic limits (see Section 4 for the validation boundary rule).
@@ -57,10 +59,12 @@ simple-calendar/
 - **Cancellation Tokens:** Cryptographically random opaque tokens generated via Node's `crypto.randomBytes`.
 
 ### 3.2 Future Web Portal (`apps/web`)
+
 - **Stack Baseline:** Lightweight Single-Page Application (SPA) in **React + Vite + TypeScript**, consuming `apps/api` over HTTP/JSON.
 - **Deferred Decisions:** UI component/CSS approach and client routing/state libraries will be decided when entering the web feature phases.
 
 ### 3.3 Tooling & Quality Gates
+
 - **Test Runner:** **Vitest** (Jest-compatible API with native TypeScript and ESM support).
 - **Static Checks:** `tsc --noEmit`, ESLint, Prettier.
 - **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` lint/format on staged files; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
@@ -84,17 +88,20 @@ apps/api/src/
 ```
 
 ### Layer Responsibilities
+
 - **`domain/` (per context)**: Zero dependencies on Express, Zod, or `pg`. Owns the context's entities, value objects, domain errors, and business invariants (e.g., in `scheduling`: slot generation, `scheduled` → `cancelled` transition, `slot.startAt > now`, 365-day horizon, overlap invariants).
 - **`application/` (per context)**: Orchestrates use cases (`GetAvailableSlots`, `CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `AuthenticateProfessional`, etc.) using repository interfaces and explicit transaction boundaries.
 - **`infrastructure/` (per context)**: Implements HTTP transport (Express 5 routers), boundary DTO validation (Zod), PostgreSQL persistence (`pg` queries + SQL locking), password hashing, and token generation.
 
 ### Cross-Context Isolation Rule (How `Professional` Spans Contexts)
+
 - Concepts that appear in multiple contexts must **not** become a shared monolithic entity.
 - In **`identity`**, `Professional` is modeled strictly for authentication and ownership (`id`, login identifier, `passwordHash`). It has no knowledge of schedules or appointments.
 - In **`scheduling`**, `Professional` is referenced solely via a **`ProfessionalId` value object** (passed in from the authenticated boundary) and owns `CalendarSettings`, `Availability`, `BlockedPeriod`, and `Appointment`. `scheduling` must never import `identity` domain classes or query credential data.
 - Contexts communicate by primitive/value-object IDs at application/HTTP boundaries (and optional auth guard injection) with zero circular dependencies.
 
 ### Validation Separation Rule
+
 - **HTTP Boundary (`infrastructure/http`)**: Zod validates **only request shape, primitive types, and basic syntactic constraints** (required fields, string formats, bounded lengths).
 - **Domain & Application (`domain/`, `application/`)**: Value objects, entities, and use cases enforce **all business invariants** (slot alignment, past/active-slot rejection, 1-year horizon, zero overlaps, cancellation authority). Business rules must not live exclusively in HTTP middleware.
 
@@ -120,12 +127,12 @@ apps/api/src/
 
 ## 8. Lightweight Architecture Decision Records (ADRs)
 
-| ID | Decision | Rationale |
-| :--- | :--- | :--- |
-| **ADR-001** | TypeScript end-to-end with `npm workspaces` | Single language across API and future web portal without extra monorepo tooling; per-app `package.json` keeps dependencies isolated. |
-| **ADR-002** | Express 5 + Zod at HTTP boundary | Familiar, minimal HTTP layer with native async error handling; Zod handles boundary shape/primitive validation and TypeScript type inference while domain invariants stay in `domain/`/`application/`. |
-| **ADR-003** | PostgreSQL + plain SQL (`pg`) + `node-pg-migrate` (`.sql`) | Transparent SQL, zero ORM magic, direct access to PostgreSQL transactions and exclusion/locking features for overlap safety, and plain SQL migrations without external binaries. |
-| **ADR-004** | `date-fns` + `@date-fns/tz` with UTC `timestamptz` | Reliable DST-aware IANA timezone calculations for weekly availability rules paired with unambiguous UTC storage. |
-| **ADR-005** | Seeded single `professionals` record + `scrypt` + signed session/JWT | Fits the single-owner MVP without public signup flows or raw passwords in production environment variables. |
-| **ADR-006** | Vitest + dedicated root/workspace config files | Jest-compatible ergonomics with native ESM/TypeScript speed and lean `package.json` manifests. |
-| **ADR-007** | Pragmatic DDD bounded contexts (`identity`, `scheduling`) | Encapsulates `domain/`, `application/`, and `infrastructure/` inside each context; contexts reference cross-boundary actors solely by `ProfessionalId` without sharing monolithic entities. |
+| ID          | Decision                                                             | Rationale                                                                                                                                                                                              |
+| :---------- | :------------------------------------------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ADR-001** | TypeScript end-to-end with `npm workspaces`                          | Single language across API and future web portal without extra monorepo tooling; per-app `package.json` keeps dependencies isolated.                                                                   |
+| **ADR-002** | Express 5 + Zod at HTTP boundary                                     | Familiar, minimal HTTP layer with native async error handling; Zod handles boundary shape/primitive validation and TypeScript type inference while domain invariants stay in `domain/`/`application/`. |
+| **ADR-003** | PostgreSQL + plain SQL (`pg`) + `node-pg-migrate` (`.sql`)           | Transparent SQL, zero ORM magic, direct access to PostgreSQL transactions and exclusion/locking features for overlap safety, and plain SQL migrations without external binaries.                       |
+| **ADR-004** | `date-fns` + `@date-fns/tz` with UTC `timestamptz`                   | Reliable DST-aware IANA timezone calculations for weekly availability rules paired with unambiguous UTC storage.                                                                                       |
+| **ADR-005** | Seeded single `professionals` record + `scrypt` + signed session/JWT | Fits the single-owner MVP without public signup flows or raw passwords in production environment variables.                                                                                            |
+| **ADR-006** | Vitest + dedicated root/workspace config files                       | Jest-compatible ergonomics with native ESM/TypeScript speed and lean `package.json` manifests.                                                                                                         |
+| **ADR-007** | Pragmatic DDD bounded contexts (`identity`, `scheduling`)            | Encapsulates `domain/`, `application/`, and `infrastructure/` inside each context; contexts reference cross-boundary actors solely by `ProfessionalId` without sharing monolithic entities.            |

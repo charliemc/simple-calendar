@@ -8,10 +8,10 @@ Many scheduling tools introduce heavy SaaS complexity—multi-tenancy, mandatory
 
 ## 2. Target Audience & Actors
 
-| Actor | Role in the MVP | Authentication |
-| :--- | :--- | :--- |
-| **Professional** | Single calendar owner. Configures calendar settings, recurring availability, and blocks; views the schedule; manually creates or cancels appointments. | Authenticated single owner |
-| **Client** | End customer booking a time slot without creating an account. Views available slots, books an appointment with basic contact details, and may self-cancel via a unique cancellation token. | Unauthenticated guest (cancellation authorized by opaque token) |
+| Actor            | Role in the MVP                                                                                                                                                                            | Authentication                                                  |
+| :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
+| **Professional** | Single calendar owner. Configures calendar settings, recurring availability, and blocks; views the schedule; manually creates or cancels appointments.                                     | Authenticated single owner                                      |
+| **Client**       | End customer booking a time slot without creating an account. Views available slots, books an appointment with basic contact details, and may self-cancel via a unique cancellation token. | Unauthenticated guest (cancellation authorized by opaque token) |
 
 ## 3. MVP Scope Boundaries
 
@@ -54,30 +54,36 @@ All repository documentation, API contracts, tests, and source code must use the
 ## 5. Product Agreements & Business Rules
 
 ### 5.1 Timezone & Slot Generation
+
 - All recurring `Availability` rules are defined and evaluated in the `Professional`'s configured canonical `timezone`.
 - Bookable `AvailableSlot` windows are derived dynamically from `Availability` intervals using the configured `slotDurationMinutes`, minus any `BlockedPeriod` and any existing `scheduled` `Appointment`.
 - Modifying `CalendarSettings.slotDurationMinutes` or recurring `Availability` affects only future slot calculation; existing `scheduled` appointments preserve their original `startAt` and `endAt`.
 
 ### 5.2 Appointment Lifecycle & Instant Confirmation
+
 - Appointments are **confirmed automatically and instantaneously** upon booking—there is no manual approval step.
 - The lifecycle has only two states and one valid transition:
   - `scheduled` → `cancelled`
 - A `cancelled` appointment cannot be reactivated and immediately frees its time window for new bookings.
 
 ### 5.3 Zero Overlaps & Block Integrity
+
 - Two `scheduled` appointments must never overlap in time.
 - A `scheduled` appointment and a `BlockedPeriod` must never overlap in time.
 - Creating a `BlockedPeriod` that overlaps one or more existing `scheduled` appointments must be **rejected**; the `Professional` must cancel conflicting appointments before blocking that period.
 
 ### 5.4 Booking Window
+
 - **No past or in-progress slots:** A slot is bookable only if it has not started yet (`slot.startAt > now`). For example, if the current time is `10:35`, the `10:30–11:00` slot is not bookable.
 - **No minimum lead time:** Apart from rejecting past or already-started slots, the MVP imposes no additional minimum advance notice.
 - **Maximum booking horizon:** Slots may be booked up to **1 year ahead** (`maxBookingDaysAhead = 365` days by default).
 
 ### 5.5 Required & Optional Appointment Details
+
 - **Mandatory:** `clientName` and `clientPhone`.
 - **Optional:** `clientEmail` (validated format when provided) and `notes` (strictly bounded maximum length to prevent unbounded text).
 
 ### 5.6 Cancellation & Manual Booking Authority
+
 - **Client self-cancellation:** Upon creation, every `Appointment` generates a unique, unguessable `cancellationToken` returned to the caller. Using this token, a `Client` may cancel a `scheduled` appointment at any time before it starts (`now < appointment.startAt`).
 - **Professional management:** The `Professional` may cancel any `scheduled` appointment at any time and may also create appointments manually (e.g., for phone bookings) following the same slot availability, overlap, and required client data rules.
