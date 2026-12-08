@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import { createEmail } from './email.js';
+import { InvalidEmailError } from './errors.js';
+
+describe('createEmail', () => {
+  it('trims and lowercases the input', () => {
+    expect(createEmail('  Owner@Example.COM ')).toBe('owner@example.com');
+  });
+
+  it('treats differently cased inputs as the same email', () => {
+    expect(createEmail('Owner@Example.com') === createEmail('owner@example.com')).toBe(true);
+  });
+
+  it('accepts subdomains and plus addressing', () => {
+    expect(createEmail('first.last+tag@mail.example.co.uk')).toBe(
+      'first.last+tag@mail.example.co.uk',
+    );
+  });
+
+  it.each([
+    '',
+    '   ',
+    'owner',
+    'owner@',
+    '@example.com',
+    'owner@example',
+    'owner@@example.com',
+    'owner@exa@mple.com',
+    'own er@example.com',
+    'owner@example..com',
+    'owner@.example.com',
+    'owner@example.com.',
+  ])('rejects %j', (raw) => {
+    expect(() => createEmail(raw)).toThrow(InvalidEmailError);
+  });
+
+  it('accepts 254 characters and rejects 255', () => {
+    const domain = '@example.com';
+
+    expect(() => createEmail('a'.repeat(254 - domain.length) + domain)).not.toThrow();
+    expect(() => createEmail('a'.repeat(255 - domain.length) + domain)).toThrow(InvalidEmailError);
+  });
+
+  it('does not echo the rejected input', () => {
+    expect(() => createEmail('leaked-value')).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('leaked-value') }),
+    );
+  });
+});
