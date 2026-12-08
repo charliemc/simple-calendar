@@ -130,6 +130,7 @@ apps/api/src/
 
 - **HTTP Boundary (`infrastructure/http`)**: Zod validates **only request shape, primitive types, and basic syntactic constraints** (required fields, string formats, bounded lengths).
 - **Domain & Application (`domain/`, `application/`)**: Value objects, entities, and use cases enforce **all business invariants** (slot alignment, past/active-slot rejection, 1-year horizon, zero overlaps, cancellation authority). Business rules must not live exclusively in HTTP middleware.
+- **Database (`migrations/`)**: The schema carries **only integrity and concurrency constraints** (`PRIMARY KEY`, `NOT NULL`, `FOREIGN KEY`, `UNIQUE`, `EXCLUDE`). Format and business rules on values (email normalization, password policy, ranges, etc.) live only in the domain; no `CHECK` constraint duplicates them.
 
 ## 5. Concurrency & Data Integrity Strategy
 
