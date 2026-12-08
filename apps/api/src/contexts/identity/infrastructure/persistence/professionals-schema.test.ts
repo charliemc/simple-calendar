@@ -1,8 +1,10 @@
 import { randomUUID } from 'node:crypto';
+
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createPool } from '../../../../shared/infrastructure/database/pool.js';
+
 import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
+import { createPool } from '../../../../shared/infrastructure/database/pool.js';
 
 let pool: Pool;
 

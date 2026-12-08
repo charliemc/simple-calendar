@@ -1,9 +1,11 @@
 import { createInterface } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
+
 import { loadEnv } from '../../../../shared/infrastructure/config/env.js';
 import { createPool } from '../../../../shared/infrastructure/database/pool.js';
 import { randomUuidGenerator } from '../../../../shared/infrastructure/system/random-uuid-generator.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 import {
   createProvisionProfessional,
   type ProvisionProfessional,
@@ -11,7 +13,6 @@ import {
 import { InvalidEmailError, PasswordPolicyViolationError } from '../../domain/errors.js';
 import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
-import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 const PASSWORD_VARIABLE = 'SEED_PROFESSIONAL_PASSWORD';
 const USAGE = `Usage: npm run seed:professional -w @simple-calendar/api -- --email <email>

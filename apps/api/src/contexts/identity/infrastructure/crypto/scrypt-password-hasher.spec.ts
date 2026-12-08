@@ -1,5 +1,7 @@
 import { randomBytes, scryptSync } from 'node:crypto';
+
 import { describe, expect, it } from 'vitest';
+
 import { createScryptPasswordHasher, DUMMY_PASSWORD_HASH } from './scrypt-password-hasher.js';
 
 const hasher = createScryptPasswordHasher();

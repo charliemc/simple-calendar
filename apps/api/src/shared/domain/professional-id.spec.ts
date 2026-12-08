@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { createProfessionalId, InvalidProfessionalIdError } from './professional-id.js';
 
 describe('createProfessionalId', () => {

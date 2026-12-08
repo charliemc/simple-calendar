@@ -1,6 +1,7 @@
-import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
-import type { PasswordHasher } from '../../application/ports/password-hasher.js';
+import { randomBytes, scrypt, type ScryptOptions, timingSafeEqual } from 'node:crypto';
+
 import { isNil } from '../../../../shared/utils/type-checkers.js';
+import type { PasswordHasher } from '../../application/ports/password-hasher.js';
 
 const ALGORITHM = 'scrypt';
 const HASH_PARAMS = { N: 16_384, r: 8, p: 1 } as const;

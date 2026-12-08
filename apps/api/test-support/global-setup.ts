@@ -1,5 +1,7 @@
 import { fileURLToPath } from 'node:url';
+
 import { runner } from 'node-pg-migrate';
+
 import { testDatabaseUrl } from './test-database.js';
 
 export default async function setup(): Promise<void> {

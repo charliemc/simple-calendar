@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+
 import type { IdGenerator } from '../../../../shared/domain/id-generator.js';
 import { createProfessionalId } from '../../../../shared/domain/professional-id.js';
 import { createEmail, type Email } from '../../domain/email.js';

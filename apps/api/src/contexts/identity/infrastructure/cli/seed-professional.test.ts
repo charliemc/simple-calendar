@@ -1,14 +1,16 @@
 import { PassThrough, type Readable } from 'node:stream';
+
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
 import { createPool } from '../../../../shared/infrastructure/database/pool.js';
 import { randomUuidGenerator } from '../../../../shared/infrastructure/system/random-uuid-generator.js';
-import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 import { createProvisionProfessional } from '../../application/commands/provision-professional.js';
 import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
 import { runSeedProfessional } from './seed-professional.js';
-import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 const OLD_PASSWORD = 'first-secret-password';
 const NEW_PASSWORD = 'second-secret-password';

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { systemClock } from './system-clock.js';
 
 describe('systemClock', () => {

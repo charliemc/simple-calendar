@@ -1,9 +1,11 @@
 import { STATUS_CODES } from 'node:http';
+
 import express, { type ErrorRequestHandler, type Express } from 'express';
-import type { Pool } from 'pg';
 import { StatusCodes } from 'http-status-codes';
-import { createHealthRouter } from './health-router.js';
+import type { Pool } from 'pg';
+
 import { isNil } from '../../utils/type-checkers.js';
+import { createHealthRouter } from './health-router.js';
 
 interface HttpError extends Error {
   status?: number;

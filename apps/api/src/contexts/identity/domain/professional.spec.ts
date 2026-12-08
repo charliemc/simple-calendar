@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { createProfessionalId } from '../../../shared/domain/professional-id.js';
 import { createEmail } from './email.js';
 import { changePassword, createProfessional } from './professional.js';

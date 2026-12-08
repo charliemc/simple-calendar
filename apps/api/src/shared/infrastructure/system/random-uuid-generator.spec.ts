@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { createProfessionalId } from '../../domain/professional-id.js';
 import { randomUuidGenerator } from './random-uuid-generator.js';
 

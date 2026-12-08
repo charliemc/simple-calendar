@@ -1,10 +1,11 @@
+import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { StatusCodes } from 'http-status-codes';
+
+import { testDatabaseUrl } from '../../../../test-support/test-database.js';
 import { createPool } from '../database/pool.js';
 import { createApp } from './create-app.js';
-import { testDatabaseUrl } from '../../../../test-support/test-database.js';
 
 let pool: Pool;
 

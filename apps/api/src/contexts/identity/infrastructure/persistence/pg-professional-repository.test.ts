@@ -1,13 +1,14 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+
+import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
 import { createProfessionalId } from '../../../../shared/domain/professional-id.js';
 import { createPool } from '../../../../shared/infrastructure/database/pool.js';
-import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 import { createEmail } from '../../domain/email.js';
 import { changePassword, createProfessional } from '../../domain/professional.js';
 import type { ProfessionalRepository } from '../../domain/professional-repository.js';
 import { createPgProfessionalRepository } from './pg-professional-repository.js';
-import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 let pool: Pool;
 let repository: ProfessionalRepository;

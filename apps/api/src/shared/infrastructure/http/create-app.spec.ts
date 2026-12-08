@@ -1,7 +1,8 @@
 import express from 'express';
+import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { StatusCodes } from 'http-status-codes';
+
 import { errorHandler } from './create-app.js';
 
 function appThrowing(error: Error) {
