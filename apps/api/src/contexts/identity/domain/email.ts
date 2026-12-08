@@ -9,7 +9,7 @@ export function createEmail(raw: string): Email {
   const normalized = raw.trim().toLowerCase();
 
   if (normalized.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(normalized)) {
-    throw new InvalidEmailError();
+    throw new InvalidEmailError(MAX_EMAIL_LENGTH);
   }
 
   return normalized as Email;
