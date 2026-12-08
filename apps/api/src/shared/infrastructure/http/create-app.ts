@@ -1,0 +1,45 @@
+import { STATUS_CODES } from 'node:http';
+import express, { type ErrorRequestHandler, type Express } from 'express';
+import type { Pool } from 'pg';
+import { createHealthRouter } from './health-router.js';
+
+interface HttpError extends Error {
+  status?: number;
+  type?: string;
+}
+
+export const errorHandler: ErrorRequestHandler = (error: HttpError, _request, response, next) => {
+  if (response.headersSent) {
+    next(error);
+    return;
+  }
+
+  if (error.type === 'entity.parse.failed') {
+    response.status(400).json({ error: 'Invalid JSON payload' });
+    return;
+  }
+
+  // Other body parser failures (payload too large, unsupported charset...) are client errors too.
+  if (error.status !== undefined && error.status >= 400 && error.status < 500) {
+    response.status(error.status).json({ error: STATUS_CODES[error.status] ?? 'Bad Request' });
+    return;
+  }
+
+  // Log the stack only: extra error properties may carry request data or credentials.
+  console.error(error.stack ?? error.message);
+  response.status(500).json({ error: 'Internal Server Error' });
+};
+
+export function createApp({ pool }: { pool: Pool }): Express {
+  const app = express();
+
+  app.disable('x-powered-by');
+  app.use(express.json());
+  app.use(createHealthRouter(pool));
+  app.use((_request, response) => {
+    response.status(404).json({ error: 'Not Found' });
+  });
+  app.use(errorHandler);
+
+  return app;
+}
