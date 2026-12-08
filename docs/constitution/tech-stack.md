@@ -68,6 +68,7 @@ simple-calendar/
 - **Test Runner:** **Vitest** (Jest-compatible API with native TypeScript and ESM support).
 - **Static Checks:** `tsc --noEmit`, ESLint, Prettier.
 - **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` lint/format on staged files; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
+- **Continuous Integration:** **GitHub Actions** (`.github/workflows/ci.yml`) runs lint, format check, typecheck, build, and the full test suite against PostgreSQL on every pull request and push to `main`.
 
 ## 4. Architecture & Validation Boundaries (`apps/api`)
 
@@ -123,6 +124,8 @@ apps/api/src/
 
 - **`main` branch:** Always stays green and releasable; receives only validated documentation updates or completed Feature Phases.
 - **Feature Phase branches:** Each `fp-XX-<name>` phase is implemented on a dedicated branch created from `main` (e.g., `feat/fp-01-monorepo-and-api-bootstrap`, `feat/fp-02-professional-identity-and-auth`), and merged into `main` once Validation passes. Out-of-band fixes or docs updates use `fix/...` or `docs/...`.
+- **Pull requests:** Every change reaches `main` through a GitHub pull request (one per Feature Phase), which also carries the phase closing updates (spec and roadmap). Merging requires the owner's approval and green CI.
+- **Squash and merge:** `main` receives one commit per pull request, with a Conventional Commits subject and a body listing the branch commits for traceability.
 - **Commit messages:** Written strictly in English using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
 
 ## 8. Lightweight Architecture Decision Records (ADRs)

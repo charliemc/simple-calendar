@@ -124,14 +124,14 @@ simple-calendar/
 
 ## 6. Acceptance Criteria
 
-- [ ] **AC-1 (Monorepo & Configs):** Root `npm workspaces` resolves cleanly with lean `package.json` files, root tooling configs (`.prettierrc`, `eslint.config.mjs`, `tsconfig.base.json`, `.husky/{pre-commit,pre-push}`), and backend-scoped configs inside `apps/api/` (`vitest.config.ts`, `.env.example`, `docker-compose.yml`, `docker/postgres/init-databases.sql`).
-- [ ] **AC-2 (Quality Gates):** `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build` all pass with zero errors/warnings.
-- [ ] **AC-3 (Env Unit Tests):** Unit tests verify `loadEnv` accepts valid values, applies defaults for `NODE_ENV`/`PORT`, and throws on missing/invalid `DATABASE_URL` or invalid `PORT`.
-- [ ] **AC-4 (Transaction Unit/Integration Tests):** Tests verify `withTransaction` commits on success, rolls back on error, and releases the client in both cases.
-- [ ] **AC-5 (Migrations & PostgreSQL):** Running `node-pg-migrate` against `simple_calendar_test` in Docker Compose applies `0001_enable_btree_gist.sql` cleanly and enables the `btree_gist` extension.
-- [ ] **AC-6 (`GET /health` Integration Tests):**
+- [x] **AC-1 (Monorepo & Configs):** Root `npm workspaces` resolves cleanly with lean `package.json` files, root tooling configs (`.prettierrc`, `eslint.config.mjs`, `tsconfig.base.json`, `.husky/{pre-commit,pre-push}`), and backend-scoped configs inside `apps/api/` (`vitest.config.ts`, `.env.example`, `docker-compose.yml`, `docker/postgres/init-databases.sql`).
+- [x] **AC-2 (Quality Gates):** `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build` all pass with zero errors/warnings.
+- [x] **AC-3 (Env Unit Tests):** Unit tests verify `loadEnv` accepts valid values, applies defaults for `NODE_ENV`/`PORT`, and throws on missing/invalid `DATABASE_URL` or invalid `PORT`.
+- [x] **AC-4 (Transaction Unit/Integration Tests):** Tests verify `withTransaction` commits on success, rolls back on error, and releases the client in both cases.
+- [x] **AC-5 (Migrations & PostgreSQL):** Running `node-pg-migrate` against `simple_calendar_test` in Docker Compose applies `0001_enable_btree_gist.sql` cleanly and enables the `btree_gist` extension.
+- [x] **AC-6 (`GET /health` Integration Tests):**
   - `GET /health` returns `200` `{ "status": "ok", "database": "up" }` against live PostgreSQL.
   - `GET /health` returns `503` `{ "status": "error", "database": "down" }` when the database query fails.
   - Unknown route returns `404` `{ "error": "Not Found" }`.
   - Malformed JSON body returns `400` JSON error without leaking internals.
-- [ ] **AC-7 (English-Only Compliance):** All files, comments, migrations, tests, and documentation in the repository are written strictly in English.
+- [x] **AC-7 (English-Only Compliance):** All files, comments, migrations, tests, and documentation in the repository are written strictly in English.
