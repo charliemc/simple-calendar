@@ -2,7 +2,7 @@
 
 ## 1. Objective & Context
 
-Second sub-phase of `fp-02` (see `fp-02a-professional-provisioning` Section 1). A provisioned `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
+Second sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A provisioned `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
 
 The tracer bullet runs through the whole chain: HTTP → Zod validation → `AuthenticateProfessional` command → repository → `scrypt` → token issuance.
 
@@ -28,8 +28,7 @@ This sub-phase also establishes two shared pieces:
 ### Out of Scope
 
 - Token verification, `requireAuth` and `GET /auth/me` (`fp-02c`).
-- Login rate limiting / brute-force lockout. In this sub-phase the only mitigations are generic `401` responses and constant-time credential checks; lockout must be revisited before any production deployment.
-- Refresh tokens, revocation, logout and cookie transport (see `fp-02a` Section 2).
+- Everything listed in [`overview.md`](../overview.md) Section 3.
 
 ## 3. Architecture & File Layout
 

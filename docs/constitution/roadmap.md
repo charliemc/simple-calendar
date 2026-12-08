@@ -41,7 +41,7 @@
 
 ### `fp-02` — Professional Identity & Auth (split into sub-phases)
 
-`fp-02` is delivered as three vertical sub-phases, each with its own spec, branch and pull request.
+`fp-02` is delivered as three vertical sub-phases, each with its own spec, branch and pull request. See `docs/features/fp-02-professional-identity-and-auth/overview.md`.
 
 #### `fp-02a-professional-provisioning`
 

@@ -6,13 +6,7 @@ This sub-phase starts the **`identity` bounded context** with its first command:
 
 The seed script is the tracer bullet: CLI → `ProvisionProfessional` command → domain → `scrypt` → PostgreSQL.
 
-`fp-02` is split into three vertical sub-phases, each with its own branch and pull request:
-
-| Sub-phase                          | Delivers                                             | Kind    |
-| :--------------------------------- | :--------------------------------------------------- | :------ |
-| `fp-02a-professional-provisioning` | `seed:professional` creates or resets a professional | Command |
-| `fp-02b-professional-login`        | `POST /auth/login` issues a JWT                      | Command |
-| `fp-02c-authenticated-access`      | `requireAuth` middleware and `GET /auth/me`          | Query   |
+Part of `fp-02`: see [`overview.md`](../overview.md) for the phase objective, the sub-phase breakdown and the phase-wide out-of-scope list.
 
 This sub-phase also lays down the shared kernel that every later phase reuses: `ProfessionalId` and the `Clock` and `IdGenerator` ports (`tech-stack.md` ADR-008 to ADR-010).
 
@@ -31,11 +25,7 @@ This sub-phase also lays down the shared kernel that every later phase reuses: `
 ### Out of Scope
 
 - Login, JWT, HTTP endpoints and the auth middleware (`fp-02b`, `fp-02c`).
-- **Login rate limiting / brute-force lockout**: must be revisited before any production deployment.
-- Refresh tokens, server-side token revocation and a logout endpoint.
-- Cookie-based session transport (revisitable in `fp-08`).
-- Password change or email change endpoints (a password reset is done by re-running the seed script).
-- CORS configuration (decided with `apps/web` in `fp-07`).
+- Everything listed in [`overview.md`](../overview.md) Section 3.
 
 ## 3. Architecture & File Layout
 

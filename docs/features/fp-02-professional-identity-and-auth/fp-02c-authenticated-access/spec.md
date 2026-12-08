@@ -2,7 +2,7 @@
 
 ## 1. Objective & Context
 
-Third and last sub-phase of `fp-02` (see `fp-02a-professional-provisioning` Section 1). It adds two things:
+Third and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It adds two things:
 
 - **Token verification**, through the reusable **`requireAuth`** middleware, which exposes the authenticated `ProfessionalId` to downstream handlers.
 - **The first read-side query service**, used by `GET /auth/me`.
@@ -24,7 +24,7 @@ Third and last sub-phase of `fp-02` (see `fp-02a-professional-provisioning` Sect
 
 ### Out of Scope
 
-- See `fp-02a` Section 2 (rate limiting, refresh tokens, revocation, cookies, CORS).
+- Everything listed in [`overview.md`](../overview.md) Section 3.
 
 ## 3. Architecture & File Layout
 
