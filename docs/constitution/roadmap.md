@@ -3,69 +3,79 @@
 ## 1. Delivery Strategy
 
 `simple-calendar` follows **vertical incremental delivery** with a **backend-first** sequence:
+
 1. Complete and validate the entire backend scheduling core (`apps/api`) across `fp-01` through `fp-06`.
 2. Build and validate the lightweight web portal (`apps/web`) across `fp-07` and `fp-08`.
 3. Every `fp-XX-<name>` phase is planned in `docs/features/fp-XX-<name>/spec.md`, implemented via TDD (`Red-Green-Refactor`), and validated before moving to the next phase.
 
 ## 2. Functional Blocks
 
-| Block | Name | Purpose | Phases |
-| :--- | :--- | :--- | :--- |
-| **Block 1** | **Monorepo Foundation & Owner Identity** | Establish the TypeScript workspace toolchain, PostgreSQL setup, and single-owner authentication (`identity` context). | `fp-01`, `fp-02` |
+| Block       | Name                                             | Purpose                                                                                                                            | Phases           |
+| :---------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :--------------- |
+| **Block 1** | **Monorepo Foundation & Owner Identity**         | Establish the TypeScript workspace toolchain, PostgreSQL setup, and single-owner authentication (`identity` context).              | `fp-01`, `fp-02` |
 | **Block 2** | **Calendar Configuration & Availability Engine** | Configure calendar settings, weekly recurring availability, blocked periods, and DST-safe slot calculation (`scheduling` context). | `fp-03`, `fp-04` |
-| **Block 3** | **Appointments & Cancellation** | Enable instant client booking with atomic overlap prevention, token-based client cancellation, and professional agenda management. | `fp-05`, `fp-06` |
-| **Block 4** | **Lightweight Web Portal** | Deliver the browser UI (`apps/web`) for public client booking/cancellation and professional calendar management. | `fp-07`, `fp-08` |
+| **Block 3** | **Appointments & Cancellation**                  | Enable instant client booking with atomic overlap prevention, token-based client cancellation, and professional agenda management. | `fp-05`, `fp-06` |
+| **Block 4** | **Lightweight Web Portal**                       | Deliver the browser UI (`apps/web`) for public client booking/cancellation and professional calendar management.                   | `fp-07`, `fp-08` |
 
 ## 3. Dependency-Ordered Feature Phases
 
-| Phase | Title | Block | Depends On | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `fp-01-monorepo-and-api-bootstrap` | Monorepo & API Bootstrap | Block 1 | — | Pending |
-| `fp-02-professional-identity-and-auth` | Professional Identity & Auth | Block 1 | `fp-01` | Pending |
-| `fp-03-calendar-settings-and-availability` | Calendar Settings & Weekly Availability | Block 2 | `fp-02` | Pending |
-| `fp-04-blocked-periods-and-available-slots` | Blocked Periods & Available Slots Engine | Block 2 | `fp-03` | Pending |
-| `fp-05-client-appointment-booking` | Client Appointment Booking & Concurrency Safety | Block 3 | `fp-04` | Pending |
-| `fp-06-cancellation-and-professional-agenda` | Cancellation & Professional Agenda Management | Block 3 | `fp-05` | Pending |
-| `fp-07-web-client-booking-portal` | Web Portal — Client Booking & Cancellation | Block 4 | `fp-06` | Pending |
-| `fp-08-web-professional-portal` | Web Portal — Professional Calendar Management | Block 4 | `fp-07` | Pending |
+| Phase                                        | Title                                           | Block   | Depends On | Status    |
+| :------------------------------------------- | :---------------------------------------------- | :------ | :--------- | :-------- |
+| `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                        | Block 1 | —          | Completed |
+| `fp-02-professional-identity-and-auth`       | Professional Identity & Auth                    | Block 1 | `fp-01`    | Pending   |
+| `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability         | Block 2 | `fp-02`    | Pending   |
+| `fp-04-blocked-periods-and-available-slots`  | Blocked Periods & Available Slots Engine        | Block 2 | `fp-03`    | Pending   |
+| `fp-05-client-appointment-booking`           | Client Appointment Booking & Concurrency Safety | Block 3 | `fp-04`    | Pending   |
+| `fp-06-cancellation-and-professional-agenda` | Cancellation & Professional Agenda Management   | Block 3 | `fp-05`    | Pending   |
+| `fp-07-web-client-booking-portal`            | Web Portal — Client Booking & Cancellation      | Block 4 | `fp-06`    | Pending   |
+| `fp-08-web-professional-portal`              | Web Portal — Professional Calendar Management   | Block 4 | `fp-07`    | Pending   |
 
 ## 4. Phase Summaries
 
 ### `fp-01-monorepo-and-api-bootstrap`
+
 - **Goal:** Establish the `npm workspaces` monorepo skeleton, dedicated tooling configs (`tsconfig`, ESLint, Prettier, Vitest), Docker Compose PostgreSQL service, `node-pg-migrate` SQL migration setup, and an Express 5 `/health` tracer bullet verified by a real database integration test.
 - **Outcome:** Running API skeleton, verified local/test PostgreSQL pipeline, and working quality gates (`test`, `lint`, `typecheck`).
 
 ### `fp-02-professional-identity-and-auth`
+
 - **Goal:** Implement the `identity` bounded context with the `professionals` SQL migration, single-owner seed script, `scrypt` password hashing, signed session auth (`HttpOnly` cookie / JWT), and an auth middleware exposing `ProfessionalId` to protected routes.
 - **Outcome:** Single owner can authenticate and access protected endpoints; unauthenticated access is rejected.
 
 ### `fp-03-calendar-settings-and-availability`
+
 - **Goal:** Start the `scheduling` bounded context with `CalendarSettings` (`timezone`, `slotDurationMinutes`, `maxBookingDaysAhead`) and recurring weekly `Availability` rules supporting multiple intervals per weekday, plus owner read/update endpoints.
 - **Outcome:** Professional can configure canonical timezone, fixed slot duration, and multi-interval weekly schedule.
 
 ### `fp-04-blocked-periods-and-available-slots`
+
 - **Goal:** Add `BlockedPeriod` management (full-day or specific time range with optional reason) and the pure DST-safe `AvailableSlot` calculation engine (`date-fns` + `@date-fns/tz`), enforcing `slot.startAt > now` and the 365-day booking horizon, exposed via a public slot query endpoint.
 - **Outcome:** Clients can query real bookable slots respecting recurring rules, blocks, DST, and booking window limits.
 
 ### `fp-05-client-appointment-booking`
+
 - **Goal:** Implement public instant appointment creation (`scheduled`, mandatory `clientName` and `clientPhone`, optional `clientEmail` and bounded `notes`, returning an opaque `cancellationToken`), atomic PostgreSQL concurrency protection against double-booking and block overlaps, and `BlockedPeriod` creation rejection when overlapping existing `scheduled` appointments.
 - **Outcome:** End-to-end safe, race-free client booking with zero overlap guarantees.
 
 ### `fp-06-cancellation-and-professional-agenda`
+
 - **Goal:** Implement client self-cancellation via `cancellationToken` (`now < appointment.startAt`) alongside professional agenda endpoints to list appointments, create manual appointments (e.g., phone bookings), and cancel any `scheduled` appointment without time restriction.
 - **Outcome:** Complete backend scheduling core covering every MVP rule in `mission.md`.
 
 ### `fp-07-web-client-booking-portal`
+
 - **Goal:** Initialize `apps/web` (React + Vite + TypeScript, introducing `packages/shared` if shared DTOs/schemas add value) and deliver the public client booking experience: browse `AvailableSlot` options, submit booking, display confirmation with cancellation link/token, and cancel an appointment via token.
 - **Outcome:** Clients can book and cancel appointments from a lightweight web interface.
 
 ### `fp-08-web-professional-portal`
+
 - **Goal:** Add the professional authentication view and lightweight calendar management interface in `apps/web`: manage `CalendarSettings`, weekly `Availability`, and `BlockedPeriod` entries, view appointments, manually book slots, and cancel appointments.
 - **Outcome:** Complete MVP ready end-to-end across backend and web portal.
 
 ## 5. Out-of-Scope Reminders (Post-MVP Backlog)
 
 Deferred until after `fp-08` per `docs/constitution/mission.md`:
+
 - Payments, deposits, and invoicing.
 - Outbound notifications (email, SMS, WhatsApp, push).
 - External calendar sync (Google, Outlook, iCal).

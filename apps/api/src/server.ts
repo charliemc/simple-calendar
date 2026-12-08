@@ -1,0 +1,23 @@
+import { loadEnv } from './shared/infrastructure/config/env.js';
+import { createPool } from './shared/infrastructure/database/pool.js';
+import { createApp } from './shared/infrastructure/http/create-app.js';
+
+const env = loadEnv(process.env);
+const pool = createPool(env.DATABASE_URL);
+const app = createApp({ pool });
+
+const server = app.listen(env.PORT, (error) => {
+  if (error) throw error;
+  console.log(`API listening on port ${env.PORT}`);
+});
+
+function shutdown(signal: NodeJS.Signals): void {
+  console.log(`${signal} received, shutting down`);
+  server.close(async (error) => {
+    await pool.end();
+    process.exit(error ? 1 : 0);
+  });
+}
+
+process.once('SIGINT', shutdown);
+process.once('SIGTERM', shutdown);

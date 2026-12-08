@@ -9,6 +9,7 @@ This phase verifies the entire toolchain (`TypeScript`, `Express 5`, `Zod`, `pg`
 ## 2. Scope Boundaries
 
 ### In Scope
+
 - Root `npm workspaces` manifest (`workspaces: ["apps/*", "packages/*"]`) with lean `package.json` files and dedicated root/workspace config files.
 - Prettier configuration (`.prettierrc`): `singleQuote: true`, `semi: true`, `useTabs: false`, `tabWidth: 2`, `printWidth: 100`, `trailingComma: "all"`, `endOfLine: "lf"`.
 - ESLint flat config (`eslint.config.mjs`), TypeScript base config (`tsconfig.base.json`), `.gitignore`.
@@ -25,6 +26,7 @@ This phase verifies the entire toolchain (`TypeScript`, `Express 5`, `Zod`, `pg`
 - `apps/api/src/server.ts` — Composition root loading `env`, creating the `pg.Pool`, starting HTTP `listen()`, and handling graceful shutdown (`SIGINT`/`SIGTERM`).
 
 ### Out of Scope
+
 - `identity` and `scheduling` bounded contexts (`fp-02` through `fp-06`).
 - `apps/web` and `packages/shared` source code (`fp-07`+).
 
@@ -53,25 +55,29 @@ simple-calendar/
         ├── vitest.config.ts
         ├── migrations/
         │   └── 0001_enable_btree_gist.sql
-        ├── src/
-        │   ├── server.ts
-        │   └── shared/
-        │       └── infrastructure/
-        │           ├── config/
-        │           │   └── env.ts
-        │           ├── database/
-        │           │   └── pool.ts
-        │           └── http/
-        │               ├── create-app.ts
-        │               └── health-router.ts
-        └── tests/
-            ├── unit/
-            └── integration/
+        ├── test-support/            # Integration test setup and helpers
+        └── src/
+            ├── server.ts
+            └── shared/
+                └── infrastructure/
+                    ├── config/
+                    │   ├── env.ts
+                    │   └── env.spec.ts
+                    ├── database/
+                    │   ├── pool.ts
+                    │   ├── pool.spec.ts
+                    │   └── pool.test.ts
+                    └── http/
+                        ├── create-app.ts
+                        ├── create-app.spec.ts
+                        ├── create-app.test.ts
+                        └── health-router.ts
 ```
 
 ## 4. Detailed Flows & Contracts
 
 ### 4.1 Environment Validation (`loadEnv`)
+
 - Reads raw environment variables (defaulting to `process.env`) and validates them via Zod:
   - `NODE_ENV`: `'development' | 'test' | 'production'` (default `'development'`).
   - `PORT`: coerced integer in range `1..65535` (default `3000`).
@@ -79,6 +85,7 @@ simple-calendar/
 - **Fail-fast behavior:** On missing or invalid variables, `loadEnv` throws a descriptive `Error` immediately during startup before creating any database pool or opening an HTTP port.
 
 ### 4.2 Database Pool & Transaction Helper (`pool.ts`)
+
 - `createPool(databaseUrl: string): Pool` constructs a `pg.Pool` without creating a module-level global singleton on import.
 - `withTransaction<T>(pool: Pool, work: (client: PoolClient) => Promise<T>): Promise<T>`:
   1. Checks out a client via `pool.connect()`.
@@ -89,6 +96,7 @@ simple-calendar/
   6. Always calls `client.release()` in `finally`.
 
 ### 4.3 HTTP Application & `GET /health`
+
 - `createApp({ pool }): Express` configures Express 5 without calling `listen()`:
   - `express.json()` middleware.
   - `GET /health` executes `SELECT 1` via `pool.query('SELECT 1')`:
@@ -98,12 +106,14 @@ simple-calendar/
   - **Global error handler:** Logs unexpected errors server-side (excluding sensitive credentials) and responds with `400 Bad Request` for malformed JSON syntax errors or `500 Internal Server Error` with `{ "error": "Internal Server Error" }` for unhandled failures.
 
 ### 4.4 Composition Root (`server.ts`)
+
 - Loads `env = loadEnv(process.env)`.
 - Creates `pool = createPool(env.DATABASE_URL)`.
 - Builds `app = createApp({ pool })` and starts listening on `env.PORT`.
 - Registers `SIGINT` and `SIGTERM` handlers that close the HTTP server and call `await pool.end()` before exiting cleanly.
 
 ### 4.5 Migrations (`node-pg-migrate`)
+
 - Configured to run plain `.sql` migration files from `apps/api/migrations/` using `DATABASE_URL`.
 - `0001_enable_btree_gist.sql` runs `CREATE EXTENSION IF NOT EXISTS btree_gist;` (with corresponding `-- Down Migration` or reversible SQL comment convention supported by `node-pg-migrate`).
 
@@ -117,14 +127,14 @@ simple-calendar/
 
 ## 6. Acceptance Criteria
 
-- [ ] **AC-1 (Monorepo & Configs):** Root `npm workspaces` resolves cleanly with lean `package.json` files, root tooling configs (`.prettierrc`, `eslint.config.mjs`, `tsconfig.base.json`, `.husky/{pre-commit,pre-push}`), and backend-scoped configs inside `apps/api/` (`vitest.config.ts`, `.env.example`, `docker-compose.yml`, `docker/postgres/init-databases.sql`).
-- [ ] **AC-2 (Quality Gates):** `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build` all pass with zero errors/warnings.
-- [ ] **AC-3 (Env Unit Tests):** Unit tests verify `loadEnv` accepts valid values, applies defaults for `NODE_ENV`/`PORT`, and throws on missing/invalid `DATABASE_URL` or invalid `PORT`.
-- [ ] **AC-4 (Transaction Unit/Integration Tests):** Tests verify `withTransaction` commits on success, rolls back on error, and releases the client in both cases.
-- [ ] **AC-5 (Migrations & PostgreSQL):** Running `node-pg-migrate` against `simple_calendar_test` in Docker Compose applies `0001_enable_btree_gist.sql` cleanly and enables the `btree_gist` extension.
-- [ ] **AC-6 (`GET /health` Integration Tests):**
+- [x] **AC-1 (Monorepo & Configs):** Root `npm workspaces` resolves cleanly with lean `package.json` files, root tooling configs (`.prettierrc`, `eslint.config.mjs`, `tsconfig.base.json`, `.husky/{pre-commit,pre-push}`), and backend-scoped configs inside `apps/api/` (`vitest.config.ts`, `.env.example`, `docker-compose.yml`, `docker/postgres/init-databases.sql`).
+- [x] **AC-2 (Quality Gates):** `npm run lint`, `npm run format:check`, `npm run typecheck`, and `npm run build` all pass with zero errors/warnings.
+- [x] **AC-3 (Env Unit Tests):** Unit tests verify `loadEnv` accepts valid values, applies defaults for `NODE_ENV`/`PORT`, and throws on missing/invalid `DATABASE_URL` or invalid `PORT`.
+- [x] **AC-4 (Transaction Unit/Integration Tests):** Tests verify `withTransaction` commits on success, rolls back on error, and releases the client in both cases.
+- [x] **AC-5 (Migrations & PostgreSQL):** Running `node-pg-migrate` against `simple_calendar_test` in Docker Compose applies `0001_enable_btree_gist.sql` cleanly and enables the `btree_gist` extension.
+- [x] **AC-6 (`GET /health` Integration Tests):**
   - `GET /health` returns `200` `{ "status": "ok", "database": "up" }` against live PostgreSQL.
   - `GET /health` returns `503` `{ "status": "error", "database": "down" }` when the database query fails.
   - Unknown route returns `404` `{ "error": "Not Found" }`.
   - Malformed JSON body returns `400` JSON error without leaking internals.
-- [ ] **AC-7 (English-Only Compliance):** All files, comments, migrations, tests, and documentation in the repository are written strictly in English.
+- [x] **AC-7 (English-Only Compliance):** All files, comments, migrations, tests, and documentation in the repository are written strictly in English.
