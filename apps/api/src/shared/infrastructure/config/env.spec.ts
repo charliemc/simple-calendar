@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadEnv } from '../../src/shared/infrastructure/config/env.js';
+import { loadEnv } from './env.js';
 
 describe('loadEnv', () => {
   it('accepts valid environment variables and applies defaults for NODE_ENV and PORT', () => {

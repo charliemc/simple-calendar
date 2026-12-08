@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createPool, withTransaction } from '../../src/shared/infrastructure/database/pool.js';
-import { testDatabaseUrl } from './test-database.js';
+import { createPool, withTransaction } from './pool.js';
+import { testDatabaseUrl } from '../../../../test-support/test-database.js';
 
 let pool: Pool;
 

@@ -2,9 +2,9 @@ import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { StatusCodes } from 'http-status-codes';
-import { createPool } from '../../src/shared/infrastructure/database/pool.js';
-import { createApp } from '../../src/shared/infrastructure/http/create-app.js';
-import { testDatabaseUrl } from './test-database.js';
+import { createPool } from '../database/pool.js';
+import { createApp } from './create-app.js';
+import { testDatabaseUrl } from '../../../../test-support/test-database.js';
 
 let pool: Pool;
 

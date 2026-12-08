@@ -55,20 +55,23 @@ simple-calendar/
         ├── vitest.config.ts
         ├── migrations/
         │   └── 0001_enable_btree_gist.sql
-        ├── src/
-        │   ├── server.ts
-        │   └── shared/
-        │       └── infrastructure/
-        │           ├── config/
-        │           │   └── env.ts
-        │           ├── database/
-        │           │   └── pool.ts
-        │           └── http/
-        │               ├── create-app.ts
-        │               └── health-router.ts
-        └── tests/
-            ├── unit/
-            └── integration/
+        ├── test-support/            # Integration test setup and helpers
+        └── src/
+            ├── server.ts
+            └── shared/
+                └── infrastructure/
+                    ├── config/
+                    │   ├── env.ts
+                    │   └── env.spec.ts
+                    ├── database/
+                    │   ├── pool.ts
+                    │   ├── pool.spec.ts
+                    │   └── pool.test.ts
+                    └── http/
+                        ├── create-app.ts
+                        ├── create-app.spec.ts
+                        ├── create-app.test.ts
+                        └── health-router.ts
 ```
 
 ## 4. Detailed Flows & Contracts

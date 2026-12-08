@@ -5,7 +5,7 @@ import { testDatabaseUrl } from './test-database.js';
 export default async function setup(): Promise<void> {
   const options = {
     databaseUrl: testDatabaseUrl(),
-    dir: fileURLToPath(new URL('../../migrations', import.meta.url)),
+    dir: fileURLToPath(new URL('../migrations', import.meta.url)),
     migrationsTable: 'pgmigrations',
     log: () => {},
   };

@@ -6,14 +6,14 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: 'unit', include: ['tests/unit/**/*.test.ts'] },
+        test: { name: 'unit', include: ['src/**/*.spec.ts'] },
       },
       {
         extends: true,
         test: {
           name: 'integration',
-          include: ['tests/integration/**/*.test.ts'],
-          globalSetup: ['tests/integration/global-setup.ts'],
+          include: ['src/**/*.test.ts'],
+          globalSetup: ['test-support/global-setup.ts'],
           // Integration files share one database.
           fileParallelism: false,
         },

@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { StatusCodes } from 'http-status-codes';
-import { errorHandler } from '../../src/shared/infrastructure/http/create-app.js';
+import { errorHandler } from './create-app.js';
 
 function appThrowing(error: Error) {
   const app = express();

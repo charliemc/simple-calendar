@@ -40,6 +40,8 @@ curl http://localhost:3000/health
 | `npm run typecheck`        | TypeScript checks                                  |
 | `npm run build`            | Compile the API                                    |
 
+Tests live next to the code they cover: `*.spec.ts` are unit tests and `*.test.ts` are integration tests.
+
 ## Documentation
 
 - [Mission](docs/constitution/mission.md): product scope and business rules

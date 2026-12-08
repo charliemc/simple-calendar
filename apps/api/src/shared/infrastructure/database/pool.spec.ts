@@ -1,6 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
-import { createPool, withTransaction } from '../../src/shared/infrastructure/database/pool.js';
+import { createPool, withTransaction } from './pool.js';
 
 function fakePool(failingStatement?: string) {
   const statements: string[] = [];
