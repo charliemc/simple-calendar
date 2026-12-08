@@ -1,5 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual, type ScryptOptions } from 'node:crypto';
 import type { PasswordHasher } from '../../application/ports/password-hasher.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 const ALGORITHM = 'scrypt';
 const HASH_PARAMS = { N: 16_384, r: 8, p: 1 } as const;
@@ -71,7 +72,7 @@ function parseHash(storedHash: string): ParsedHash | null {
   const p = parseInteger(rawP, 1, MAX_P);
   const salt = parseBase64(rawSalt, SALT_BYTES_RANGE);
   const key = parseBase64(rawKey, KEY_BYTES_RANGE);
-  if (N === null || !isPowerOfTwo(N) || r === null || p === null || salt === null || key === null) {
+  if (isNil(N) || !isPowerOfTwo(N) || isNil(r) || isNil(p) || isNil(salt) || isNil(key)) {
     return null;
   }
 
@@ -89,7 +90,7 @@ export function createScryptPasswordHasher(): PasswordHasher {
 
     async verify(plain, storedHash) {
       const parsed = parseHash(storedHash);
-      if (parsed === null) return false;
+      if (isNil(parsed)) return false;
 
       try {
         const key = await deriveKey(plain, parsed.salt, parsed.key.length, parsed.params);

@@ -3,6 +3,7 @@ import { createProfessionalId } from '../../../../shared/domain/professional-id.
 import { createEmail } from '../../domain/email.js';
 import { createProfessional } from '../../domain/professional.js';
 import type { ProfessionalRepository } from '../../domain/professional-repository.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 interface ProfessionalRow {
   id: string;
@@ -18,7 +19,7 @@ export function createPgProfessionalRepository(pool: Pool): ProfessionalReposito
         [email],
       );
       const row = rows[0];
-      if (row === undefined) return null;
+      if (isNil(row)) return null;
 
       return createProfessional({
         id: createProfessionalId(row.id),

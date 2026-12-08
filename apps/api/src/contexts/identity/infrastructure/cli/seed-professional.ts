@@ -11,6 +11,7 @@ import {
 import { InvalidEmailError, PasswordPolicyViolationError } from '../../domain/errors.js';
 import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 const PASSWORD_VARIABLE = 'SEED_PROFESSIONAL_PASSWORD';
 const USAGE = `Usage: npm run seed:professional -w @simple-calendar/api -- --email <email>
@@ -45,8 +46,8 @@ async function readPassword({
   stdout,
 }: Pick<SeedProfessionalOptions, 'env' | 'stdin' | 'stdout'>): Promise<string | null> {
   const fromEnv = env[PASSWORD_VARIABLE];
-  if (fromEnv !== undefined) return fromEnv;
-  if (stdin.isTTY !== true) return null;
+  if (!isNil(fromEnv)) return fromEnv;
+  if (!stdin.isTTY) return null;
 
   // The prompt is visible on purpose: the script is run manually by the owner.
   const prompt = createInterface({ input: stdin, output: stdout });
@@ -61,13 +62,13 @@ export async function runSeedProfessional(options: SeedProfessionalOptions): Pro
   const { argv, stdout, stderr, provisionProfessional } = options;
 
   const email = parseEmail(argv);
-  if (email === null) {
+  if (isNil(email)) {
     stderr.write(USAGE);
     return 1;
   }
 
   const password = await readPassword(options);
-  if (password === null) {
+  if (isNil(password)) {
     stderr.write(
       `No password source: set ${PASSWORD_VARIABLE} or run in an interactive terminal.\n`,
     );

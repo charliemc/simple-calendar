@@ -5,6 +5,7 @@ import { assertPasswordPolicy } from '../../domain/password-policy.js';
 import { changePassword, createProfessional } from '../../domain/professional.js';
 import type { ProfessionalRepository } from '../../domain/professional-repository.js';
 import type { PasswordHasher } from '../ports/password-hasher.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 export interface ProvisionProfessionalDeps {
   professionals: ProfessionalRepository;
@@ -43,7 +44,7 @@ export function createProvisionProfessional({
 
     const existing = await professionals.findByEmail(email);
 
-    if (existing === null) {
+    if (isNil(existing)) {
       const id = createProfessionalId(idGenerator.generate());
       await professionals.save(createProfessional({ id, email, passwordHash }));
       return { outcome: 'created', email };

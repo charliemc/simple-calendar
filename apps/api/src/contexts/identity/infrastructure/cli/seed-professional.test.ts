@@ -8,6 +8,7 @@ import { createProvisionProfessional } from '../../application/commands/provisio
 import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
 import { runSeedProfessional } from './seed-professional.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 const OLD_PASSWORD = 'first-secret-password';
 const NEW_PASSWORD = 'second-secret-password';
@@ -49,7 +50,7 @@ async function seed({
 
   const exitCode = await runSeedProfessional({
     argv,
-    env: password === undefined ? {} : { SEED_PROFESSIONAL_PASSWORD: password },
+    env: isNil(password) ? {} : { SEED_PROFESSIONAL_PASSWORD: password },
     stdin,
     stdout,
     stderr,

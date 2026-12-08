@@ -7,6 +7,7 @@ import { createEmail } from '../../domain/email.js';
 import { changePassword, createProfessional } from '../../domain/professional.js';
 import type { ProfessionalRepository } from '../../domain/professional-repository.js';
 import { createPgProfessionalRepository } from './pg-professional-repository.js';
+import { isNil } from '../../../../shared/utils/type-checkers.js';
 
 let pool: Pool;
 let repository: ProfessionalRepository;
@@ -22,7 +23,7 @@ async function timestamps(): Promise<{ created_at: Date; updated_at: Date }> {
     'SELECT created_at, updated_at FROM professionals WHERE id = $1',
     [professional.id],
   );
-  if (rows[0] === undefined) throw new Error('professional not found');
+  if (isNil(rows[0])) throw new Error('professional not found');
   return rows[0];
 }
 

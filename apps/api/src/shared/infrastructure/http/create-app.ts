@@ -3,6 +3,7 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import type { Pool } from 'pg';
 import { StatusCodes } from 'http-status-codes';
 import { createHealthRouter } from './health-router.js';
+import { isNil } from '../../utils/type-checkers.js';
 
 interface HttpError extends Error {
   status?: number;
@@ -22,7 +23,7 @@ export const errorHandler: ErrorRequestHandler = (error: HttpError, _request, re
 
   // Other body parser failures (payload too large, unsupported charset...) are client errors too.
   if (
-    error.status !== undefined &&
+    !isNil(error.status) &&
     error.status >= StatusCodes.BAD_REQUEST &&
     error.status < StatusCodes.INTERNAL_SERVER_ERROR
   ) {
