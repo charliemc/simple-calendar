@@ -143,6 +143,17 @@ describe('seed:professional', () => {
     expect(await passwordHasher.verify(OLD_PASSWORD, professional?.password_hash ?? '')).toBe(true);
   });
 
+  it('exits 1 when the terminal input closes before a password is entered', async () => {
+    const stdin = Object.assign(new PassThrough(), { isTTY: true });
+    stdin.end();
+
+    const run = await seed({ argv: ['--email', 'owner@example.com'], stdin });
+
+    expect(run.exitCode).toBe(1);
+    expect(run.stderr).toContain('No password entered');
+    expect(await storedProfessionals()).toEqual([]);
+  });
+
   it.each([
     ['--email is missing', []],
     ['--email has no value', ['--email']],

@@ -39,18 +39,15 @@ function parseEmail(argv: string[]): string | null {
   }
 }
 
-async function readPassword({
-  env,
+async function promptPassword({
   stdin,
   stdout,
-}: Pick<SeedProfessionalOptions, 'env' | 'stdin' | 'stdout'>): Promise<string | null> {
-  const fromEnv = env[PASSWORD_VARIABLE];
-  if (!isNil(fromEnv)) return fromEnv;
-  if (!stdin.isTTY) return null;
-
+}: Pick<SeedProfessionalOptions, 'stdin' | 'stdout'>): Promise<string | null> {
   const prompt = createInterface({ input: stdin, output: stdout });
+  // question() never settles if the input closes first (EOF, Ctrl-D, Ctrl-C), so race it.
+  const closed = new Promise<null>((resolve) => prompt.once('close', () => resolve(null)));
   try {
-    return await prompt.question('Password: ');
+    return await Promise.race([prompt.question('Password: '), closed]);
   } finally {
     prompt.close();
   }
@@ -65,11 +62,17 @@ export async function runSeedProfessional(options: SeedProfessionalOptions): Pro
     return 1;
   }
 
-  const password = await readPassword(options);
-  if (isNil(password)) {
+  const fromEnv = options.env[PASSWORD_VARIABLE];
+  if (isNil(fromEnv) && !options.stdin.isTTY) {
     stderr.write(
       `No password source: set ${PASSWORD_VARIABLE} or run in an interactive terminal.\n`,
     );
+    return 1;
+  }
+
+  const password = fromEnv ?? (await promptPassword(options));
+  if (isNil(password)) {
+    stderr.write('No password entered.\n');
     return 1;
   }
 
