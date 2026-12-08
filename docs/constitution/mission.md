@@ -10,7 +10,7 @@ Many scheduling tools introduce heavy SaaS complexity—multi-tenancy, mandatory
 
 | Actor            | Role in the MVP                                                                                                                                                                            | Authentication                                                  |
 | :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Professional** | Single calendar owner. Configures calendar settings, recurring availability, and blocks; views the schedule; manually creates or cancels appointments.                                     | Authenticated single owner                                      |
+| **Professional** | Calendar owner. Configures calendar settings, recurring availability, and blocks; views the schedule; manually creates or cancels appointments.                                            | Authenticated via email + password (provisioned by seed script) |
 | **Client**       | End customer booking a time slot without creating an account. Views available slots, books an appointment with basic contact details, and may self-cancel via a unique cancellation token. | Unauthenticated guest (cancellation authorized by opaque token) |
 
 ## 3. MVP Scope Boundaries
@@ -21,7 +21,7 @@ Many scheduling tools introduce heavy SaaS complexity—multi-tenancy, mandatory
 2. **Lightweight web portal (built after the backend core):**
    - **Client booking view:** Browse available slots, book an appointment, view confirmation with a cancellation link/token, and cancel an upcoming appointment.
    - **Professional calendar view:** Manage calendar settings, weekly availability, and blocked periods; view upcoming appointments; manually create or cancel appointments.
-3. **Single-professional, sector-agnostic scheduling:**
+3. **Single-professional, sector-agnostic scheduling:** The MVP serves one professional in practice, but the model does not enforce a single owner (see Section 3, Future Direction).
    - One configured canonical timezone.
    - One configurable fixed slot duration across the calendar.
    - Multiple recurring availability intervals per day of the week.
@@ -33,17 +33,25 @@ Many scheduling tools introduce heavy SaaS complexity—multi-tenancy, mandatory
 1. **Payments, deposits, or invoicing.**
 2. **Real outbound notifications** (email, SMS, WhatsApp, or push notifications).
 3. **External calendar synchronization** (Google Calendar, Outlook, Apple Calendar, iCal feeds).
-4. **Multi-professional or multi-tenant support.**
+4. **Multi-professional or multi-tenant features** (per-professional public booking pages, professional self-registration, tenant administration). See Future Direction below.
 5. **Client accounts, passwords, or client login portals.**
 6. **Service catalog with variable durations per service.**
 7. **Approval workflows, extended statuses, or rescheduling:** No `pending`, `completed`, or `no_show` states, and no in-place rescheduling (a client cancels and books a new slot).
 8. **Additive availability exceptions:** No ad-hoc extra opening hours outside the recurring weekly schedule.
 
+### Future Direction
+
+The system is expected to grow to **several professionals**, each sharing their own calendar with clients. The MVP does not build multi-professional features, but it avoids decisions that would block them:
+
+- `identity` does not enforce a single owner; the seed script creates or updates professionals by email.
+- Contexts reference professionals only through `ProfessionalId`.
+- How public (unauthenticated) endpoints identify which professional's calendar they target is an open question for the `fp-04` / `fp-05` specs.
+
 ## 4. Ubiquitous Domain Language
 
 All repository documentation, API contracts, tests, and source code must use these exact English terms consistently:
 
-- **`Professional`**: The single owner of the calendar.
+- **`Professional`**: The owner of a calendar, identified by a `ProfessionalId`. The MVP runs with one professional, but `identity` does not limit how many exist.
 - **`Client`**: The guest receiving an appointment (captured as contact attributes on an `Appointment`, not a registered user entity).
 - **`CalendarSettings`**: Global calendar configuration (`timezone`, `slotDurationMinutes`, `maxBookingDaysAhead`).
 - **`Availability`**: A recurring weekly rule associating a day of the week with a `startTime`–`endTime` interval. Multiple `Availability` intervals may exist for the same day (e.g., morning and afternoon shifts).

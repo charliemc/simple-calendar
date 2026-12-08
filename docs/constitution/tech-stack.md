@@ -56,7 +56,7 @@ simple-calendar/
 - **Data Access:** **`pg` (`node-postgres`)** with plain parameterized SQL queries and explicit transaction helpers (`BEGIN` / `COMMIT` / `ROLLBACK`). No ORM.
 - **Migrations:** **`node-pg-migrate`** configured with **plain `.sql` migration files** tracked in PostgreSQL.
 - **Date & Timezone Handling:** **`date-fns` + `@date-fns/tz`** for DST-safe IANA timezone evaluation (e.g., `Europe/Madrid`). All persisted timestamps use `timestamptz` (UTC).
-- **Authentication (`Professional`):** Single `professionals` table provisioned with the sole owner via a CLI seed script (no public registration endpoint). Passwords hashed with Node's native `crypto.scrypt` (salted, constant-time verification); owner sessions authenticated via a stateless `HS256` JWT signed with **`jose`** and sent as `Authorization: Bearer <token>` (configurable expiration, default `8h`; no refresh tokens or server-side revocation in the MVP).
+- **Authentication (`Professional`):** `professionals` table provisioned via a CLI seed script that upserts by email (no public registration endpoint). Passwords hashed with Node's native `crypto.scrypt` (salted, constant-time verification); owner sessions authenticated via a stateless `HS256` JWT signed with **`jose`** and sent as `Authorization: Bearer <token>` (configurable expiration, default `8h`; no refresh tokens or server-side revocation in the MVP).
 - **Cancellation Tokens:** Cryptographically random opaque tokens generated via Node's `crypto.randomBytes`.
 
 ### 3.2 Future Web Portal (`apps/web`)
@@ -78,21 +78,27 @@ simple-calendar/
 ```text
 apps/api/src/
 ├── contexts/
-│   ├── identity/            # Owner authentication & session management
-│   │   ├── domain/          # ProfessionalAccount entity, credentials & auth rules
-│   │   ├── application/     # Login / session verification use cases
-│   │   └── infrastructure/  # Express auth routes, Zod DTOs, scrypt/JWT, pg repository
+│   ├── identity/            # Professional provisioning & authentication
+│   │   ├── domain/          # Professional entity, Email, PasswordPolicy, ProfessionalRepository port
+│   │   ├── application/     # commands/ (provision, authenticate), queries/ (read ports + DTOs), ports/ (hasher, tokens)
+│   │   └── infrastructure/  # Express auth routes & requireAuth, Zod DTOs, scrypt/JWT, pg adapters, module factory
 │   └── scheduling/          # Core calendar & appointment domain
 │       ├── domain/          # CalendarSettings, Availability, BlockedPeriod, AvailableSlot, Appointment
-│       ├── application/     # Use cases, transaction boundaries, repository ports
-│       └── infrastructure/  # Express routes, Zod DTOs, pg repositories
-└── shared/                  # Cross-cutting technical utilities (Express bootstrap, pg pool/tx, Clock, HTTP error mapper)
+│       ├── application/     # commands/, queries/, ports/
+│       └── infrastructure/  # Express routes, Zod DTOs, pg adapters, module factory
+├── shared/
+│   ├── domain/              # Shared kernel: ProfessionalId, Clock & IdGenerator ports
+│   └── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
+└── server.ts                # Composition root: builds adapters & context modules, mounts their routers
 ```
 
 ### Layer Responsibilities
 
 - **`domain/` (per context)**: Zero dependencies on Express, Zod, or `pg`. Owns the context's entities, value objects, domain errors, and business invariants (e.g., in `scheduling`: slot generation, `scheduled` → `cancelled` transition, `slot.startAt > now`, 365-day horizon, overlap invariants).
-- **`application/` (per context)**: Orchestrates use cases (`GetAvailableSlots`, `CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `AuthenticateProfessional`, etc.) using repository interfaces and explicit transaction boundaries.
+- **`application/` (per context)**: Orchestrates use cases following a pragmatic CQS split (ADR-008):
+  - `commands/`: operations that need the aggregate to enforce rules (`CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `ProvisionProfessional`, `AuthenticateProfessional`, etc.). They load and save through domain repositories and own explicit transaction boundaries when more than one write must be atomic.
+  - `queries/`: read ports returning DTOs shaped for a use (`GetAvailableSlots`, agenda listings, `findProfileById`, etc.).
+  - `ports/`: technical ports consumed by the use cases (password hashing, token issuance, etc.).
 - **`infrastructure/` (per context)**: Implements HTTP transport (Express 5 routers), boundary DTO validation (Zod), PostgreSQL persistence (`pg` queries + SQL locking), password hashing, and token generation.
 
 ### Cross-Context Isolation Rule (How `Professional` Spans Contexts)
@@ -101,6 +107,24 @@ apps/api/src/
 - In **`identity`**, `Professional` is modeled strictly for authentication and ownership (`id`, login identifier, `passwordHash`). It has no knowledge of schedules or appointments.
 - In **`scheduling`**, `Professional` is referenced solely via a **`ProfessionalId` value object** (passed in from the authenticated boundary) and owns `CalendarSettings`, `Availability`, `BlockedPeriod`, and `Appointment`. `scheduling` must never import `identity` domain classes or query credential data.
 - Contexts communicate by primitive/value-object IDs at application/HTTP boundaries (and optional auth guard injection) with zero circular dependencies.
+- Each context exposes a module factory (e.g. `createIdentityModule(deps) → { router, requireAuth }`) that `server.ts` assembles (ADR-009). `shared/` never imports from `contexts/`, and nothing outside a context imports its `domain/` or `application/` (enforced with ESLint `no-restricted-imports`).
+
+### Ports & Code Style
+
+- **A port lives in the innermost layer that consumes it, one file per port:**
+  - repository ports live in `domain/` next to their aggregate;
+  - technical ports used by use cases live in `application/ports/`;
+  - read ports and their DTOs live in `application/queries/`;
+  - cross-context ports (`Clock`, `IdGenerator`) live in `shared/domain/`.
+- **Repositories are minimal and domain-oriented**: `findBy…` for what commands need, plus `save(entity)`. Data needed only for display goes through query services instead.
+- **Functional style** (ADR-010):
+  - value objects are branded types built by `createX(raw)`, which validates and throws a domain error;
+  - entities are immutable `interface`s with pure functions;
+  - use cases and adapters are factory functions that close over their dependencies;
+  - domain errors are classes;
+  - test fakes are object literals implementing the port.
+- `interface` is preferred over `type` wherever the language allows it.
+- **Non-deterministic sources are injected**: current time (`Clock`) and new ids (`IdGenerator`) enter the domain and use cases only through ports. Ids are generated by the application, never by database defaults.
 
 ### Validation Separation Rule
 
@@ -126,19 +150,23 @@ Test files live next to the source file they test, and the suffix sets their typ
 ## 7. Git Workflow & Branching
 
 - **`main` branch:** Always stays green and releasable; receives only validated documentation updates or completed Feature Phases.
-- **Feature Phase branches:** Each `fp-XX-<name>` phase is implemented on a dedicated branch created from `main` (e.g., `feat/fp-01-monorepo-and-api-bootstrap`, `feat/fp-02-professional-identity-and-auth`), and merged into `main` once Validation passes. Out-of-band fixes or docs updates use `fix/...` or `docs/...`.
-- **Pull requests:** Every change reaches `main` through a GitHub pull request (one per Feature Phase), which also carries the phase closing updates (spec and roadmap). Merging requires the owner's approval and green CI.
+- **Feature Phase branches:** Each `fp-XX-<name>` phase is implemented on a dedicated branch created from `main` (e.g., `feat/fp-01-monorepo-and-api-bootstrap`, `feat/fp-02a-professional-provisioning`), and merged into `main` once Validation passes. Out-of-band fixes or docs updates use `fix/...` or `docs/...`.
+- **Sub-phases:** A Feature Phase too large for one reviewable pull request is split into vertical sub-phases (`fp-02a-…`, `fp-02b-…`). Each sub-phase has its own spec, branch and pull request, and is validated like a full phase.
+- **Pull requests:** Every change reaches `main` through a GitHub pull request (one per Feature Phase or sub-phase), which also carries the phase closing updates (spec and roadmap). Merging requires the owner's approval and green CI.
 - **Squash and merge:** `main` receives one commit per pull request, with a Conventional Commits subject and a body listing the branch commits for traceability.
 - **Commit messages:** Written strictly in English using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
 
 ## 8. Lightweight Architecture Decision Records (ADRs)
 
-| ID          | Decision                                                                       | Rationale                                                                                                                                                                                                                                                                                                                       |
-| :---------- | :----------------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **ADR-001** | TypeScript end-to-end with `npm workspaces`                                    | Single language across API and future web portal without extra monorepo tooling; per-app `package.json` keeps dependencies isolated.                                                                                                                                                                                            |
-| **ADR-002** | Express 5 + Zod at HTTP boundary                                               | Familiar, minimal HTTP layer with native async error handling; Zod handles boundary shape/primitive validation and TypeScript type inference while domain invariants stay in `domain/`/`application/`.                                                                                                                          |
-| **ADR-003** | PostgreSQL + plain SQL (`pg`) + `node-pg-migrate` (`.sql`)                     | Transparent SQL, zero ORM magic, direct access to PostgreSQL transactions and exclusion/locking features for overlap safety, and plain SQL migrations without external binaries.                                                                                                                                                |
-| **ADR-004** | `date-fns` + `@date-fns/tz` with UTC `timestamptz`                             | Reliable DST-aware IANA timezone calculations for weekly availability rules paired with unambiguous UTC storage.                                                                                                                                                                                                                |
-| **ADR-005** | Seeded single `professionals` record + `scrypt` + `jose` JWT as `Bearer` token | Fits the single-owner MVP without public signup flows or raw passwords in production environment variables. `Bearer` transport keeps auth explicit and simple to test; `jose` is ESM-native, dependency-free, and requires explicit algorithms. Cookie transport may be revisited in `fp-08` without changing JWT verification. |
-| **ADR-006** | Vitest + dedicated root/workspace config files                                 | Jest-compatible ergonomics with native ESM/TypeScript speed and lean `package.json` manifests.                                                                                                                                                                                                                                  |
-| **ADR-007** | Pragmatic DDD bounded contexts (`identity`, `scheduling`)                      | Encapsulates `domain/`, `application/`, and `infrastructure/` inside each context; contexts reference cross-boundary actors solely by `ProfessionalId` without sharing monolithic entities.                                                                                                                                     |
+| ID          | Decision                                                                            | Rationale                                                                                                                                                                                                                                                                                                                           |
+| :---------- | :---------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ADR-001** | TypeScript end-to-end with `npm workspaces`                                         | Single language across API and future web portal without extra monorepo tooling; per-app `package.json` keeps dependencies isolated.                                                                                                                                                                                                |
+| **ADR-002** | Express 5 + Zod at HTTP boundary                                                    | Familiar, minimal HTTP layer with native async error handling; Zod handles boundary shape/primitive validation and TypeScript type inference while domain invariants stay in `domain/`/`application/`.                                                                                                                              |
+| **ADR-003** | PostgreSQL + plain SQL (`pg`) + `node-pg-migrate` (`.sql`)                          | Transparent SQL, zero ORM magic, direct access to PostgreSQL transactions and exclusion/locking features for overlap safety, and plain SQL migrations without external binaries.                                                                                                                                                    |
+| **ADR-004** | `date-fns` + `@date-fns/tz` with UTC `timestamptz`                                  | Reliable DST-aware IANA timezone calculations for weekly availability rules paired with unambiguous UTC storage.                                                                                                                                                                                                                    |
+| **ADR-005** | Seeded `professionals` (no public signup) + `scrypt` + `jose` JWT as `Bearer` token | Fits the MVP without public signup flows or raw passwords in production environment variables. `Bearer` transport keeps auth explicit and simple to test; `jose` is ESM-native, dependency-free, and requires explicit algorithms. Cookie transport may be revisited in `fp-08` without changing JWT verification.                  |
+| **ADR-006** | Vitest + dedicated root/workspace config files                                      | Jest-compatible ergonomics with native ESM/TypeScript speed and lean `package.json` manifests.                                                                                                                                                                                                                                      |
+| **ADR-007** | Pragmatic DDD bounded contexts (`identity`, `scheduling`)                           | Encapsulates `domain/`, `application/`, and `infrastructure/` inside each context; contexts reference cross-boundary actors solely by `ProfessionalId` without sharing monolithic entities.                                                                                                                                         |
+| **ADR-008** | Pragmatic CQS: minimal domain repositories + read-side query services               | Commands load and save aggregates through repositories limited to `findBy…` and `save`, so ports stay small and domain-oriented. Reads for display go through query services returning DTOs (e.g. a profile never loads the password hash). Same tables and pool: no projections or separate read stores until a real need appears. |
+| **ADR-009** | Contexts exposed as modules assembled by the composition root                       | `createApp({ pool, routers })` stays generic and `shared/` never depends on contexts. Each context exposes a module factory (routers plus guards such as `requireAuth`) that `server.ts` wires, so contexts reuse each other only through what modules expose.                                                                      |
+| **ADR-010** | Functional style, `interface` over `type`, injected non-determinism                 | Branded value objects with `createX`, immutable entities with pure functions, and factory closures for dependency injection continue the `fp-01` style and keep fakes trivial. `Clock` and `IdGenerator` ports keep the domain pure and tests deterministic; ids are generated by the application, not by database defaults.        |
