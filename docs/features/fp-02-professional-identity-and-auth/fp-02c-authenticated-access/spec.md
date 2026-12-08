@@ -1,0 +1,114 @@
+# Feature Phase Spec — `fp-02c-authenticated-access`
+
+## 1. Objective & Context
+
+Third and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It adds two things:
+
+- **Token verification**, through the reusable **`requireAuth`** middleware, which exposes the authenticated `ProfessionalId` to downstream handlers.
+- **The first read-side query service**, used by `GET /auth/me`.
+
+`GET /auth/me` proves the whole chain end to end: seed → login → token → middleware → query → PostgreSQL.
+
+`scheduling` (`fp-03`+) consumes only two things from `identity`: the `ProfessionalId` value object and the `requireAuth` middleware exposed by the identity module. It never imports `identity` domain or application code.
+
+**Depends on:** `fp-02b`.
+
+## 2. Scope Boundaries
+
+### In Scope
+
+- `TokenService.verify` in the port and in `JoseTokenService`.
+- `requireAuth` middleware, exposed by `createIdentityModule`.
+- `ProfessionalQueries` read port, its `PgProfessionalQueries` adapter, and the `ProfessionalProfile` DTO.
+- `GET /auth/me`.
+
+### Out of Scope
+
+- Everything listed in [`overview.md`](../overview.md) Section 3.
+
+## 3. Architecture & File Layout
+
+```text
+apps/api/src/contexts/identity/
+├── domain/errors.ts                                # + InvalidTokenError
+├── application/
+│   ├── ports/token-service.ts                      # + verify
+│   └── queries/professional-queries.ts             # ProfessionalQueries port + ProfessionalProfile DTO
+└── infrastructure/
+    ├── crypto/jose-token-service.ts                # + verify
+    ├── persistence/pg-professional-queries.ts
+    ├── http/require-auth.ts                        # Bearer middleware → res.locals.professionalId
+    ├── http/auth-router.ts                         # + GET /auth/me
+    └── identity-module.ts                          # → { router, requireAuth }
+```
+
+## 4. Detailed Flows & Contracts
+
+### 4.1 Tokens — `TokenService.verify`
+
+- **Port**: `verify(token: string): Promise<ProfessionalId>`.
+- **`JoseTokenService.verify`**:
+  - Calls `jwtVerify` with `algorithms: ['HS256']` and `currentDate: clock.now()`.
+  - It returns `createProfessionalId(sub)`.
+- **Any failure** throws a single `InvalidTokenError`. That covers:
+  - a bad signature, or a token signed with another secret;
+  - an expired token;
+  - `alg: none` or any other algorithm;
+  - a malformed token;
+  - a missing or non-UUID `sub`.
+
+### 4.2 `requireAuth` Middleware
+
+- Expects the header `Authorization: Bearer <token>`. The scheme is case-insensitive and is followed by exactly one token.
+- **On success**:
+  - It sets `res.locals.professionalId: ProfessionalId`, typed through an `Express.Locals` augmentation, and calls `next()`.
+  - It is stateless: no database lookup.
+- **On any failure** it returns `401` with `{ "error": "Unauthorized" }` and the header `WWW-Authenticate: Bearer`. Failures include:
+  - a missing header;
+  - a wrong scheme;
+  - an empty token;
+  - extra segments;
+  - an invalid or expired token.
+- It is built from the token service and returned by `createIdentityModule` as `{ router, requireAuth }`. The composition root hands it to other contexts' modules (`fp-03`+).
+
+### 4.3 Query — `ProfessionalQueries` (CQS read side, `tech-stack.md` ADR-008)
+
+- **Port** (`application/queries/professional-queries.ts`):
+  - `findProfileById(id: ProfessionalId): Promise<ProfessionalProfile | null>`
+  - `interface ProfessionalProfile { id: string; email: string }`
+- **`PgProfessionalQueries`** selects only `id` and `email`. The password hash is never loaded on the read side.
+- It reads from the same `professionals` table and pool as the repository: there are no projections and no separate read store.
+
+### 4.4 `GET /auth/me` (protected)
+
+- Runs `requireAuth`, then `findProfileById(res.locals.professionalId)`.
+- **Responses**:
+  - `200 OK` → `{ "id": "<uuid>", "email": "<normalized email>" }`
+  - `401 Unauthorized` → `{ "error": "Unauthorized" }` with `WWW-Authenticate: Bearer`, when the token is valid but the professional no longer exists.
+
+## 5. Edge Cases
+
+1. **Expired token:** A token checked one second after `exp` (through the injected `Clock`) is rejected with `401`.
+2. **Tampered token:** A modified payload or signature, a token signed with another secret, and an `alg: none` token are all rejected with `401`.
+3. **Malformed `Authorization` header:** `Bearer` with no token, `Basic xxx`, a bare token without a scheme, and extra segments are all rejected with `401` and `WWW-Authenticate: Bearer`.
+4. **Scheme casing:** `bearer <token>` is accepted.
+5. **Deleted professional:** A valid token whose `sub` no longer exists gets `401` on `GET /auth/me`.
+6. **Secrets hygiene:** The password hash never appears in any response; tokens and secrets are never logged.
+
+## 6. Acceptance Criteria
+
+- [ ] **AC-1 (Token verification):** Unit tests with a fixed `Clock` verify:
+  - that issue → verify returns the same `ProfessionalId`;
+  - rejection of an expired token (`exp` + 1 s), and acceptance just before `exp`;
+  - rejection of tampered payloads and signatures, wrong-secret tokens and `alg: none` tokens;
+  - rejection of tokens with a missing or non-UUID `sub`.
+- [ ] **AC-2 (Query service):** Integration tests cover `findProfileById` (found, and not found), and show that the result has exactly `id` and `email`.
+- [ ] **AC-3 (`requireAuth` + `GET /auth/me` integration):** Against real PostgreSQL:
+  - `200 { id, email }` with a token obtained from `POST /auth/login`;
+  - `401 { "error": "Unauthorized" }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3;
+  - the same `401` for expired, tampered and deleted-professional tokens;
+  - `passwordHash` (and the stored hash value) never appears in any response.
+- [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` exposed by the identity module (lint rule from `fp-02a`).
+- [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
+- [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
+- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `seed:professional`, then `POST /auth/login`, then `GET /auth/me` with the token. A request without a token gets `401`.
