@@ -9,7 +9,7 @@ export function createPgProfessionalRepository(pool: Pool): ProfessionalReposito
   return {
     async findByEmail(email) {
       const { rows } = await pool.query<ProfessionalRow>(
-        'SELECT id, email, password_hash FROM professionals WHERE email = $1',
+        'SELECT id, email, name, password_hash FROM professionals WHERE email = $1',
         [email],
       );
       const row = rows[0];
@@ -18,13 +18,14 @@ export function createPgProfessionalRepository(pool: Pool): ProfessionalReposito
       return toProfessional(row);
     },
 
-    async save({ id, email, passwordHash }) {
+    async save({ id, email, name, passwordHash }) {
       await pool.query(
-        `INSERT INTO professionals (id, email, password_hash)
-         VALUES ($1, $2, $3)
+        `INSERT INTO professionals (id, email, name, password_hash)
+         VALUES ($1, $2, $3, $4)
          ON CONFLICT (id) DO UPDATE
-         SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, updated_at = now()`,
-        [id, email, passwordHash],
+         SET email = EXCLUDED.email, name = EXCLUDED.name, password_hash = EXCLUDED.password_hash,
+             updated_at = now()`,
+        [id, email, name, passwordHash],
       );
     },
   };
