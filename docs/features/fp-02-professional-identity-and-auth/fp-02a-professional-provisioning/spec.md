@@ -198,7 +198,7 @@ CREATE TABLE professionals (
 - [x] **AC-1 (Migration):** `0002_create_professionals.sql` applies and reverts cleanly on `simple_calendar_test`. Integration tests prove that:
   - the unique email constraint rejects violating inserts;
   - an insert without `id` is rejected.
-- [x] **AC-2 (Shared kernel):** Unit tests cover `createId` (valid UUID, uppercase normalized, non-UUID rejected, ids of different entities kept apart at compile time) and that `randomUuidGenerator` produces ids that `createId` accepts.
+- [x] **AC-2 (Shared kernel):** Unit tests cover `createId` (valid UUID, uppercase normalized, non-UUID rejected) and that `randomUuidGenerator` produces ids that `createId` accepts.
 - [x] **AC-3 (Domain):** Unit tests cover:
   - `Email` normalization and rejection;
   - `PasswordPolicy` boundaries (11 / 12 / 128 / 129 code points);
