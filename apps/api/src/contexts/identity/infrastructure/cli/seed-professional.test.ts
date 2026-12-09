@@ -34,7 +34,9 @@ interface SeedRun {
 function collect(stream: PassThrough): () => string {
   const chunks: Buffer[] = [];
   stream.on('data', (chunk: Buffer) => chunks.push(chunk));
-  return () => Buffer.concat(chunks).toString('utf8');
+  return function read() {
+    return Buffer.concat(chunks).toString('utf8');
+  };
 }
 
 async function seed({
@@ -58,7 +60,7 @@ async function seed({
     stdout,
     stderr,
     provisionProfessional: createProvisionProfessional({
-      professionals: createPgProfessionalRepository(pool),
+      professionalRepository: createPgProfessionalRepository(pool),
       passwordHasher,
       idGenerator: randomUuidGenerator,
     }),

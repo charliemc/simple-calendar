@@ -40,6 +40,8 @@ export default tseslint.config(
         },
       ],
       'simple-import-sort/exports': 'error',
+      // Named functions are declarations; arrow functions are for callbacks.
+      'func-style': ['error', 'declaration'],
       '@typescript-eslint/no-unused-vars': [
         'error',
         {

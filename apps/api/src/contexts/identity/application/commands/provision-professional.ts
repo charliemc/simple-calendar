@@ -6,12 +6,6 @@ import type { ProfessionalRepository } from '#identity/domain/professional-repos
 import type { IdGenerator } from '#shared/domain/id-generator.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
-export interface ProvisionProfessionalDeps {
-  professionals: ProfessionalRepository;
-  passwordHasher: PasswordHasher;
-  idGenerator: IdGenerator;
-}
-
 export interface ProvisionProfessionalInput {
   email: string;
   password: string;
@@ -26,26 +20,32 @@ export interface ProvisionProfessional {
   (input: ProvisionProfessionalInput): Promise<ProvisionProfessionalResult>;
 }
 
+export interface ProvisionProfessionalDeps {
+  professionalRepository: ProfessionalRepository;
+  passwordHasher: PasswordHasher;
+  idGenerator: IdGenerator;
+}
+
 export function createProvisionProfessional({
-  professionals,
+  professionalRepository,
   passwordHasher,
   idGenerator,
 }: ProvisionProfessionalDeps): ProvisionProfessional {
-  return async ({ email: rawEmail, password }) => {
+  return async function provisionProfessional({ email: rawEmail, password }) {
     const email = createEmail(rawEmail);
     assertPasswordPolicy(password);
     const passwordHash = await passwordHasher.hash(password);
 
-    const existing = await professionals.findByEmail(email);
+    const existing = await professionalRepository.findByEmail(email);
 
     if (isNil(existing)) {
-      await professionals.save(
+      await professionalRepository.save(
         createProfessional({ id: idGenerator.generate(), email, passwordHash }),
       );
       return { outcome: 'created', email };
     }
 
-    await professionals.save(changePassword(existing, passwordHash));
+    await professionalRepository.save(changePassword(existing, passwordHash));
     return { outcome: 'passwordUpdated', email };
   };
 }

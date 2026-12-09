@@ -17,7 +17,7 @@ const PASSWORD = 'a-long-enough-password';
 let stored: Map<Email, Professional>;
 let saved: Professional[];
 
-const professionals: ProfessionalRepository = {
+const professionalRepository: ProfessionalRepository = {
   findByEmail: async (email) => stored.get(email) ?? null,
   save: async (professional) => {
     saved.push(professional);
@@ -31,7 +31,7 @@ const passwordHasher: PasswordHasher = {
 const idGenerator: IdGenerator = { generate: () => GENERATED_ID };
 
 const provisionProfessional = createProvisionProfessional({
-  professionals,
+  professionalRepository,
   passwordHasher,
   idGenerator,
 });

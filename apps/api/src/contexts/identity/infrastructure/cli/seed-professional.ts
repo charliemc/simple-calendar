@@ -109,7 +109,7 @@ if (import.meta.main) {
       stdout: process.stdout,
       stderr: process.stderr,
       provisionProfessional: createProvisionProfessional({
-        professionals: createPgProfessionalRepository(pool),
+        professionalRepository: createPgProfessionalRepository(pool),
         passwordHasher: createArgon2PasswordHasher(),
         idGenerator: randomUuidGenerator,
       }),
