@@ -30,7 +30,7 @@ Third and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It ad
 
 ```text
 apps/api/src/contexts/identity/
-├── domain/errors.ts                                # + InvalidTokenError
+├── domain/errors/invalid-token-error.ts           # InvalidTokenError
 ├── application/
 │   ├── ports/token-service.ts                      # + verify
 │   └── queries/professional-queries.ts             # ProfessionalQueries port + ProfessionalProfile DTO

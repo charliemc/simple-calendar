@@ -1,4 +1,4 @@
-import { InvalidEmailError } from './errors.js';
+import { InvalidEmailError } from './errors/invalid-email-error.js';
 
 const MAX_EMAIL_LENGTH = 254;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;

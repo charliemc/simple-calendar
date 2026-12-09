@@ -41,7 +41,7 @@ apps/api/src/
 │       ├── create-app.ts                           # createApp({ pool, routers }); maps RequestValidationError
 │       └── validation.ts                           # parseRequest + RequestValidationError
 └── contexts/identity/
-    ├── domain/errors.ts                            # + InvalidCredentialsError
+    ├── domain/errors/invalid-credentials-error.ts  # InvalidCredentialsError
     ├── application/
     │   ├── ports/token-service.ts                  # TokenService port (issue)
     │   └── commands/authenticate-professional.ts

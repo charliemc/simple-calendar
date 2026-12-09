@@ -10,7 +10,8 @@ import {
   createProvisionProfessional,
   type ProvisionProfessional,
 } from '../../application/commands/provision-professional.js';
-import { InvalidEmailError, PasswordPolicyViolationError } from '../../domain/errors.js';
+import { InvalidEmailError } from '../../domain/errors/invalid-email-error.js';
+import { PasswordPolicyViolationError } from '../../domain/errors/password-policy-violation-error.js';
 import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
 

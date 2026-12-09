@@ -37,6 +37,7 @@ apps/api/
     ├── shared/
     │   ├── domain/
     │   │   ├── professional-id.ts                  # ProfessionalId VO (shared kernel)
+    │   │   ├── errors/                             # InvalidProfessionalIdError
     │   │   ├── clock.ts                            # Clock port
     │   │   └── id-generator.ts                     # IdGenerator port
     │   └── infrastructure/
@@ -50,7 +51,7 @@ apps/api/
             │   ├── password-policy.ts              # 12..128 code points (provisioning)
             │   ├── professional.ts                 # Professional entity + pure functions
             │   ├── professional-repository.ts      # ProfessionalRepository port
-            │   └── errors.ts
+            │   └── errors/                         # One file per domain error
             ├── application/
             │   ├── ports/
             │   │   └── password-hasher.ts          # PasswordHasher port

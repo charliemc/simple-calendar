@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createProfessionalId, InvalidProfessionalIdError } from './professional-id.js';
+import { InvalidProfessionalIdError } from './errors/invalid-professional-id-error.js';
+import { createProfessionalId } from './professional-id.js';
 
 describe('createProfessionalId', () => {
   it('accepts a valid UUID', () => {

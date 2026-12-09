@@ -123,7 +123,7 @@ apps/api/src/
   - value objects are branded types built by `createX(raw)`, which validates and throws a domain error;
   - entities are immutable `interface`s with pure functions;
   - use cases and adapters are factory functions that close over their dependencies;
-  - domain errors are classes;
+  - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
   - test fakes are object literals implementing the port.
 - `interface` is preferred over `type` wherever the language allows it.
 - **Shared utilities over inline checks**: recurring checks and helpers live in `shared/utils/`, one file per family (`type-checkers.ts`, and `strings.ts`, `dates.ts`, `arrays.ts` when needed). Code calls them instead of repeating explicit comparisons (e.g. `!isNil(value)` rather than `value !== undefined` or `value === null`). Utilities are pure and dependency-free, so any layer, `domain/` included, may import them. They move to `packages/shared` once `apps/web` needs them.
@@ -151,6 +151,8 @@ Test files live next to the source file they test, and the suffix sets their typ
 2. **Integration Tests (`infrastructure/` + HTTP API):**
    - Executed with Vitest against a real PostgreSQL instance (Docker Compose) with migrations applied and isolated test state between cases.
    - Must verify HTTP status codes, Zod error responses, auth enforcement, SQL persistence, and concurrent double-booking protection.
+
+**Pending decision — mocking strategy:** how tests replace dependencies (hand-written fakes vs. `vi.fn` spies, how fake state is reset, where shared fakes live) is not yet defined. It will be agreed outside `fp-02a` and recorded here; until then, follow the existing pattern of object-literal fakes implementing the port.
 
 ## 7. Git Workflow & Branching
 

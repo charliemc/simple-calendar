@@ -1,4 +1,4 @@
-import { PasswordPolicyViolationError } from './errors.js';
+import { PasswordPolicyViolationError } from './errors/password-policy-violation-error.js';
 
 const MIN_PASSWORD_LENGTH = 12;
 const MAX_PASSWORD_LENGTH = 128;

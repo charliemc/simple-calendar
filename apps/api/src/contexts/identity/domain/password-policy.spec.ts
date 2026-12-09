@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { PasswordPolicyViolationError } from './errors.js';
+import { PasswordPolicyViolationError } from './errors/password-policy-violation-error.js';
 import { assertPasswordPolicy } from './password-policy.js';
 
 describe('assertPasswordPolicy', () => {
