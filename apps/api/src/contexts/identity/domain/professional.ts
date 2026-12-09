@@ -1,5 +1,5 @@
+import { createId } from '#shared/domain/id.js';
 import type { ProfessionalId } from '#shared/domain/professional-id.js';
-import { createId } from '#shared/domain/uuid.js';
 
 import { createEmail, type Email } from './email.js';
 

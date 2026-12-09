@@ -1,3 +1,3 @@
-import type { Id } from './uuid.js';
+import type { Id } from './id.js';
 
 export type ProfessionalId = Id<'Professional'>;

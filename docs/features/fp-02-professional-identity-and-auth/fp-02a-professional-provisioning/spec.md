@@ -15,7 +15,7 @@ This sub-phase also lays down the shared kernel that every later phase reuses: `
 ### In Scope
 
 - Migration `0002_create_professionals.sql` (table, unique email, no database-generated id).
-- Shared kernel: `Uuid` / `Id<Entity>` value objects, `ProfessionalId`, `Clock` and `IdGenerator` ports and their system adapters.
+- Shared kernel: the `Id<Entity>` value object, `ProfessionalId`, `Clock` and `IdGenerator` ports and their system adapters.
 - `identity` domain: `Email`, `PasswordPolicy`, `Professional` entity, `ProfessionalRepository` port, domain errors.
 - `PasswordHasher` port and the `argon2` adapter (self-describing hash format).
 - `PgProfessionalRepository` (`findByEmail`, `save`).
@@ -36,9 +36,9 @@ apps/api/
 └── src/
     ├── shared/
     │   ├── domain/
-    │   │   ├── uuid.ts                             # Uuid, Id<Entity>, createUuid, createId
+    │   │   ├── id.ts                               # Id<Entity>, createId
     │   │   ├── professional-id.ts                  # ProfessionalId = Id<'Professional'>
-    │   │   ├── errors/                             # InvalidUuidError
+    │   │   ├── errors/                             # InvalidIdError
     │   │   ├── clock.ts                            # Clock port
     │   │   └── id-generator.ts                     # IdGenerator port
     │   └── infrastructure/
@@ -96,9 +96,9 @@ CREATE TABLE professionals (
 
 ### 4.2 Shared Kernel
 
-- **`Uuid` and `Id<Entity>`** (`shared/domain/uuid.ts`):
-  - `createUuid(raw)` builds a branded `Uuid`. It rejects non-UUID input with `InvalidUuidError` and normalizes to lowercase.
-  - `Id<Entity>` adds an entity brand on top of `Uuid`, so ids of different entities cannot be mixed up at compile time. `createId(raw)` validates through `createUuid`; TypeScript infers the entity from the target type, so callers do not write it.
+- **`Id<Entity>`** (`shared/domain/id.ts`):
+  - A string branded with its entity, so ids of different entities cannot be mixed up at compile time.
+  - `createId(raw)` rejects non-UUID input with `InvalidIdError` and normalizes to lowercase. TypeScript infers the entity from the target type, so callers do not write it.
 - **`ProfessionalId`** (`shared/domain/professional-id.ts`):
   - `type ProfessionalId = Id<'Professional'>`, built with `createId(raw)` where a `ProfessionalId` is expected.
   - It is the only identity artifact other contexts may depend on.
@@ -198,7 +198,7 @@ CREATE TABLE professionals (
 - [x] **AC-1 (Migration):** `0002_create_professionals.sql` applies and reverts cleanly on `simple_calendar_test`. Integration tests prove that:
   - the unique email constraint rejects violating inserts;
   - an insert without `id` is rejected.
-- [x] **AC-2 (Shared kernel):** Unit tests cover `createUuid` and `createId` (valid UUID, uppercase normalized, non-UUID rejected, ids of different entities kept apart at compile time) and that `randomUuidGenerator` produces valid UUIDs.
+- [x] **AC-2 (Shared kernel):** Unit tests cover `createId` (valid UUID, uppercase normalized, non-UUID rejected, ids of different entities kept apart at compile time) and that `randomUuidGenerator` produces ids that `createId` accepts.
 - [x] **AC-3 (Domain):** Unit tests cover:
   - `Email` normalization and rejection;
   - `PasswordPolicy` boundaries (11 / 12 / 128 / 129 code points);

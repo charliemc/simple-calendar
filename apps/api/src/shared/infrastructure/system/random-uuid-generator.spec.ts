@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { createUuid } from '#shared/domain/uuid.js';
+import { createId } from '#shared/domain/id.js';
 
 import { randomUuidGenerator } from './random-uuid-generator.js';
 
 describe('randomUuidGenerator', () => {
-  it('generates valid UUIDs', () => {
+  it('generates ids accepted by createId', () => {
     const id = randomUuidGenerator.generate();
 
-    expect(createUuid(id)).toBe(id);
+    expect(createId(id)).toBe(id);
   });
 
   it('generates a different id on each call', () => {

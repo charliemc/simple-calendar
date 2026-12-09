@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { InvalidUuidError } from '#shared/domain/errors/invalid-uuid-error.js';
+import { InvalidIdError } from '#shared/domain/errors/invalid-id-error.js';
 
 import { InvalidEmailError } from './errors/invalid-email-error.js';
 import { changePassword, createProfessional } from './professional.js';
@@ -21,7 +21,7 @@ describe('createProfessional', () => {
   it('rejects an invalid id', () => {
     expect(() =>
       createProfessional({ id: 'not-a-uuid', email: 'owner@example.com', passwordHash: 'hash-1' }),
-    ).toThrow(InvalidUuidError);
+    ).toThrow(InvalidIdError);
   });
 
   it('rejects an invalid email', () => {
