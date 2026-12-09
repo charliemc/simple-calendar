@@ -115,7 +115,7 @@ CREATE TABLE professionals (
   - It applies only when provisioning a password, never at login. A violation throws `PasswordPolicyViolationError` with a descriptive message that never contains the password.
 - **`Professional`**:
   - `interface Professional { readonly id: ProfessionalId; readonly email: Email; readonly passwordHash: string }`.
-  - `createProfessional({ id, email, passwordHash })` builds a new entity.
+  - `createProfessional({ id, email, passwordHash })` builds a new entity from raw values, creating its `ProfessionalId` and `Email` value objects.
   - `changePassword(professional, passwordHash)` returns a new object with the new hash.
   - It knows nothing about scheduling.
 - **`ProfessionalRepository`** (port, `domain/professional-repository.ts`):

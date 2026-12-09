@@ -1,5 +1,8 @@
-import type { ProfessionalId } from '../../../shared/domain/professional-id.js';
-import type { Email } from './email.js';
+import {
+  createProfessionalId,
+  type ProfessionalId,
+} from '../../../shared/domain/professional-id.js';
+import { createEmail, type Email } from './email.js';
 
 export interface Professional {
   readonly id: ProfessionalId;
@@ -8,8 +11,8 @@ export interface Professional {
 }
 
 export interface CreateProfessionalProps {
-  id: ProfessionalId;
-  email: Email;
+  id: string;
+  email: string;
   passwordHash: string;
 }
 
@@ -18,7 +21,7 @@ export function createProfessional({
   email,
   passwordHash,
 }: CreateProfessionalProps): Professional {
-  return { id, email, passwordHash };
+  return { id: createProfessionalId(id), email: createEmail(email), passwordHash };
 }
 
 export function changePassword(professional: Professional, passwordHash: string): Professional {

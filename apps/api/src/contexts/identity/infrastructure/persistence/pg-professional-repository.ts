@@ -1,8 +1,6 @@
 import type { Pool } from 'pg';
 
-import { createProfessionalId } from '../../../../shared/domain/professional-id.js';
 import { isNil } from '../../../../shared/utils/type-checkers.js';
-import { createEmail } from '../../domain/email.js';
 import { createProfessional } from '../../domain/professional.js';
 import type { ProfessionalRepository } from '../../domain/professional-repository.js';
 
@@ -22,11 +20,7 @@ export function createPgProfessionalRepository(pool: Pool): ProfessionalReposito
       const row = rows[0];
       if (isNil(row)) return null;
 
-      return createProfessional({
-        id: createProfessionalId(row.id),
-        email: createEmail(row.email),
-        passwordHash: row.password_hash,
-      });
+      return createProfessional({ id: row.id, email: row.email, passwordHash: row.password_hash });
     },
 
     async save({ id, email, passwordHash }) {

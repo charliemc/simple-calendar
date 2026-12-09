@@ -1,5 +1,4 @@
 import type { IdGenerator } from '../../../../shared/domain/id-generator.js';
-import { createProfessionalId } from '../../../../shared/domain/professional-id.js';
 import { isNil } from '../../../../shared/utils/type-checkers.js';
 import { createEmail, type Email } from '../../domain/email.js';
 import { assertPasswordPolicy } from '../../domain/password-policy.js';
@@ -40,8 +39,9 @@ export function createProvisionProfessional({
     const existing = await professionals.findByEmail(email);
 
     if (isNil(existing)) {
-      const id = createProfessionalId(idGenerator.generate());
-      await professionals.save(createProfessional({ id, email, passwordHash }));
+      await professionals.save(
+        createProfessional({ id: idGenerator.generate(), email, passwordHash }),
+      );
       return { outcome: 'created', email };
     }
 

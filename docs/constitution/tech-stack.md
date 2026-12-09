@@ -121,7 +121,7 @@ apps/api/src/
 - **Repositories are minimal and domain-oriented**: `findBy…` for what commands need, plus `save(entity)`. Data needed only for display goes through query services instead.
 - **Functional style** (ADR-010):
   - value objects are branded types built by `createX(raw)`, which validates and throws a domain error;
-  - entities are immutable `interface`s with pure functions;
+  - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation;
   - use cases and adapters are factory functions that close over their dependencies;
   - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
   - test fakes are object literals implementing the port.

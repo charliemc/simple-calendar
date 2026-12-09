@@ -1,7 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
 import type { IdGenerator } from '../../../../shared/domain/id-generator.js';
-import { createProfessionalId } from '../../../../shared/domain/professional-id.js';
 import { createEmail, type Email } from '../../domain/email.js';
 import { InvalidEmailError } from '../../domain/errors/invalid-email-error.js';
 import { PasswordPolicyViolationError } from '../../domain/errors/password-policy-violation-error.js';
@@ -11,7 +10,7 @@ import type { PasswordHasher } from '../ports/password-hasher.js';
 import { createProvisionProfessional } from './provision-professional.js';
 
 const GENERATED_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
-const EXISTING_ID = createProfessionalId('7c9e6679-7425-40de-944b-e07fc1f90ae7');
+const EXISTING_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const PASSWORD = 'a-long-enough-password';
 
 let stored: Map<Email, Professional>;

@@ -2,7 +2,6 @@ import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
-import { createProfessionalId } from '../../../../shared/domain/professional-id.js';
 import { createPool } from '../../../../shared/infrastructure/database/pool.js';
 import { isNil } from '../../../../shared/utils/type-checkers.js';
 import { createEmail } from '../../domain/email.js';
@@ -14,8 +13,8 @@ let pool: Pool;
 let repository: ProfessionalRepository;
 
 const professional = createProfessional({
-  id: createProfessionalId('0f8fad5b-d9cb-469f-a165-70867728950e'),
-  email: createEmail('owner@example.com'),
+  id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+  email: 'owner@example.com',
   passwordHash: 'hash-1',
 });
 
@@ -75,10 +74,13 @@ describe('PgProfessionalRepository', () => {
     await repository.save(professional);
 
     await expect(
-      repository.save({
-        ...professional,
-        id: createProfessionalId('7c9e6679-7425-40de-944b-e07fc1f90ae7'),
-      }),
+      repository.save(
+        createProfessional({
+          id: '7c9e6679-7425-40de-944b-e07fc1f90ae7',
+          email: professional.email,
+          passwordHash: professional.passwordHash,
+        }),
+      ),
     ).rejects.toThrow(expect.objectContaining({ constraint: 'professionals_email_unique' }));
   });
 });
