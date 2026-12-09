@@ -4,7 +4,8 @@ import express, { type ErrorRequestHandler, type Express } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 
-import { isNil } from '../../utils/type-checkers.js';
+import { isNil } from '#shared/utils/type-checkers.js';
+
 import { createHealthRouter } from './health-router.js';
 
 interface HttpError extends Error {

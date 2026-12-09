@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { InvalidProfessionalIdError } from '../../../shared/domain/errors/invalid-professional-id-error.js';
+import { InvalidProfessionalIdError } from '#shared/domain/errors/invalid-professional-id-error.js';
+
 import { InvalidEmailError } from './errors/invalid-email-error.js';
 import { changePassword, createProfessional } from './professional.js';
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { createProfessionalId } from '../../domain/professional-id.js';
+import { createProfessionalId } from '#shared/domain/professional-id.js';
+
 import { randomUuidGenerator } from './random-uuid-generator.js';
 
 describe('randomUuidGenerator', () => {

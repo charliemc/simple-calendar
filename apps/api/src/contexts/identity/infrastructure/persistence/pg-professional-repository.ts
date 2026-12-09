@@ -1,8 +1,8 @@
 import type { Pool } from 'pg';
 
-import { isNil } from '../../../../shared/utils/type-checkers.js';
-import { createProfessional } from '../../domain/professional.js';
-import type { ProfessionalRepository } from '../../domain/professional-repository.js';
+import { createProfessional } from '#identity/domain/professional.js';
+import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
+import { isNil } from '#shared/utils/type-checkers.js';
 
 interface ProfessionalRow {
   id: string;

@@ -1,6 +1,6 @@
 import argon2 from 'argon2';
 
-import type { PasswordHasher } from '../../application/ports/password-hasher.js';
+import type { PasswordHasher } from '#identity/application/ports/password-hasher.js';
 
 // argon2id with the library defaults (64 MiB, 3 iterations, 4 lanes). The parameters and salt
 // travel inside the hash string, so they can be raised later without breaking stored hashes.

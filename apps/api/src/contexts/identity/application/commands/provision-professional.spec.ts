@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { IdGenerator } from '../../../../shared/domain/id-generator.js';
-import { createEmail, type Email } from '../../domain/email.js';
-import { InvalidEmailError } from '../../domain/errors/invalid-email-error.js';
-import { PasswordPolicyViolationError } from '../../domain/errors/password-policy-violation-error.js';
-import { createProfessional, type Professional } from '../../domain/professional.js';
-import type { ProfessionalRepository } from '../../domain/professional-repository.js';
-import type { PasswordHasher } from '../ports/password-hasher.js';
+import type { PasswordHasher } from '#identity/application/ports/password-hasher.js';
+import { createEmail, type Email } from '#identity/domain/email.js';
+import { InvalidEmailError } from '#identity/domain/errors/invalid-email-error.js';
+import { PasswordPolicyViolationError } from '#identity/domain/errors/password-policy-violation-error.js';
+import { createProfessional, type Professional } from '#identity/domain/professional.js';
+import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
+import type { IdGenerator } from '#shared/domain/id-generator.js';
+
 import { createProvisionProfessional } from './provision-professional.js';
 
 const GENERATED_ID = '0f8fad5b-d9cb-469f-a165-70867728950e';

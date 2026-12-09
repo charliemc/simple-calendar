@@ -1,4 +1,4 @@
-import type { Clock } from '../../domain/clock.js';
+import type { Clock } from '#shared/domain/clock.js';
 
 export const systemClock: Clock = {
   now: () => new Date(),

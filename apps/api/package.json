@@ -3,6 +3,17 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "imports": {
+    "#shared/*": {
+      "development": "./src/shared/*",
+      "default": "./dist/shared/*"
+    },
+    "#identity/*": {
+      "development": "./src/contexts/identity/*",
+      "default": "./dist/contexts/identity/*"
+    },
+    "#test-support/*": "./test-support/*"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",

@@ -2,19 +2,19 @@ import { createInterface } from 'node:readline/promises';
 import type { Readable, Writable } from 'node:stream';
 import { parseArgs } from 'node:util';
 
-import { loadEnv } from '../../../../shared/infrastructure/config/env.js';
-import { createPool } from '../../../../shared/infrastructure/database/pool.js';
-import { randomUuidGenerator } from '../../../../shared/infrastructure/system/random-uuid-generator.js';
-import type { Nullable } from '../../../../shared/utils/nullable.js';
-import { isNil } from '../../../../shared/utils/type-checkers.js';
 import {
   createProvisionProfessional,
   type ProvisionProfessional,
-} from '../../application/commands/provision-professional.js';
-import { InvalidEmailError } from '../../domain/errors/invalid-email-error.js';
-import { PasswordPolicyViolationError } from '../../domain/errors/password-policy-violation-error.js';
-import { createArgon2PasswordHasher } from '../crypto/argon2-password-hasher.js';
-import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
+} from '#identity/application/commands/provision-professional.js';
+import { InvalidEmailError } from '#identity/domain/errors/invalid-email-error.js';
+import { PasswordPolicyViolationError } from '#identity/domain/errors/password-policy-violation-error.js';
+import { createArgon2PasswordHasher } from '#identity/infrastructure/crypto/argon2-password-hasher.js';
+import { createPgProfessionalRepository } from '#identity/infrastructure/persistence/pg-professional-repository.js';
+import { loadEnv } from '#shared/infrastructure/config/env.js';
+import { createPool } from '#shared/infrastructure/database/pool.js';
+import { randomUuidGenerator } from '#shared/infrastructure/system/random-uuid-generator.js';
+import type { Nullable } from '#shared/utils/nullable.js';
+import { isNil } from '#shared/utils/type-checkers.js';
 
 const PASSWORD_VARIABLE = 'SEED_PROFESSIONAL_PASSWORD';
 const USAGE = `Usage: npm run seed:professional -w @simple-calendar/api -- --email <email>

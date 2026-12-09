@@ -3,13 +3,14 @@ import { PassThrough, type Readable } from 'node:stream';
 import type { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { testDatabaseUrl } from '../../../../../test-support/test-database.js';
-import { createPool } from '../../../../shared/infrastructure/database/pool.js';
-import { randomUuidGenerator } from '../../../../shared/infrastructure/system/random-uuid-generator.js';
-import { isNil } from '../../../../shared/utils/type-checkers.js';
-import { createProvisionProfessional } from '../../application/commands/provision-professional.js';
-import { createArgon2PasswordHasher } from '../crypto/argon2-password-hasher.js';
-import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
+import { createProvisionProfessional } from '#identity/application/commands/provision-professional.js';
+import { createArgon2PasswordHasher } from '#identity/infrastructure/crypto/argon2-password-hasher.js';
+import { createPgProfessionalRepository } from '#identity/infrastructure/persistence/pg-professional-repository.js';
+import { createPool } from '#shared/infrastructure/database/pool.js';
+import { randomUuidGenerator } from '#shared/infrastructure/system/random-uuid-generator.js';
+import { isNil } from '#shared/utils/type-checkers.js';
+import { testDatabaseUrl } from '#test-support/test-database.js';
+
 import { runSeedProfessional } from './seed-professional.js';
 
 const OLD_PASSWORD = 'first-secret-password';

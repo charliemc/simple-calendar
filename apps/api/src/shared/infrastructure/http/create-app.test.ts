@@ -3,8 +3,9 @@ import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { testDatabaseUrl } from '../../../../test-support/test-database.js';
-import { createPool } from '../database/pool.js';
+import { createPool } from '#shared/infrastructure/database/pool.js';
+import { testDatabaseUrl } from '#test-support/test-database.js';
+
 import { createApp } from './create-app.js';
 
 let pool: Pool;

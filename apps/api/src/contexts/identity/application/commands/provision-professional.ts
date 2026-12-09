@@ -1,10 +1,10 @@
-import type { IdGenerator } from '../../../../shared/domain/id-generator.js';
-import { isNil } from '../../../../shared/utils/type-checkers.js';
-import { createEmail, type Email } from '../../domain/email.js';
-import { assertPasswordPolicy } from '../../domain/password-policy.js';
-import { changePassword, createProfessional } from '../../domain/professional.js';
-import type { ProfessionalRepository } from '../../domain/professional-repository.js';
-import type { PasswordHasher } from '../ports/password-hasher.js';
+import type { PasswordHasher } from '#identity/application/ports/password-hasher.js';
+import { createEmail, type Email } from '#identity/domain/email.js';
+import { assertPasswordPolicy } from '#identity/domain/password-policy.js';
+import { changePassword, createProfessional } from '#identity/domain/professional.js';
+import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
+import type { IdGenerator } from '#shared/domain/id-generator.js';
+import { isNil } from '#shared/utils/type-checkers.js';
 
 export interface ProvisionProfessionalDeps {
   professionals: ProfessionalRepository;

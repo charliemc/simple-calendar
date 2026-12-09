@@ -5,9 +5,14 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 const IDENTITY_INTERNALS = {
-  regex: '(^|/)identity/(domain|application)(/|$)',
+  regex: '(^|/|#)identity/(domain|application)(/|$)',
   message:
     'Only the identity context and the composition root may import its domain or application.',
+};
+
+const PARENT_RELATIVE = {
+  regex: '^\\.\\./',
+  message: 'Use a subpath alias (#shared/*, #identity/*, #test-support/*) instead of ../ imports.',
 };
 
 export default tseslint.config(
@@ -29,9 +34,9 @@ export default tseslint.config(
       'simple-import-sort/imports': [
         'error',
         {
-          // simple-import-sort prefixes side-effect imports with \u0000; relative paths within the
-          // last group are already ordered from the farthest (../../) to the nearest (./).
-          groups: [['^\\u0000'], ['^node:'], ['^@?\\w'], ['^\\.']],
+          // simple-import-sort prefixes side-effect imports with \u0000. Subpath aliases (#...) sit
+          // between packages and same-folder relative imports.
+          groups: [['^\\u0000'], ['^node:'], ['^@?\\w'], ['^#'], ['^\\.']],
         },
       ],
       'simple-import-sort/exports': 'error',
@@ -47,12 +52,19 @@ export default tseslint.config(
   // Bounded-context import boundaries (tech-stack.md Section 4). A later config object replaces
   // the same rule from an earlier one, so files matched by several objects repeat every pattern.
   {
+    files: ['apps/api/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE] }],
+    },
+  },
+  {
     files: ['apps/api/src/contexts/identity/domain/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
           patterns: [
+            PARENT_RELATIVE,
             {
               regex: '^(express|zod|pg|jose)(/|$)',
               message: 'The identity domain must not depend on frameworks or infrastructure.',
@@ -66,7 +78,7 @@ export default tseslint.config(
     files: ['apps/api/src/**/*.ts'],
     ignores: ['apps/api/src/contexts/identity/**', 'apps/api/src/server.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [IDENTITY_INTERNALS] }],
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
     },
   },
   {
@@ -76,9 +88,10 @@ export default tseslint.config(
         'error',
         {
           patterns: [
+            PARENT_RELATIVE,
             IDENTITY_INTERNALS,
             {
-              regex: '(^|/)contexts/',
+              regex: '(^|/)contexts/|^#identity/',
               message: 'shared/ must not depend on bounded contexts.',
             },
           ],

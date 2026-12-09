@@ -1,7 +1,5 @@
-import {
-  createProfessionalId,
-  type ProfessionalId,
-} from '../../../shared/domain/professional-id.js';
+import { createProfessionalId, type ProfessionalId } from '#shared/domain/professional-id.js';
+
 import { createEmail, type Email } from './email.js';
 
 export interface Professional {
