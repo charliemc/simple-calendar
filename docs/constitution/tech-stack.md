@@ -68,7 +68,8 @@ simple-calendar/
 
 - **Test Runner:** **Vitest** (Jest-compatible API with native TypeScript and ESM support).
 - **Static Checks:** `tsc --noEmit`, ESLint, Prettier.
-- **Import Order:** enforced by ESLint `simple-import-sort` and fixed with `eslint --fix`. Imports form groups separated by a blank line: side-effect imports, `node:` built-ins, external packages, then relative imports from the farthest (`../../`) to the nearest (`./`), alphabetical within each group. Exports are sorted too.
+- **Import Order:** enforced by ESLint `simple-import-sort` and fixed with `eslint --fix`. Imports form groups separated by a blank line: side-effect imports, `node:` built-ins, external packages, subpath aliases (`#…`), then same-folder relative imports (`./`), alphabetical within each group. Exports are sorted too.
+- **Import Aliases:** code outside the current folder is imported through Node subpath imports declared in `apps/api/package.json` (`#shared/*`, `#identity/*`, `#test-support/*`; one alias per bounded context), never with `../`. ESLint rejects parent-relative imports. Aliases resolve to `src/` under the `development` condition (`tsc` via `customConditions`, Vitest) and to `dist/` at runtime.
 - **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` auto-fixes lint and formatting on staged files with `eslint --fix` and `prettier --write`; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
 - **Continuous Integration:** **GitHub Actions** (`.github/workflows/ci.yml`) runs lint, format check, typecheck, build, and the full test suite against PostgreSQL on every pull request and push to `main`.
 
@@ -124,7 +125,11 @@ apps/api/src/
   - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation;
   - use cases and adapters are factory functions that close over their dependencies;
   - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
-  - test fakes are object literals implementing the port.
+  - test fakes are object literals implementing the port;
+  - named functions are `function` declarations, returned closures included (`return async function provisionProfessional(…)`); arrow functions are for callbacks only. ESLint `func-style` enforces the assignment case.
+- **Naming:** a dependency is named after its role, not its contents: `professionalRepository`, not `professionals` (which reads as a collection).
+- **Type order in a use case file:** input, result and the use case signature first; the dependencies interface last, right before the factory.
+- **Persistence rows:** a repository's row type and its row ↔ entity mappers live in their own file next to the adapter (`persistence/professional-row.ts`).
 - `interface` is preferred over `type` wherever the language allows it.
 - **Shared utilities over inline checks**: recurring checks and helpers live in `shared/utils/`, one file per family (`type-checkers.ts`, `nullable.ts`, and `strings.ts`, `dates.ts`, `arrays.ts` when needed). Types that may be absent are written `Nullable<T>` rather than `T | null`. Code calls them instead of repeating explicit comparisons (e.g. `!isNil(value)` rather than `value !== undefined` or `value === null`). Utilities are pure and dependency-free, so any layer, `domain/` included, may import them. They move to `packages/shared` once `apps/web` needs them.
 - **Comments only for the non-obvious**: no file headers and no comments that restate the code, its names or the spec. A comment is written only when it adds information the implementation cannot show (a library quirk, a non-obvious constraint, a port contract).
@@ -151,6 +156,7 @@ Test files live next to the source file they test, and the suffix sets their typ
 2. **Integration Tests (`infrastructure/` + HTTP API):**
    - Executed with Vitest against a real PostgreSQL instance (Docker Compose) with migrations applied and isolated test state between cases.
    - Must verify HTTP status codes, Zod error responses, auth enforcement, SQL persistence, and concurrent double-booking protection.
+   - Repository tests verify the port's contract (what goes in through `save` comes back out through `findBy…`), not storage details the entity does not expose, such as database-managed audit columns.
 
 **Pending decision — mocking strategy:** how tests replace dependencies (hand-written fakes vs. `vi.fn` spies, how fake state is reset, where shared fakes live) is not yet defined. It will be agreed outside `fp-02a` and recorded here; until then, follow the existing pattern of object-literal fakes implementing the port.
 

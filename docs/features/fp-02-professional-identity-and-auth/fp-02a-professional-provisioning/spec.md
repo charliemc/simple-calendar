@@ -60,6 +60,7 @@ apps/api/
             └── infrastructure/
                 ├── crypto/argon2-password-hasher.ts
                 ├── persistence/pg-professional-repository.ts
+                ├── persistence/professional-row.ts
                 └── cli/seed-professional.ts
 ```
 
@@ -210,7 +211,7 @@ CREATE TABLE professionals (
   - create (the saved professional has the generated id);
   - same-email password update (same id, new hash);
   - invalid email and policy violations (nothing is saved).
-- [x] **AC-6 (Repository):** Integration tests cover `findByEmail` (found, not found) and `save` (insert, then update by id with `updated_at` bumped).
+- [x] **AC-6 (Repository):** Integration tests cover `findByEmail` (found, not found) and `save` (insert, then update by id). They check the port contract only; the `updated_at` bump is database-managed and outside it (`tech-stack.md` Section 6).
 - [x] **AC-7 (Seed CLI):** Integration tests run `runSeedProfessional` against `simple_calendar_test` using `SEED_PROFESSIONAL_PASSWORD`. They cover:
   - create, and a password reset (the stored hash verifies the new password and no longer the old one);
   - a second email creating a second professional;
