@@ -2,7 +2,6 @@ import { StatusCodes } from 'http-status-codes';
 
 import { isNil } from '#shared/utils/type-checkers.js';
 
-/** Shape of the errors Express and its body parser pass to error handlers. */
 export interface HttpError extends Error {
   status?: number;
   type?: string;

@@ -1,6 +1,5 @@
 import { createProfessional, type Professional } from '#identity/domain/professional.js';
 
-/** A `professionals` row as the repository selects it. */
 export interface ProfessionalRow {
   id: string;
   email: string;

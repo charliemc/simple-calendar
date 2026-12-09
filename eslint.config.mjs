@@ -34,13 +34,11 @@ export default tseslint.config(
       'simple-import-sort/imports': [
         'error',
         {
-          // simple-import-sort prefixes side-effect imports with \u0000. Subpath aliases (#...) sit
-          // between packages and same-folder relative imports.
+          // simple-import-sort prefixes side-effect imports with \u0000.
           groups: [['^\\u0000'], ['^node:'], ['^@?\\w'], ['^#'], ['^\\.']],
         },
       ],
       'simple-import-sort/exports': 'error',
-      // Named functions are declarations; arrow functions are for callbacks.
       'func-style': ['error', 'declaration'],
       '@typescript-eslint/no-unused-vars': [
         'error',
