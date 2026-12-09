@@ -18,6 +18,7 @@ This sub-phase also establishes two shared pieces:
 ### In Scope
 
 - New environment variables `JWT_SECRET` and `JWT_EXPIRES_IN`, validated in `loadEnv`.
+- `Clock` shared port (`interface Clock { now(): Date }`) and its `systemClock` adapter, which returns `new Date()`.
 - `TokenService` port with `issue`, and its `JoseTokenService` adapter.
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
 - `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
@@ -36,7 +37,9 @@ This sub-phase also establishes two shared pieces:
 ```text
 apps/api/src/
 ├── server.ts                                       # Composition root: builds modules, passes routers
+├── shared/domain/clock.ts                          # Clock port
 ├── shared/infrastructure/
+│   ├── system/system-clock.ts                      # systemClock
 │   ├── config/env.ts                               # + JWT_SECRET, JWT_EXPIRES_IN
 │   └── http/
 │       ├── create-app.ts                           # createApp({ pool, routers }); maps RequestValidationError

@@ -89,7 +89,7 @@ apps/api/src/
 │       ├── application/     # commands/, queries/, ports/
 │       └── infrastructure/  # Express routes, Zod DTOs, pg adapters, module factory
 ├── shared/
-│   ├── domain/              # Shared kernel: Id<Entity>, ProfessionalId, Clock & IdGenerator ports
+│   ├── domain/              # Shared kernel: Id<Entity>, ProfessionalId, cross-context ports (Clock, IdGenerator) as needed
 │   ├── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
 │   └── utils/               # Pure, dependency-free helpers grouped by family (type-checkers, strings, dates, arrays)
 └── server.ts                # Composition root: builds adapters & context modules, mounts their routers
