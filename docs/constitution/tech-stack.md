@@ -160,6 +160,8 @@ Test files live next to the source file they test, and the suffix sets their typ
 
 **Pending decision — mocking strategy:** how tests replace dependencies (hand-written fakes vs. `vi.fn` spies, how fake state is reset, where shared fakes live) is not yet defined. It will be agreed outside `fp-02a` and recorded here; until then, follow the existing pattern of object-literal fakes implementing the port.
 
+**Pending decision — test data:** object mothers or builders that produce valid entities and value objects, so tests stop hardcoding ids, emails and hashes. Agreed together with the mocking strategy.
+
 ## 7. Git Workflow & Branching
 
 - **`main` branch:** Always stays green and releasable; receives only validated documentation updates or completed Feature Phases.
