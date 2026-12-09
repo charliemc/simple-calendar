@@ -45,8 +45,8 @@
 
 #### `fp-02a-professional-provisioning`
 
-- **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`ProfessionalId`, `Clock`, `IdGenerator`), the `Email` / `PasswordPolicy` / `Professional` domain, `argon2id` hashing, the `PgProfessionalRepository`, and the `seed:professional` CLI (upsert by email).
-- **Outcome:** Professionals can be created and their passwords reset from the command line.
+- **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`ProfessionalId`, `Clock`, `IdGenerator`), the `Email` / `ProfessionalName` / `Professional` domain, `argon2id` hashing, the `PgProfessionalRepository`, and a temporary `seed:professional` script that stores a hardcoded test professional.
+- **Outcome:** A hardcoded test professional, with a name, can be stored locally with one command.
 
 #### `fp-02b-professional-login`
 

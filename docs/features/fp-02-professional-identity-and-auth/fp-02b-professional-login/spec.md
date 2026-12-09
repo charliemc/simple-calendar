@@ -88,7 +88,6 @@ apps/api/src/
   2. If no professional is found, still run `verify(password, dummyPasswordHash)`. This keeps the response time from revealing whether an email is registered.
   3. A wrong password or an unknown email throws `InvalidCredentialsError`.
   4. On success, issue a token and return the `IssuedToken`.
-- The password policy is **not** applied at login.
 
 ### 4.4 Shared Validation Error Format
 
@@ -130,7 +129,7 @@ apps/api/src/
 
 ## 5. Edge Cases
 
-1. **Email casing and whitespace:** A professional seeded as `owner@example.com` can log in with `Owner@Example.com`.
+1. **Email casing and whitespace:** A professional saved as `owner@example.com` can log in with `Owner@Example.com`.
 2. **Unknown email vs. wrong password:** Both return the same `401` body. Both run an `argon2id` verification, so neither path short-circuits.
 3. **Oversized password (> 128 characters):** Rejected with `400` before hashing. This prevents a CPU-exhaustion DoS through `argon2id`.
 4. **Missing or malformed body:** Missing fields, a non-string password, a malformed email or a missing body all return `400` in the validation format.
@@ -155,7 +154,7 @@ apps/api/src/
   - wrong password;
   - an input that is not a valid `Email`.
 - [ ] **AC-4 (Validation helper):** Unit tests cover the `400` format: joined paths, no echoed values, absent body, and unknown keys stripped.
-- [ ] **AC-5 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional provisioned through `ProvisionProfessional`:
+- [ ] **AC-5 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (its hash built with `Argon2PasswordHasher`):
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
   - an identical `401 { "error": "Invalid credentials" }` for an unknown email and for a wrong password;
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;

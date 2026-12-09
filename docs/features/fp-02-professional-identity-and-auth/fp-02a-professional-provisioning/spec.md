@@ -2,9 +2,9 @@
 
 ## 1. Objective & Context
 
-This sub-phase starts the **`identity` bounded context** with its first command: **provisioning a `Professional`**. A CLI seed script creates the professional or resets its password; there is no public registration. Passwords are hashed with `argon2id`.
+This sub-phase starts the **`identity` bounded context** with the `Professional` entity and its persistence. A seed script stores one hardcoded **test professional**, so later sub-phases have someone to log in with; there is no public registration. Passwords are hashed with `argon2id`.
 
-The seed script is the tracer bullet: CLI → `ProvisionProfessional` command → domain → `argon2id` → PostgreSQL.
+The seed script is the tracer bullet: script → domain → `argon2id` → PostgreSQL. It is a temporary tool for local experimentation, removed once account registration exists.
 
 Part of `fp-02`: see [`overview.md`](../overview.md) for the phase objective, the sub-phase breakdown and the phase-wide out-of-scope list.
 
@@ -16,10 +16,10 @@ This sub-phase also lays down the shared kernel that every later phase reuses: `
 
 - Migration `0002_create_professionals.sql` (table, unique email, no database-generated id).
 - Shared kernel: the `Id<Entity>` value object, `ProfessionalId`, `Clock` and `IdGenerator` ports and their system adapters.
-- `identity` domain: `Email`, `PasswordPolicy`, `Professional` entity, `ProfessionalRepository` port, domain errors.
+- `identity` domain: `Email`, `ProfessionalName`, `Professional` entity, `ProfessionalRepository` port, domain errors.
 - `PasswordHasher` port and the `argon2` adapter (self-describing hash format).
 - `PgProfessionalRepository` (`findByEmail`, `save`).
-- `ProvisionProfessional` command and the CLI seed script `seed:professional` (upsert by email).
+- The `seed:professional` script, which stores a fixed test professional.
 - ESLint import-boundary rules for the `identity` context.
 
 ### Out of Scope
@@ -49,15 +49,13 @@ apps/api/
         └── identity/
             ├── domain/
             │   ├── email.ts                        # Email VO (normalized)
-            │   ├── password-policy.ts              # 12..128 code points (provisioning)
+            │   ├── professional-name.ts            # ProfessionalName VO (trimmed, 1..100)
             │   ├── professional.ts                 # Professional entity + pure functions
             │   ├── professional-repository.ts      # ProfessionalRepository port
             │   └── errors/                         # One file per domain error
             ├── application/
-            │   ├── ports/
-            │   │   └── password-hasher.ts          # PasswordHasher port
-            │   └── commands/
-            │       └── provision-professional.ts
+            │   └── ports/
+            │       └── password-hasher.ts          # PasswordHasher port
             └── infrastructure/
                 ├── crypto/argon2-password-hasher.ts
                 ├── persistence/pg-professional-repository.ts
@@ -71,7 +69,7 @@ Unit tests (`*.spec.ts`) and integration tests (`*.test.ts`) live next to each f
 
 - Value objects are branded types built by `createX(raw)`, which validates and throws a domain error.
 - Entities are immutable `interface`s with pure functions.
-- Commands and adapters are factory functions that receive their dependencies and close over them.
+- Adapters are factory functions that receive their dependencies and close over them.
 - `interface` is preferred over `type` wherever the language allows it.
 
 ## 4. Detailed Flows & Contracts
@@ -82,6 +80,7 @@ Unit tests (`*.spec.ts`) and integration tests (`*.test.ts`) live next to each f
 CREATE TABLE professionals (
   id            uuid        PRIMARY KEY,
   email         text        NOT NULL,
+  name          text        NOT NULL,
   password_hash text        NOT NULL,
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
@@ -113,14 +112,13 @@ CREATE TABLE professionals (
   - `createEmail(raw)` trims and lowercases the input.
   - It rejects syntactically invalid emails with `InvalidEmailError`.
   - Two emails are equal when their normalized values are equal (`===`).
-- **`PasswordPolicy`**:
-  - A new password must have between **12 and 128** characters, inclusive, counted as Unicode code points.
-  - There are no composition rules.
-  - It applies only when provisioning a password, never at login. A violation throws `PasswordPolicyViolationError` with a descriptive message that never contains the password.
+- **`ProfessionalName`**:
+  - `createProfessionalName(raw)` trims the input.
+  - It must have between **1 and 100** characters, inclusive, counted as Unicode code points; otherwise it throws `InvalidProfessionalNameError`.
+  - It is a single full-name field, not split into first and last names.
 - **`Professional`**:
-  - `interface Professional { readonly id: ProfessionalId; readonly email: Email; readonly passwordHash: string }`.
-  - `createProfessional({ id, email, passwordHash })` builds a new entity from raw values, creating its `ProfessionalId` and `Email` value objects.
-  - `changePassword(professional, passwordHash)` returns a new object with the new hash.
+  - `interface Professional { readonly id: ProfessionalId; readonly email: Email; readonly name: ProfessionalName; readonly passwordHash: string }`.
+  - `createProfessional({ id, email, name, passwordHash })` builds a new entity from raw values, creating its `ProfessionalId`, `Email` and `ProfessionalName` value objects.
   - It knows nothing about scheduling.
 - **`ProfessionalRepository`** (port, `domain/professional-repository.ts`):
   - `findByEmail(email: Email): Promise<Professional | null>`
@@ -143,40 +141,28 @@ CREATE TABLE professionals (
 - Plain parameterized SQL over the `pg` pool.
 - `findByEmail` rebuilds the entity with `createProfessional`.
 - `save` runs a single upsert statement:
-  - `INSERT ... ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, updated_at = now()`
+  - `INSERT ... ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, name = EXCLUDED.name, password_hash = EXCLUDED.password_hash, updated_at = now()`
 - A duplicate email for a different id surfaces as the database unique violation.
 
-### 4.6 Command — `ProvisionProfessional`
-
-- **Factory**: `createProvisionProfessional({ professionals, passwordHasher, idGenerator })`.
-- **Input**: `{ email: string, password: string }`.
-- **Steps**:
-  1. Build the `Email` and apply `PasswordPolicy`. On a violation, throw the domain error.
-  2. Hash the password.
-  3. `findByEmail`:
-     - **Not found**: create a professional with `createProfessional({ id: idGenerator.generate(), … })`, save it, and return `{ outcome: 'created', email }`.
-     - **Found**: apply `changePassword`, save, and return `{ outcome: 'passwordUpdated', email }`. This is the password reset path.
-- No transaction is needed: each path performs a single write.
-- Two concurrent runs with the same new email may race; the loser fails on the unique constraint. This is accepted because the script is run manually.
-
-### 4.7 Seed CLI — `npm run seed:professional -w @simple-calendar/api -- --email <email>`
+### 4.6 Seed Script — `npm run seed:professional -w @simple-calendar/api`
 
 - Runs from the compiled output:
   - `node --env-file-if-exists=.env dist/contexts/identity/infrastructure/cli/seed-professional.js`
 - It uses `DATABASE_URL`, taken from `.env` or from the environment.
-- **Testable entry point**: `runSeedProfessional({ argv, env, stdin, stdout, stderr, provisionProfessional })` resolves to an exit code.
-  - A thin `import.meta.main` block builds the pool and dependencies, runs it, closes the pool and sets `process.exitCode`.
-- **Arguments**: parsed with `node:util` `parseArgs`. A missing `--email` exits `1` with usage help.
-- **Password source**:
-  - If `SEED_PROFESSIONAL_PASSWORD` is set, it is used (CI and scripted setups).
-  - Otherwise, an interactive TTY prompts once for the password with a plain, visible prompt (the script is run manually by the owner).
-  - With no TTY and no variable, the script exits `1` with an error.
-- **Output**:
-  - `Created professional <email>` or `Updated password for <email>`, then exit `0`.
-  - A domain violation (`Email`, `PasswordPolicy`) exits `1` with the descriptive message.
-- It never prints the password or the hash. It closes the pool before exiting.
+- It takes no arguments. Every field is hardcoded:
 
-### 4.8 Import Boundaries (ESLint `no-restricted-imports`)
+  | Field    | Value                                  |
+  | -------- | -------------------------------------- |
+  | id       | `00000000-0000-4000-8000-000000000001` |
+  | email    | `test@example.com`                     |
+  | name     | `Test Professional`                    |
+  | password | `test-password`                        |
+
+- It hashes the password, builds the entity with `createProfessional` and calls `save`. The fixed id makes re-runs update the same row.
+- It prints the seeded email and password, then closes the pool.
+- The credentials are public by design: this is a temporary tool for a pet project, removed when account registration exists.
+
+### 4.7 Import Boundaries (ESLint `no-restricted-imports`)
 
 - `contexts/identity/domain/**` must not import `express`, `zod`, `pg` or `jose`.
 - Code outside `contexts/identity/**` must not import `identity/domain` or `identity/application`.
@@ -185,13 +171,10 @@ CREATE TABLE professionals (
 
 ## 5. Edge Cases
 
-1. **Email casing and whitespace:** Seeding `Owner@Example.com` stores `owner@example.com`. Re-seeding with `owner@example.com` updates the same row.
-2. **Password reset:** Re-running the seed with an existing email replaces the hash and bumps `updated_at`. The id and `created_at` are kept.
-3. **Additional professionals:** Seeding a different email creates another professional. The MVP does not limit the number of professionals.
-4. **Password policy boundaries:** 11 code points are rejected; 12 and 128 are accepted; 129 are rejected. A 12-emoji password counts as 12 code points.
-5. **No password source:** No TTY and no `SEED_PROFESSIONAL_PASSWORD` exits `1` without writing anything.
-6. **Corrupted stored hash:** `verify` returns `false`; it never throws.
-7. **Secrets hygiene:** Passwords and hashes never appear in logs, error messages or CLI output.
+1. **Email casing and whitespace:** `createEmail(' Owner@Example.com ')` yields `owner@example.com`.
+2. **Name whitespace and length:** surrounding spaces are trimmed; an empty or blank name and a name over 100 code points are rejected.
+3. **Re-running the seed:** the fixed id updates the same row; no duplicate is created.
+4. **Corrupted stored hash:** `verify` returns `false`; it never throws.
 
 ## 6. Acceptance Criteria
 
@@ -201,24 +184,16 @@ CREATE TABLE professionals (
 - [x] **AC-2 (Shared kernel):** Unit tests cover `createId` (valid UUID, uppercase normalized, non-UUID rejected) and that `randomUuidGenerator` produces ids that `createId` accepts.
 - [x] **AC-3 (Domain):** Unit tests cover:
   - `Email` normalization and rejection;
-  - `PasswordPolicy` boundaries (11 / 12 / 128 / 129 code points);
-  - `createProfessional` and `changePassword` (a new object is returned and the original is unchanged).
+  - `ProfessionalName` trimming and boundaries (blank / 100 / 101 code points);
+  - `createProfessional` normalization and rejection of an invalid id, email or name.
 - [x] **AC-4 (Hasher):** Unit tests verify:
   - a hash/verify round-trip;
   - that a wrong password fails;
   - that two hashes of the same password differ (random salt);
-  - the stored format, and that parameters are read back from it;
-  - that malformed or out-of-bounds hashes return `false`.
-- [x] **AC-5 (Command):** Unit tests with in-memory fakes and a fixed `IdGenerator` cover:
-  - create (the saved professional has the generated id);
-  - same-email password update (same id, new hash);
-  - invalid email and policy violations (nothing is saved).
-- [x] **AC-6 (Repository):** Integration tests cover `findByEmail` (found, not found) and `save` (insert, then update by id). They check the port contract only; the `updated_at` bump is database-managed and outside it (`tech-stack.md` Section 6).
-- [x] **AC-7 (Seed CLI):** Integration tests run `runSeedProfessional` against `simple_calendar_test` using `SEED_PROFESSIONAL_PASSWORD`. They cover:
-  - create, and a password reset (the stored hash verifies the new password and no longer the old one);
-  - a second email creating a second professional;
-  - a missing `--email`, policy violations and a missing password source, each with exit code `1`.
-  - Output never contains the password or the hash.
-- [x] **AC-8 (Boundaries):** The ESLint rules in 4.8 are configured, and `npm run lint` passes.
-- [x] **AC-9 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
-- [x] **AC-10 (English-only):** All code, tests, migrations, comments and docs are in English.
+  - that hashes use `argon2id`;
+  - that malformed hashes return `false`.
+- [x] **AC-5 (Repository):** Integration tests cover `findByEmail` (found, not found) and `save` (insert, then update by id). They check the port contract only; the `updated_at` bump is database-managed and outside it (`tech-stack.md` Section 6).
+- [x] **AC-6 (Seed script):** Running `seed:professional` twice against the local database leaves one test professional whose stored hash verifies `test-password`. Checked manually; the script has no automated tests.
+- [x] **AC-7 (Boundaries):** The ESLint rules in 4.7 are configured, and `npm run lint` passes.
+- [x] **AC-8 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
+- [x] **AC-9 (English-only):** All code, tests, migrations, comments and docs are in English.

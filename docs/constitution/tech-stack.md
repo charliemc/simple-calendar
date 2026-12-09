@@ -56,7 +56,7 @@ simple-calendar/
 - **Data Access:** **`pg` (`node-postgres`)** with plain parameterized SQL queries and explicit transaction helpers (`BEGIN` / `COMMIT` / `ROLLBACK`). No ORM.
 - **Migrations:** **`node-pg-migrate`** configured with **plain `.sql` migration files** tracked in PostgreSQL.
 - **Date & Timezone Handling:** **`date-fns` + `@date-fns/tz`** for DST-safe IANA timezone evaluation (e.g., `Europe/Madrid`). All persisted timestamps use `timestamptz` (UTC).
-- **Authentication (`Professional`):** `professionals` table provisioned via a CLI seed script that upserts by email (no public registration endpoint). Passwords hashed with **`argon2`** (`argon2id` with the library defaults; salt and parameters travel inside the hash); owner sessions authenticated via a stateless `HS256` JWT signed with **`jose`** and sent as `Authorization: Bearer <token>` (configurable expiration, default `8h`; no refresh tokens or server-side revocation in the MVP).
+- **Authentication (`Professional`):** `professionals` table; for now a temporary seed script stores one hardcoded test professional (no public registration endpoint; the script goes once registration exists). Passwords hashed with **`argon2`** (`argon2id` with the library defaults; salt and parameters travel inside the hash); owner sessions authenticated via a stateless `HS256` JWT signed with **`jose`** and sent as `Authorization: Bearer <token>` (configurable expiration, default `8h`; no refresh tokens or server-side revocation in the MVP).
 - **Cancellation Tokens:** Cryptographically random opaque tokens generated via Node's `crypto.randomBytes`.
 
 ### 3.2 Future Web Portal (`apps/web`)
@@ -81,8 +81,8 @@ simple-calendar/
 apps/api/src/
 ├── contexts/
 │   ├── identity/            # Professional provisioning & authentication
-│   │   ├── domain/          # Professional entity, Email, PasswordPolicy, ProfessionalRepository port
-│   │   ├── application/     # commands/ (provision, authenticate), queries/ (read ports + DTOs), ports/ (hasher, tokens)
+│   │   ├── domain/          # Professional entity, Email, ProfessionalName, ProfessionalRepository port
+│   │   ├── application/     # commands/ (authenticate), queries/ (read ports + DTOs), ports/ (hasher, tokens)
 │   │   └── infrastructure/  # Express auth routes & requireAuth, Zod DTOs, argon2/JWT, pg adapters, module factory
 │   └── scheduling/          # Core calendar & appointment domain
 │       ├── domain/          # CalendarSettings, Availability, BlockedPeriod, AvailableSlot, Appointment
@@ -99,7 +99,7 @@ apps/api/src/
 
 - **`domain/` (per context)**: Zero dependencies on Express, Zod, or `pg`. Owns the context's entities, value objects, domain errors, and business invariants (e.g., in `scheduling`: slot generation, `scheduled` → `cancelled` transition, `slot.startAt > now`, 365-day horizon, overlap invariants).
 - **`application/` (per context)**: Orchestrates use cases following a pragmatic CQS split (ADR-008):
-  - `commands/`: operations that need the aggregate to enforce rules (`CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `ProvisionProfessional`, `AuthenticateProfessional`, etc.). They load and save through domain repositories and own explicit transaction boundaries when more than one write must be atomic.
+  - `commands/`: operations that need the aggregate to enforce rules (`CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `AuthenticateProfessional`, etc.). They load and save through domain repositories and own explicit transaction boundaries when more than one write must be atomic.
   - `queries/`: read ports returning DTOs shaped for a use (`GetAvailableSlots`, agenda listings, `findProfileById`, etc.).
   - `ports/`: technical ports consumed by the use cases (password hashing, token issuance, etc.).
 - **`infrastructure/` (per context)**: Implements HTTP transport (Express 5 routers), boundary DTO validation (Zod), PostgreSQL persistence (`pg` queries + SQL locking), password hashing, and token generation.
@@ -127,7 +127,7 @@ apps/api/src/
   - use cases and adapters are factory functions that close over their dependencies;
   - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
   - test fakes are object literals implementing the port;
-  - named functions are `function` declarations, returned closures included (`return async function provisionProfessional(…)`); arrow functions are for callbacks only. ESLint `func-style` enforces the assignment case.
+  - named functions are `function` declarations, returned closures included (`return async function authenticateProfessional(…)`); arrow functions are for callbacks only. ESLint `func-style` enforces the assignment case.
 - **Naming:** a dependency is named after its role, not its contents: `professionalRepository`, not `professionals` (which reads as a collection).
 - **Type order in a use case file:** input, result and the use case signature first; the dependencies interface last, right before the factory.
 - **Persistence rows:** a repository's row type and its row ↔ entity mappers live in their own file next to the adapter (`persistence/professional-row.ts`).
@@ -140,7 +140,7 @@ apps/api/src/
 
 - **HTTP Boundary (`infrastructure/http`)**: Zod validates **only request shape, primitive types, and basic syntactic constraints** (required fields, string formats, bounded lengths).
 - **Domain & Application (`domain/`, `application/`)**: Value objects, entities, and use cases enforce **all business invariants** (slot alignment, past/active-slot rejection, 1-year horizon, zero overlaps, cancellation authority). Business rules must not live exclusively in HTTP middleware.
-- **Database (`migrations/`)**: The schema carries **only integrity and concurrency constraints** (`PRIMARY KEY`, `NOT NULL`, `FOREIGN KEY`, `UNIQUE`, `EXCLUDE`). Format and business rules on values (email normalization, password policy, ranges, etc.) live only in the domain; no `CHECK` constraint duplicates them.
+- **Database (`migrations/`)**: The schema carries **only integrity and concurrency constraints** (`PRIMARY KEY`, `NOT NULL`, `FOREIGN KEY`, `UNIQUE`, `EXCLUDE`). Format and business rules on values (email normalization, name length, ranges, etc.) live only in the domain; no `CHECK` constraint duplicates them.
 
 ## 5. Concurrency & Data Integrity Strategy
 
