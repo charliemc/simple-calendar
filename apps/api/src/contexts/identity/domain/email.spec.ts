@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { createEmail } from './email.js';
 import { InvalidEmailError } from './errors.js';
 
+function emailOfLength(length: number): string {
+  const domain = '@example.com';
+  return 'a'.repeat(length - domain.length) + domain;
+}
+
 describe('createEmail', () => {
   it('trims and lowercases the input', () => {
     expect(createEmail('  Owner@Example.COM ')).toBe('owner@example.com');
@@ -35,11 +40,12 @@ describe('createEmail', () => {
     expect(() => createEmail(raw)).toThrow(InvalidEmailError);
   });
 
-  it('accepts 254 characters and rejects 255', () => {
-    const domain = '@example.com';
+  it('accepts an email of 254 characters', () => {
+    expect(() => createEmail(emailOfLength(254))).not.toThrow();
+  });
 
-    expect(() => createEmail('a'.repeat(254 - domain.length) + domain)).not.toThrow();
-    expect(() => createEmail('a'.repeat(255 - domain.length) + domain)).toThrow(InvalidEmailError);
+  it('rejects an email of 255 characters', () => {
+    expect(() => createEmail(emailOfLength(255))).toThrow(InvalidEmailError);
   });
 
   it('does not echo the rejected input', () => {

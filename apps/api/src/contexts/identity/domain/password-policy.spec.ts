@@ -12,9 +12,12 @@ describe('assertPasswordPolicy', () => {
     expect(() => assertPasswordPolicy('a'.repeat(length))).toThrow(PasswordPolicyViolationError);
   });
 
-  it('counts Unicode code points, not UTF-16 code units', () => {
-    // 12 emoji are 24 UTF-16 code units but 12 code points.
+  // Each emoji is 2 UTF-16 code units but 1 code point.
+  it('accepts 12 emoji, counting code points rather than UTF-16 code units', () => {
     expect(() => assertPasswordPolicy('🔑'.repeat(12))).not.toThrow();
+  });
+
+  it('rejects 11 emoji, counting code points rather than UTF-16 code units', () => {
     expect(() => assertPasswordPolicy('🔑'.repeat(11))).toThrow(PasswordPolicyViolationError);
   });
 
