@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { loadEnv } from '../../../../shared/infrastructure/config/env.js';
 import { createPool } from '../../../../shared/infrastructure/database/pool.js';
 import { randomUuidGenerator } from '../../../../shared/infrastructure/system/random-uuid-generator.js';
+import type { Nullable } from '../../../../shared/utils/nullable.js';
 import { isNil } from '../../../../shared/utils/type-checkers.js';
 import {
   createProvisionProfessional,
@@ -31,7 +32,7 @@ export interface SeedProfessionalOptions {
   provisionProfessional: ProvisionProfessional;
 }
 
-function parseEmail(argv: string[]): string | null {
+function parseEmail(argv: string[]): Nullable<string> {
   try {
     const { values } = parseArgs({ args: argv, options: { email: { type: 'string' } } });
     return values.email ?? null;
@@ -43,7 +44,7 @@ function parseEmail(argv: string[]): string | null {
 async function promptPassword({
   stdin,
   stdout,
-}: Pick<SeedProfessionalOptions, 'stdin' | 'stdout'>): Promise<string | null> {
+}: Pick<SeedProfessionalOptions, 'stdin' | 'stdout'>): Promise<Nullable<string>> {
   const prompt = createInterface({ input: stdin, output: stdout });
   // question() never settles if the input closes first (EOF, Ctrl-D, Ctrl-C), so race it.
   const closed = new Promise<null>((resolve) => prompt.once('close', () => resolve(null)));

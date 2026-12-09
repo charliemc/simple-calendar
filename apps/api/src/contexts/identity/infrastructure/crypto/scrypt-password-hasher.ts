@@ -1,5 +1,6 @@
 import { randomBytes, scrypt, type ScryptOptions, timingSafeEqual } from 'node:crypto';
 
+import type { Nullable } from '../../../../shared/utils/nullable.js';
 import { isNil } from '../../../../shared/utils/type-checkers.js';
 import type { PasswordHasher } from '../../application/ports/password-hasher.js';
 
@@ -37,13 +38,13 @@ function deriveKey(
   });
 }
 
-function parseInteger(value: string, min: number, max: number): number | null {
+function parseInteger(value: string, min: number, max: number): Nullable<number> {
   if (!/^\d+$/.test(value)) return null;
   const parsed = Number(value);
   return parsed >= min && parsed <= max ? parsed : null;
 }
 
-function parseBase64(value: string, range: { min: number; max: number }): Buffer | null {
+function parseBase64(value: string, range: { min: number; max: number }): Nullable<Buffer> {
   const decoded = Buffer.from(value, 'base64');
   // Buffer decoding is lenient: re-encoding rejects anything that is not canonical base64.
   if (decoded.toString('base64') !== value) return null;
@@ -54,7 +55,7 @@ function isPowerOfTwo(value: number): boolean {
   return (value & (value - 1)) === 0;
 }
 
-function parseHash(storedHash: string): ParsedHash | null {
+function parseHash(storedHash: string): Nullable<ParsedHash> {
   const parts = storedHash.split('$');
   if (parts.length !== 6) return null;
   const [algorithm, rawN, rawR, rawP, rawSalt, rawKey] = parts as [
