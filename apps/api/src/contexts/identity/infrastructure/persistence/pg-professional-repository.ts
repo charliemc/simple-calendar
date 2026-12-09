@@ -1,14 +1,9 @@
 import type { Pool } from 'pg';
 
-import { createProfessional } from '#identity/domain/professional.js';
 import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
-interface ProfessionalRow {
-  id: string;
-  email: string;
-  password_hash: string;
-}
+import { type ProfessionalRow, toProfessional } from './professional-row.js';
 
 export function createPgProfessionalRepository(pool: Pool): ProfessionalRepository {
   return {
@@ -20,7 +15,7 @@ export function createPgProfessionalRepository(pool: Pool): ProfessionalReposito
       const row = rows[0];
       if (isNil(row)) return null;
 
-      return createProfessional({ id: row.id, email: row.email, passwordHash: row.password_hash });
+      return toProfessional(row);
     },
 
     async save({ id, email, passwordHash }) {
