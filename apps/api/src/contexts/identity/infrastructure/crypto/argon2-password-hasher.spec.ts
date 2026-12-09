@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createArgon2PasswordHasher, DUMMY_PASSWORD_HASH } from './argon2-password-hasher.js';
+import { createArgon2PasswordHasher } from './argon2-password-hasher.js';
 
 const hasher = createArgon2PasswordHasher();
 const PASSWORD = 'correct horse battery staple';
@@ -29,13 +29,8 @@ describe('Argon2PasswordHasher', () => {
   it.each([
     ['an empty string', ''],
     ['garbage', 'not-a-hash'],
-    ['a truncated hash', DUMMY_PASSWORD_HASH.slice(0, 30)],
+    ['a truncated hash', '$argon2id$v=19$m=65536,t=3,p=4$'],
   ])('returns false for %s', async (_case, storedHash) => {
     expect(await hasher.verify(PASSWORD, storedHash)).toBe(false);
-  });
-
-  it('exports a well-formed dummy hash that matches no password', async () => {
-    expect(DUMMY_PASSWORD_HASH).toMatch(/^\$argon2id\$/);
-    expect(await hasher.verify(PASSWORD, DUMMY_PASSWORD_HASH)).toBe(false);
   });
 });

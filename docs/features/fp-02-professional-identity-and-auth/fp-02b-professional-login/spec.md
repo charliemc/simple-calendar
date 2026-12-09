@@ -20,6 +20,7 @@ This sub-phase also establishes two shared pieces:
 - New environment variables `JWT_SECRET` and `JWT_EXPIRES_IN`, validated in `loadEnv`.
 - `TokenService` port with `issue`, and its `JoseTokenService` adapter.
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
+- `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
 - Shared validation helper and error format (`parseRequest`, `RequestValidationError`, `errorHandler` mapping).
 - `createApp({ pool, routers })` and the identity module `createIdentityModule(deps)`.
 - `POST /auth/login`.
@@ -78,8 +79,8 @@ apps/api/src/
 
 ### 4.3 Command — `AuthenticateProfessional`
 
-- **Factory**: `createAuthenticateProfessional({ professionals, passwordHasher, tokenService, dummyPasswordHash })`.
-  - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from `fp-02a`, injected so the application layer does not know the hash format.
+- **Factory**: `createAuthenticateProfessional({ professionalRepository, passwordHasher, tokenService, dummyPasswordHash })`.
+  - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from the `argon2` adapter, injected so the application layer does not know the hash format.
 - **Input**: `{ email: string, password: string }`.
 - **Steps**:
   1. Build the `Email` and look the professional up with `findByEmail`.
@@ -112,7 +113,7 @@ apps/api/src/
 
 - `createApp({ pool, routers }: { pool: Pool; routers: Router[] })` mounts the health router, then each given router, then the 404 fallback and `errorHandler`.
   - It stays pure: no `listen()`, no environment reads and no knowledge of any context.
-- `createIdentityModule({ professionals, passwordHasher, tokenService })` (`identity/infrastructure/identity-module.ts`):
+- `createIdentityModule({ professionalRepository, passwordHasher, tokenService })` (`identity/infrastructure/identity-module.ts`):
   - It builds the identity commands and returns `{ router }`.
   - `fp-02c` adds `requireAuth` to its result.
 - `server.ts` is the composition root:
@@ -147,6 +148,7 @@ apps/api/src/
   - the `HS256` header;
   - the `sub`, `iat` and `exp` claims;
   - that `expiresAt` matches `JWT_EXPIRES_IN` for `s`, `m`, `h` and `d` units.
+- [ ] **AC-3a (Dummy hash):** A unit test shows `DUMMY_PASSWORD_HASH` is a well-formed `argon2id` hash that the adapter verifies as `false`.
 - [ ] **AC-3 (Command):** Unit tests with in-memory fakes cover:
   - success (a token is issued for the professional's id);
   - unknown email, where a spy shows the dummy hash is verified and no token is issued;

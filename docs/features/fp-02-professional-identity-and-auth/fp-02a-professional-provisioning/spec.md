@@ -134,7 +134,6 @@ CREATE TABLE professionals (
   - Wraps the `argon2` library: `hash` uses `argon2id` with the library defaults (64 MiB, 3 iterations, 4 lanes) and a random salt.
   - **Stored format**: the standard PHC string (`$argon2id$v=19$m=…,t=…,p=…$<salt>$<hash>`). The parameters are read back from the hash, so they can be raised later without breaking existing hashes.
   - A malformed stored hash yields `false` and never throws.
-- **`DUMMY_PASSWORD_HASH`**: a valid hash constant exported by the adapter for timing-safe login (`fp-02b`).
 
 ### 4.5 Persistence — `PgProfessionalRepository`
 
