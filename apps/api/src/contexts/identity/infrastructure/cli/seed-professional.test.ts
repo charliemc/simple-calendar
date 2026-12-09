@@ -8,13 +8,13 @@ import { createPool } from '../../../../shared/infrastructure/database/pool.js';
 import { randomUuidGenerator } from '../../../../shared/infrastructure/system/random-uuid-generator.js';
 import { isNil } from '../../../../shared/utils/type-checkers.js';
 import { createProvisionProfessional } from '../../application/commands/provision-professional.js';
-import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
+import { createArgon2PasswordHasher } from '../crypto/argon2-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
 import { runSeedProfessional } from './seed-professional.js';
 
 const OLD_PASSWORD = 'first-secret-password';
 const NEW_PASSWORD = 'second-secret-password';
-const passwordHasher = createScryptPasswordHasher();
+const passwordHasher = createArgon2PasswordHasher();
 
 let pool: Pool;
 

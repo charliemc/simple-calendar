@@ -4,7 +4,7 @@
 
 Second sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A provisioned `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
 
-The tracer bullet runs through the whole chain: HTTP → Zod validation → `AuthenticateProfessional` command → repository → `scrypt` → token issuance.
+The tracer bullet runs through the whole chain: HTTP → Zod validation → `AuthenticateProfessional` command → repository → `argon2id` → token issuance.
 
 This sub-phase also establishes two shared pieces:
 
@@ -79,7 +79,7 @@ apps/api/src/
 ### 4.3 Command — `AuthenticateProfessional`
 
 - **Factory**: `createAuthenticateProfessional({ professionals, passwordHasher, tokenService, dummyPasswordHash })`.
-  - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from `fp-02a`, injected so the application layer does not know the `scrypt` format.
+  - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from `fp-02a`, injected so the application layer does not know the hash format.
 - **Input**: `{ email: string, password: string }`.
 - **Steps**:
   1. Build the `Email` and look the professional up with `findByEmail`.
@@ -116,7 +116,7 @@ apps/api/src/
   - It builds the identity commands and returns `{ router }`.
   - `fp-02c` adds `requireAuth` to its result.
 - `server.ts` is the composition root:
-  - It builds the pool, `PgProfessionalRepository`, `ScryptPasswordHasher`, and `JoseTokenService` (with `JWT_SECRET`, `JWT_EXPIRES_IN` and `systemClock`).
+  - It builds the pool, `PgProfessionalRepository`, `Argon2PasswordHasher`, and `JoseTokenService` (with `JWT_SECRET`, `JWT_EXPIRES_IN` and `systemClock`).
   - It builds the identity module and passes `[identity.router]` to `createApp`.
 
 ### 4.6 `POST /auth/login`
@@ -130,8 +130,8 @@ apps/api/src/
 ## 5. Edge Cases
 
 1. **Email casing and whitespace:** A professional seeded as `owner@example.com` can log in with `Owner@Example.com`.
-2. **Unknown email vs. wrong password:** Both return the same `401` body. Both run a `scrypt` verification, so neither path short-circuits.
-3. **Oversized password (> 128 characters):** Rejected with `400` before hashing. This prevents a CPU-exhaustion DoS through `scrypt`.
+2. **Unknown email vs. wrong password:** Both return the same `401` body. Both run an `argon2id` verification, so neither path short-circuits.
+3. **Oversized password (> 128 characters):** Rejected with `400` before hashing. This prevents a CPU-exhaustion DoS through `argon2id`.
 4. **Missing or malformed body:** Missing fields, a non-string password, a malformed email or a missing body all return `400` in the validation format.
 5. **Corrupted stored hash:** `verify` returns `false`, so login answers `401`, never `500`.
 6. **Secrets hygiene:** `JWT_SECRET`, passwords and hashes never appear in logs, error responses or validation details.

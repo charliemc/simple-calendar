@@ -13,7 +13,7 @@ import {
 } from '../../application/commands/provision-professional.js';
 import { InvalidEmailError } from '../../domain/errors/invalid-email-error.js';
 import { PasswordPolicyViolationError } from '../../domain/errors/password-policy-violation-error.js';
-import { createScryptPasswordHasher } from '../crypto/scrypt-password-hasher.js';
+import { createArgon2PasswordHasher } from '../crypto/argon2-password-hasher.js';
 import { createPgProfessionalRepository } from '../persistence/pg-professional-repository.js';
 
 const PASSWORD_VARIABLE = 'SEED_PROFESSIONAL_PASSWORD';
@@ -110,7 +110,7 @@ if (import.meta.main) {
       stderr: process.stderr,
       provisionProfessional: createProvisionProfessional({
         professionals: createPgProfessionalRepository(pool),
-        passwordHasher: createScryptPasswordHasher(),
+        passwordHasher: createArgon2PasswordHasher(),
         idGenerator: randomUuidGenerator,
       }),
     });

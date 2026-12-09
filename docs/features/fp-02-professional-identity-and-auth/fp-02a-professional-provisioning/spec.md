@@ -2,9 +2,9 @@
 
 ## 1. Objective & Context
 
-This sub-phase starts the **`identity` bounded context** with its first command: **provisioning a `Professional`**. A CLI seed script creates the professional or resets its password; there is no public registration. Passwords are hashed with `scrypt`.
+This sub-phase starts the **`identity` bounded context** with its first command: **provisioning a `Professional`**. A CLI seed script creates the professional or resets its password; there is no public registration. Passwords are hashed with `argon2id`.
 
-The seed script is the tracer bullet: CLI → `ProvisionProfessional` command → domain → `scrypt` → PostgreSQL.
+The seed script is the tracer bullet: CLI → `ProvisionProfessional` command → domain → `argon2id` → PostgreSQL.
 
 Part of `fp-02`: see [`overview.md`](../overview.md) for the phase objective, the sub-phase breakdown and the phase-wide out-of-scope list.
 
@@ -17,7 +17,7 @@ This sub-phase also lays down the shared kernel that every later phase reuses: `
 - Migration `0002_create_professionals.sql` (table, unique email, no database-generated id).
 - Shared kernel: `ProfessionalId` value object, `Clock` and `IdGenerator` ports and their system adapters.
 - `identity` domain: `Email`, `PasswordPolicy`, `Professional` entity, `ProfessionalRepository` port, domain errors.
-- `PasswordHasher` port and the `scrypt` adapter (self-describing hash format, constant-time verification).
+- `PasswordHasher` port and the `argon2` adapter (self-describing hash format).
 - `PgProfessionalRepository` (`findByEmail`, `save`).
 - `ProvisionProfessional` command and the CLI seed script `seed:professional` (upsert by email).
 - ESLint import-boundary rules for the `identity` context.
@@ -58,7 +58,7 @@ apps/api/
             │   └── commands/
             │       └── provision-professional.ts
             └── infrastructure/
-                ├── crypto/scrypt-password-hasher.ts
+                ├── crypto/argon2-password-hasher.ts
                 ├── persistence/pg-professional-repository.ts
                 └── cli/seed-professional.ts
 ```
@@ -129,11 +129,10 @@ CREATE TABLE professionals (
 - **Port** (`application/ports/password-hasher.ts`):
   - `hash(plain): Promise<string>`
   - `verify(plain, storedHash): Promise<boolean>`
-- **`ScryptPasswordHasher`**:
-  - `hash` uses a random 16-byte salt and `crypto.scrypt` with `N=16384, r=8, p=1` and a 64-byte key.
-  - **Stored format**: `scrypt$<N>$<r>$<p>$<saltBase64>$<keyBase64>`. The parameters are read back from the hash, so they can be raised later without breaking existing hashes.
-  - `verify` recomputes the key with the stored parameters and compares with `crypto.timingSafeEqual`.
-  - A malformed stored hash, or stored parameters outside safe bounds, yield `false` and never throw. The bounds are: `N` a power of two ≤ 2^20, plus limits on `r`, `p` and the salt and key lengths.
+- **`Argon2PasswordHasher`**:
+  - Wraps the `argon2` library: `hash` uses `argon2id` with the library defaults (64 MiB, 3 iterations, 4 lanes) and a random salt.
+  - **Stored format**: the standard PHC string (`$argon2id$v=19$m=…,t=…,p=…$<salt>$<hash>`). The parameters are read back from the hash, so they can be raised later without breaking existing hashes.
+  - A malformed stored hash yields `false` and never throws.
 - **`DUMMY_PASSWORD_HASH`**: a valid hash constant exported by the adapter for timing-safe login (`fp-02b`).
 
 ### 4.5 Persistence — `PgProfessionalRepository`

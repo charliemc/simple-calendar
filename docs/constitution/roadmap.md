@@ -45,14 +45,13 @@
 
 #### `fp-02a-professional-provisioning`
 
-- **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`ProfessionalId`, `Clock`, `IdGenerator`), the `Email` / `PasswordPolicy` / `Professional` domain, `scrypt` hashing, the `PgProfessionalRepository`, and the `seed:professional` CLI (upsert by email).
+- **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`ProfessionalId`, `Clock`, `IdGenerator`), the `Email` / `PasswordPolicy` / `Professional` domain, `argon2id` hashing, the `PgProfessionalRepository`, and the `seed:professional` CLI (upsert by email).
 - **Outcome:** Professionals can be created and their passwords reset from the command line.
 
 #### `fp-02b-professional-login`
 
 - **Goal:** Add `JWT_SECRET` / `JWT_EXPIRES_IN`, `jose` token issuance, the `AuthenticateProfessional` command, the shared Zod validation error format, the context-module composition (`createApp({ pool, routers })`), and `POST /auth/login`.
 - **Outcome:** A professional obtains a `Bearer` JWT with valid credentials; invalid credentials get a generic `401`.
-- **Carried over from `fp-02a`:** Align the `scrypt` parameter bounds with a memory budget and pass a matching `maxmem`. Today Node's default 32 MiB scrypt limit only admits `N=2^14` with `r=8`, so the stored parameters cannot be raised without code changes. Budget memory and cost together with login latency.
 
 #### `fp-02c-authenticated-access`
 

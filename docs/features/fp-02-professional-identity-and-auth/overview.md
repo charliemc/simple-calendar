@@ -5,7 +5,7 @@
 `fp-02` implements the **`identity` bounded context**. It covers three things:
 
 - **Provisioning:** a CLI seed script creates a `Professional` or resets its password. There is no public registration.
-- **Authentication:** email and password, hashed with `scrypt`, issue a signed `HS256` JWT that the client sends as a `Bearer` token.
+- **Authentication:** email and password, hashed with `argon2id`, issue a signed `HS256` JWT that the client sends as a `Bearer` token.
 - **Protection:** routes are protected by a reusable `requireAuth` middleware that exposes a `ProfessionalId` to downstream handlers.
 
 `scheduling` (`fp-03`+) consumes only the `ProfessionalId` value object and the `requireAuth` middleware exposed by the identity module. It never imports `identity` domain or application code.
