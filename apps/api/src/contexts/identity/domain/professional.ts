@@ -1,4 +1,5 @@
-import { createProfessionalId, type ProfessionalId } from '#shared/domain/professional-id.js';
+import type { ProfessionalId } from '#shared/domain/professional-id.js';
+import { createId } from '#shared/domain/uuid.js';
 
 import { createEmail, type Email } from './email.js';
 
@@ -19,7 +20,7 @@ export function createProfessional({
   email,
   passwordHash,
 }: CreateProfessionalProps): Professional {
-  return { id: createProfessionalId(id), email: createEmail(email), passwordHash };
+  return { id: createId<'Professional'>(id), email: createEmail(email), passwordHash };
 }
 
 export function changePassword(professional: Professional, passwordHash: string): Professional {

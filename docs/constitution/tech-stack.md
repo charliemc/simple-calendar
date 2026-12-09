@@ -41,7 +41,7 @@ simple-calendar/
 ### Dependency & Config Rules
 
 - Each app/package maintains its own `package.json` declaring **only** its own dependencies so `apps/api` and `apps/web` remain decoupled and independently deployable.
-- Keep all `package.json` files lean: tool configurations (`tsconfig`, `eslint`, `prettier`, `vitest`) live in dedicated configuration files rather than inside `package.json`.
+- Keep all `package.json` files lean: tool configurations (`tsconfig`, `eslint`, `prettier`, `vitest`) live in dedicated configuration files rather than inside `package.json`. Fields Node reads to resolve modules (`type`, `imports`, `exports`) stay in `package.json`, as Node offers no other place for them.
 - Scope configurations to where they belong: monorepo-wide tooling lives at the root, while app-specific infrastructure and environment configs (such as Docker Compose, PostgreSQL init scripts, and `.env.example` for `apps/api`) live inside their corresponding app directory.
 
 ## 3. Technology Stack
@@ -89,7 +89,7 @@ apps/api/src/
 │       ├── application/     # commands/, queries/, ports/
 │       └── infrastructure/  # Express routes, Zod DTOs, pg adapters, module factory
 ├── shared/
-│   ├── domain/              # Shared kernel: ProfessionalId, Clock & IdGenerator ports
+│   ├── domain/              # Shared kernel: Uuid / Id<Entity>, ProfessionalId, Clock & IdGenerator ports
 │   ├── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
 │   └── utils/               # Pure, dependency-free helpers grouped by family (type-checkers, strings, dates, arrays)
 └── server.ts                # Composition root: builds adapters & context modules, mounts their routers
@@ -122,6 +122,7 @@ apps/api/src/
 - **Repositories are minimal and domain-oriented**: `findBy…` for what commands need, plus `save(entity)`. Data needed only for display goes through query services instead.
 - **Functional style** (ADR-010):
   - value objects are branded types built by `createX(raw)`, which validates and throws a domain error;
+  - entity ids share one UUID value object: `type FooId = Id<'Foo'>`, built with `createId<'Foo'>(raw)` (`shared/domain/uuid.ts`). There is no per-entity validator or error, and ids of different entities still cannot be swapped;
   - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation;
   - use cases and adapters are factory functions that close over their dependencies;
   - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;

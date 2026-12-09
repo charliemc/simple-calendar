@@ -15,7 +15,7 @@ This sub-phase also lays down the shared kernel that every later phase reuses: `
 ### In Scope
 
 - Migration `0002_create_professionals.sql` (table, unique email, no database-generated id).
-- Shared kernel: `ProfessionalId` value object, `Clock` and `IdGenerator` ports and their system adapters.
+- Shared kernel: `Uuid` / `Id<Entity>` value objects, `ProfessionalId`, `Clock` and `IdGenerator` ports and their system adapters.
 - `identity` domain: `Email`, `PasswordPolicy`, `Professional` entity, `ProfessionalRepository` port, domain errors.
 - `PasswordHasher` port and the `argon2` adapter (self-describing hash format).
 - `PgProfessionalRepository` (`findByEmail`, `save`).
@@ -36,8 +36,9 @@ apps/api/
 └── src/
     ├── shared/
     │   ├── domain/
-    │   │   ├── professional-id.ts                  # ProfessionalId VO (shared kernel)
-    │   │   ├── errors/                             # InvalidProfessionalIdError
+    │   │   ├── uuid.ts                             # Uuid, Id<Entity>, createUuid, createId
+    │   │   ├── professional-id.ts                  # ProfessionalId = Id<'Professional'>
+    │   │   ├── errors/                             # InvalidUuidError
     │   │   ├── clock.ts                            # Clock port
     │   │   └── id-generator.ts                     # IdGenerator port
     │   └── infrastructure/
@@ -95,13 +96,15 @@ CREATE TABLE professionals (
 
 ### 4.2 Shared Kernel
 
+- **`Uuid` and `Id<Entity>`** (`shared/domain/uuid.ts`):
+  - `createUuid(raw)` builds a branded `Uuid`. It rejects non-UUID input with `InvalidUuidError` and normalizes to lowercase.
+  - `Id<Entity>` adds an entity brand on top of `Uuid`, so ids of different entities cannot be mixed up at compile time. `createId<Entity>(raw)` validates through `createUuid`.
 - **`ProfessionalId`** (`shared/domain/professional-id.ts`):
-  - A branded string built by `createProfessionalId(raw)`.
-  - It rejects non-UUID input with `InvalidProfessionalIdError` and normalizes to lowercase.
+  - `type ProfessionalId = Id<'Professional'>`, built with `createId<'Professional'>(raw)`.
   - It is the only identity artifact other contexts may depend on.
 - **`Clock`**: `interface Clock { now(): Date }`. The adapter `systemClock` returns `new Date()`.
 - **`IdGenerator`**: `interface IdGenerator { generate(): string }`. The adapter `randomUuidGenerator` uses `crypto.randomUUID()` (UUID v4).
-  - The port is generic: each caller validates the result with its own `createX` (for example `createProfessionalId(idGenerator.generate())`).
+  - The port is generic: each caller validates the result with its own `createX` (for example `createId<'Professional'>(idGenerator.generate())`).
 - Non-deterministic sources (time, ids) are always injected, so the domain stays pure and tests are deterministic.
 
 ### 4.3 Domain
@@ -138,7 +141,7 @@ CREATE TABLE professionals (
 ### 4.5 Persistence — `PgProfessionalRepository`
 
 - Plain parameterized SQL over the `pg` pool.
-- `findByEmail` rebuilds the entity with `createProfessionalId` and `createEmail`.
+- `findByEmail` rebuilds the entity with `createProfessional`.
 - `save` runs a single upsert statement:
   - `INSERT ... ON CONFLICT (id) DO UPDATE SET email = EXCLUDED.email, password_hash = EXCLUDED.password_hash, updated_at = now()`
 - A duplicate email for a different id surfaces as the database unique violation.
@@ -151,7 +154,7 @@ CREATE TABLE professionals (
   1. Build the `Email` and apply `PasswordPolicy`. On a violation, throw the domain error.
   2. Hash the password.
   3. `findByEmail`:
-     - **Not found**: create a professional with `createProfessionalId(idGenerator.generate())`, save it, and return `{ outcome: 'created', email }`.
+     - **Not found**: create a professional with `createProfessional({ id: idGenerator.generate(), … })`, save it, and return `{ outcome: 'created', email }`.
      - **Found**: apply `changePassword`, save, and return `{ outcome: 'passwordUpdated', email }`. This is the password reset path.
 - No transaction is needed: each path performs a single write.
 - Two concurrent runs with the same new email may race; the loser fails on the unique constraint. This is accepted because the script is run manually.
@@ -195,7 +198,7 @@ CREATE TABLE professionals (
 - [x] **AC-1 (Migration):** `0002_create_professionals.sql` applies and reverts cleanly on `simple_calendar_test`. Integration tests prove that:
   - the unique email constraint rejects violating inserts;
   - an insert without `id` is rejected.
-- [x] **AC-2 (Shared kernel):** Unit tests cover `createProfessionalId` (valid UUID, uppercase normalized, non-UUID rejected) and that `randomUuidGenerator` produces ids that `createProfessionalId` accepts.
+- [x] **AC-2 (Shared kernel):** Unit tests cover `createUuid` and `createId` (valid UUID, uppercase normalized, non-UUID rejected, ids of different entities kept apart at compile time) and that `randomUuidGenerator` produces valid UUIDs.
 - [x] **AC-3 (Domain):** Unit tests cover:
   - `Email` normalization and rejection;
   - `PasswordPolicy` boundaries (11 / 12 / 128 / 129 code points);
