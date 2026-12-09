@@ -49,7 +49,7 @@ apps/api/src/contexts/identity/
 - **Port**: `verify(token: string): Promise<ProfessionalId>`.
 - **`JoseTokenService.verify`**:
   - Calls `jwtVerify` with `algorithms: ['HS256']` and `currentDate: clock.now()`.
-  - It returns `createId<'Professional'>(sub)`.
+  - It returns `createId(sub)`; the declared `ProfessionalId` return type sets the entity.
 - **Any failure** throws a single `InvalidTokenError`. That covers:
   - a bad signature, or a token signed with another secret;
   - an expired token;

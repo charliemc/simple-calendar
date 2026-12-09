@@ -20,7 +20,7 @@ export function createProfessional({
   email,
   passwordHash,
 }: CreateProfessionalProps): Professional {
-  return { id: createId<'Professional'>(id), email: createEmail(email), passwordHash };
+  return { id: createId(id), email: createEmail(email), passwordHash };
 }
 
 export function changePassword(professional: Professional, passwordHash: string): Professional {

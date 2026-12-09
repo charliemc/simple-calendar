@@ -98,13 +98,13 @@ CREATE TABLE professionals (
 
 - **`Uuid` and `Id<Entity>`** (`shared/domain/uuid.ts`):
   - `createUuid(raw)` builds a branded `Uuid`. It rejects non-UUID input with `InvalidUuidError` and normalizes to lowercase.
-  - `Id<Entity>` adds an entity brand on top of `Uuid`, so ids of different entities cannot be mixed up at compile time. `createId<Entity>(raw)` validates through `createUuid`.
+  - `Id<Entity>` adds an entity brand on top of `Uuid`, so ids of different entities cannot be mixed up at compile time. `createId(raw)` validates through `createUuid`; TypeScript infers the entity from the target type, so callers do not write it.
 - **`ProfessionalId`** (`shared/domain/professional-id.ts`):
-  - `type ProfessionalId = Id<'Professional'>`, built with `createId<'Professional'>(raw)`.
+  - `type ProfessionalId = Id<'Professional'>`, built with `createId(raw)` where a `ProfessionalId` is expected.
   - It is the only identity artifact other contexts may depend on.
 - **`Clock`**: `interface Clock { now(): Date }`. The adapter `systemClock` returns `new Date()`.
 - **`IdGenerator`**: `interface IdGenerator { generate(): string }`. The adapter `randomUuidGenerator` uses `crypto.randomUUID()` (UUID v4).
-  - The port is generic: each caller validates the result with its own `createX` (for example `createId<'Professional'>(idGenerator.generate())`).
+  - The port is generic: each caller validates the result with its own `createX` (for example `createProfessional({ id: idGenerator.generate(), … })`).
 - Non-deterministic sources (time, ids) are always injected, so the domain stays pure and tests are deterministic.
 
 ### 4.3 Domain

@@ -122,7 +122,7 @@ apps/api/src/
 - **Repositories are minimal and domain-oriented**: `findBy…` for what commands need, plus `save(entity)`. Data needed only for display goes through query services instead.
 - **Functional style** (ADR-010):
   - value objects are branded types built by `createX(raw)`, which validates and throws a domain error;
-  - entity ids share one UUID value object: `type FooId = Id<'Foo'>`, built with `createId<'Foo'>(raw)` (`shared/domain/uuid.ts`). There is no per-entity validator or error, and ids of different entities still cannot be swapped;
+  - entity ids share one UUID value object: `type FooId = Id<'Foo'>`, built with `createId(raw)` (`shared/domain/uuid.ts`), which infers the entity from the target type (`{ id: createId(raw) }` in a `Foo`). There is no per-entity validator or error, and ids of different entities still cannot be swapped;
   - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation;
   - use cases and adapters are factory functions that close over their dependencies;
   - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
