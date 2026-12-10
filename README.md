@@ -2,7 +2,7 @@
 
 A lightweight appointment scheduling app for a single professional: clients book available time slots without creating an account.
 
-**Status:** early development. The API foundation is in place (health check only); scheduling features come next. See the [roadmap](docs/constitution/roadmap.md).
+**Status:** early development. The API foundation and a seeded test professional are in place; login and scheduling features come next. See the [roadmap](docs/constitution/roadmap.md).
 
 ## Requirements
 
@@ -28,6 +28,12 @@ The API listens on port 3000 by default:
 curl http://localhost:3000/health
 ```
 
+Store the test professional (`test@example.com` / `test-password`, name `Test Professional`) after `npm run build`. Re-running it updates the same row:
+
+```bash
+npm run seed:professional -w @simple-calendar/api
+```
+
 ## Scripts
 
 | Command                    | Description                                        |
@@ -39,6 +45,8 @@ curl http://localhost:3000/health
 | `npm run format`           | Format with Prettier                               |
 | `npm run typecheck`        | TypeScript checks                                  |
 | `npm run build`            | Compile the API                                    |
+
+The pre-commit hook auto-fixes lint (import order included) and formatting on staged files.
 
 Tests live next to the code they cover: `*.spec.ts` are unit tests and `*.test.ts` are integration tests.
 

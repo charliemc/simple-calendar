@@ -4,8 +4,8 @@
 
 `fp-02` implements the **`identity` bounded context**. It covers three things:
 
-- **Provisioning:** a CLI seed script creates a `Professional` or resets its password. There is no public registration.
-- **Authentication:** email and password, hashed with `scrypt`, issue a signed `HS256` JWT that the client sends as a `Bearer` token.
+- **Provisioning:** a temporary seed script stores one hardcoded test `Professional` for local experimentation. There is no public registration.
+- **Authentication:** email and password, hashed with `argon2id`, issue a signed `HS256` JWT that the client sends as a `Bearer` token.
 - **Protection:** routes are protected by a reusable `requireAuth` middleware that exposes a `ProfessionalId` to downstream handlers.
 
 `scheduling` (`fp-03`+) consumes only the `ProfessionalId` value object and the `requireAuth` middleware exposed by the identity module. It never imports `identity` domain or application code.
@@ -31,6 +31,6 @@ The architectural conventions this phase introduces are recorded in `tech-stack.
 - **Login rate limiting / brute-force lockout.** In this phase it is mitigated only by generic `401` responses and constant-time credential checks. It must be revisited before any production deployment.
 - Refresh tokens, server-side token revocation, and a logout endpoint (logout means the client discards the token).
 - Cookie-based session transport. It may be revisited in `fp-08`; only the transport would change, not JWT verification.
-- Password change and email change endpoints. A password is reset by re-running the seed script.
+- Password change and email change endpoints.
 - CORS configuration, decided with `apps/web` in `fp-07`.
 - Multi-professional features. The model does not enforce a single owner (`mission.md`, Future Direction).

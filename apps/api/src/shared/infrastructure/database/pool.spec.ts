@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from 'pg';
 import { describe, expect, it, vi } from 'vitest';
+
 import { createPool, withTransaction } from './pool.js';
 
 function fakePool(failingStatement?: string) {

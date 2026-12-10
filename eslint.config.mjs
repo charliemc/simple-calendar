@@ -1,7 +1,19 @@
 import js from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
+import simpleImportSort from 'eslint-plugin-simple-import-sort';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
+
+const IDENTITY_INTERNALS = {
+  regex: '(^|/|#)identity/(domain|application)(/|$)',
+  message:
+    'Only the identity context and the composition root may import its domain or application.',
+};
+
+const PARENT_RELATIVE = {
+  regex: '^\\.\\./',
+  message: 'Use a subpath alias (#shared/*, #identity/*, #test-support/*) instead of ../ imports.',
+};
 
 export default tseslint.config(
   {
@@ -15,12 +27,74 @@ export default tseslint.config(
         ...globals.node,
       },
     },
+    plugins: {
+      'simple-import-sort': simpleImportSort,
+    },
     rules: {
+      'simple-import-sort/imports': [
+        'error',
+        {
+          // simple-import-sort prefixes side-effect imports with \u0000.
+          groups: [['^\\u0000'], ['^node:'], ['^@?\\w'], ['^#'], ['^\\.']],
+        },
+      ],
+      'simple-import-sort/exports': 'error',
+      'func-style': ['error', 'declaration'],
       '@typescript-eslint/no-unused-vars': [
         'error',
         {
           argsIgnorePattern: '^_',
           varsIgnorePattern: '^_',
+        },
+      ],
+    },
+  },
+  // Bounded-context import boundaries (tech-stack.md Section 4). A later config object replaces
+  // the same rule from an earlier one, so files matched by several objects repeat every pattern.
+  {
+    files: ['apps/api/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE] }],
+    },
+  },
+  {
+    files: ['apps/api/src/contexts/identity/domain/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_RELATIVE,
+            {
+              regex: '^(express|zod|pg|jose)(/|$)',
+              message: 'The identity domain must not depend on frameworks or infrastructure.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/api/src/**/*.ts'],
+    ignores: ['apps/api/src/contexts/identity/**', 'apps/api/src/server.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
+    },
+  },
+  {
+    files: ['apps/api/src/shared/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_RELATIVE,
+            IDENTITY_INTERNALS,
+            {
+              regex: '(^|/)contexts/|^#identity/',
+              message: 'shared/ must not depend on bounded contexts.',
+            },
+          ],
         },
       ],
     },

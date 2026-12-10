@@ -22,7 +22,7 @@
 | Phase                                        | Title                                            | Block   | Depends On | Status    |
 | :------------------------------------------- | :----------------------------------------------- | :------ | :--------- | :-------- |
 | `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                         | Block 1 | —          | Completed |
-| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Pending   |
+| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed |
 | `fp-02b-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02a`   | Pending   |
 | `fp-02c-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02b`   | Pending   |
 | `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02c`   | Pending   |
@@ -45,8 +45,8 @@
 
 #### `fp-02a-professional-provisioning`
 
-- **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`ProfessionalId`, `Clock`, `IdGenerator`), the `Email` / `PasswordPolicy` / `Professional` domain, `scrypt` hashing, the `PgProfessionalRepository`, and the `seed:professional` CLI (upsert by email).
-- **Outcome:** Professionals can be created and their passwords reset from the command line.
+- **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`Id<Entity>`, `ProfessionalId`), the `Email` / `ProfessionalName` / `Professional` domain, `argon2id` hashing, the `PgProfessionalRepository`, and a temporary `seed:professional` script that stores a hardcoded test professional.
+- **Outcome:** A hardcoded test professional, with a name, can be stored locally with one command.
 
 #### `fp-02b-professional-login`
 

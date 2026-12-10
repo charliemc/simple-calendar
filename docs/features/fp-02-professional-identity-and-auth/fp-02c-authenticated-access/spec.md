@@ -30,7 +30,7 @@ Third and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It ad
 
 ```text
 apps/api/src/contexts/identity/
-├── domain/errors.ts                                # + InvalidTokenError
+├── domain/errors/invalid-token-error.ts           # InvalidTokenError
 ├── application/
 │   ├── ports/token-service.ts                      # + verify
 │   └── queries/professional-queries.ts             # ProfessionalQueries port + ProfessionalProfile DTO
@@ -49,7 +49,7 @@ apps/api/src/contexts/identity/
 - **Port**: `verify(token: string): Promise<ProfessionalId>`.
 - **`JoseTokenService.verify`**:
   - Calls `jwtVerify` with `algorithms: ['HS256']` and `currentDate: clock.now()`.
-  - It returns `createProfessionalId(sub)`.
+  - It returns `createId(sub)`; the declared `ProfessionalId` return type sets the entity.
 - **Any failure** throws a single `InvalidTokenError`. That covers:
   - a bad signature, or a token signed with another secret;
   - an expired token;
@@ -75,7 +75,7 @@ apps/api/src/contexts/identity/
 
 - **Port** (`application/queries/professional-queries.ts`):
   - `findProfileById(id: ProfessionalId): Promise<ProfessionalProfile | null>`
-  - `interface ProfessionalProfile { id: string; email: string }`
+  - `interface ProfessionalProfile { id: string; email: string; name: string }`
 - **`PgProfessionalQueries`** selects only `id` and `email`. The password hash is never loaded on the read side.
 - It reads from the same `professionals` table and pool as the repository: there are no projections and no separate read store.
 
@@ -102,13 +102,13 @@ apps/api/src/contexts/identity/
   - rejection of an expired token (`exp` + 1 s), and acceptance just before `exp`;
   - rejection of tampered payloads and signatures, wrong-secret tokens and `alg: none` tokens;
   - rejection of tokens with a missing or non-UUID `sub`.
-- [ ] **AC-2 (Query service):** Integration tests cover `findProfileById` (found, and not found), and show that the result has exactly `id` and `email`.
+- [ ] **AC-2 (Query service):** Integration tests cover `findProfileById` (found, and not found), and show that the result has exactly `id`, `email` and `name`.
 - [ ] **AC-3 (`requireAuth` + `GET /auth/me` integration):** Against real PostgreSQL:
-  - `200 { id, email }` with a token obtained from `POST /auth/login`;
+  - `200 { id, email, name }` with a token obtained from `POST /auth/login`;
   - `401 { "error": "Unauthorized" }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3;
   - the same `401` for expired, tampered and deleted-professional tokens;
   - `passwordHash` (and the stored hash value) never appears in any response.
 - [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` exposed by the identity module (lint rule from `fp-02a`).
 - [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
-- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `seed:professional`, then `POST /auth/login`, then `GET /auth/me` with the token. A request without a token gets `401`.
+- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `seed:professional`, then `POST /auth/login` with the test professional's credentials, then `GET /auth/me` with the token. A request without a token gets `401`.

@@ -8,10 +8,10 @@ Many scheduling tools introduce heavy SaaS complexity—multi-tenancy, mandatory
 
 ## 2. Target Audience & Actors
 
-| Actor            | Role in the MVP                                                                                                                                                                            | Authentication                                                  |
-| :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------------------------------------------------- |
-| **Professional** | Calendar owner. Configures calendar settings, recurring availability, and blocks; views the schedule; manually creates or cancels appointments.                                            | Authenticated via email + password (provisioned by seed script) |
-| **Client**       | End customer booking a time slot without creating an account. Views available slots, books an appointment with basic contact details, and may self-cancel via a unique cancellation token. | Unauthenticated guest (cancellation authorized by opaque token) |
+| Actor            | Role in the MVP                                                                                                                                                                            | Authentication                                                                                        |
+| :--------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- |
+| **Professional** | Calendar owner. Configures calendar settings, recurring availability, and blocks; views the schedule; manually creates or cancels appointments.                                            | Authenticated via email + password (a hardcoded test professional, stored by a temporary seed script) |
+| **Client**       | End customer booking a time slot without creating an account. Views available slots, books an appointment with basic contact details, and may self-cancel via a unique cancellation token. | Unauthenticated guest (cancellation authorized by opaque token)                                       |
 
 ## 3. MVP Scope Boundaries
 
@@ -43,7 +43,7 @@ Many scheduling tools introduce heavy SaaS complexity—multi-tenancy, mandatory
 
 The system is expected to grow to **several professionals**, each sharing their own calendar with clients. The MVP does not build multi-professional features, but it avoids decisions that would block them:
 
-- `identity` does not enforce a single owner; the seed script creates or updates professionals by email.
+- `identity` does not enforce a single owner. Until self-registration exists (Future Direction), a temporary seed script stores one hardcoded test professional; it is removed when registration lands.
 - Contexts reference professionals only through `ProfessionalId`.
 - How public (unauthenticated) endpoints identify which professional's calendar they target is an open question for the `fp-04` / `fp-05` specs.
 

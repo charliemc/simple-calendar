@@ -41,7 +41,7 @@ simple-calendar/
 ### Dependency & Config Rules
 
 - Each app/package maintains its own `package.json` declaring **only** its own dependencies so `apps/api` and `apps/web` remain decoupled and independently deployable.
-- Keep all `package.json` files lean: tool configurations (`tsconfig`, `eslint`, `prettier`, `vitest`) live in dedicated configuration files rather than inside `package.json`.
+- Keep all `package.json` files lean: tool configurations (`tsconfig`, `eslint`, `prettier`, `vitest`) live in dedicated configuration files rather than inside `package.json`. Fields Node reads to resolve modules (`type`, `imports`, `exports`) stay in `package.json`, as Node offers no other place for them.
 - Scope configurations to where they belong: monorepo-wide tooling lives at the root, while app-specific infrastructure and environment configs (such as Docker Compose, PostgreSQL init scripts, and `.env.example` for `apps/api`) live inside their corresponding app directory.
 
 ## 3. Technology Stack
@@ -56,7 +56,7 @@ simple-calendar/
 - **Data Access:** **`pg` (`node-postgres`)** with plain parameterized SQL queries and explicit transaction helpers (`BEGIN` / `COMMIT` / `ROLLBACK`). No ORM.
 - **Migrations:** **`node-pg-migrate`** configured with **plain `.sql` migration files** tracked in PostgreSQL.
 - **Date & Timezone Handling:** **`date-fns` + `@date-fns/tz`** for DST-safe IANA timezone evaluation (e.g., `Europe/Madrid`). All persisted timestamps use `timestamptz` (UTC).
-- **Authentication (`Professional`):** `professionals` table provisioned via a CLI seed script that upserts by email (no public registration endpoint). Passwords hashed with Node's native `crypto.scrypt` (salted, constant-time verification); owner sessions authenticated via a stateless `HS256` JWT signed with **`jose`** and sent as `Authorization: Bearer <token>` (configurable expiration, default `8h`; no refresh tokens or server-side revocation in the MVP).
+- **Authentication (`Professional`):** `professionals` table; for now a temporary seed script stores one hardcoded test professional (no public registration endpoint; the script goes once registration exists). Passwords hashed with **`argon2`** (`argon2id` with the library defaults; salt and parameters travel inside the hash); owner sessions authenticated via a stateless `HS256` JWT signed with **`jose`** and sent as `Authorization: Bearer <token>` (configurable expiration, default `8h`; no refresh tokens or server-side revocation in the MVP).
 - **Cancellation Tokens:** Cryptographically random opaque tokens generated via Node's `crypto.randomBytes`.
 
 ### 3.2 Future Web Portal (`apps/web`)
@@ -68,7 +68,9 @@ simple-calendar/
 
 - **Test Runner:** **Vitest** (Jest-compatible API with native TypeScript and ESM support).
 - **Static Checks:** `tsc --noEmit`, ESLint, Prettier.
-- **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` lint/format on staged files; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
+- **Import Order:** enforced by ESLint `simple-import-sort` and fixed with `eslint --fix`. Imports form groups separated by a blank line: side-effect imports, `node:` built-ins, external packages, subpath aliases (`#…`), then same-folder relative imports (`./`), alphabetical within each group. Exports are sorted too.
+- **Import Aliases:** code outside the current folder is imported through Node subpath imports declared in `apps/api/package.json` (`#shared/*`, `#identity/*`, `#test-support/*`; one alias per bounded context), never with `../`. ESLint rejects parent-relative imports. Aliases resolve to `src/` under the `development` condition (`tsc` via `customConditions`, Vitest) and to `dist/` at runtime.
+- **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` auto-fixes lint and formatting on staged files with `eslint --fix` and `prettier --write`; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
 - **Continuous Integration:** **GitHub Actions** (`.github/workflows/ci.yml`) runs lint, format check, typecheck, build, and the full test suite against PostgreSQL on every pull request and push to `main`.
 
 ## 4. Architecture & Validation Boundaries (`apps/api`)
@@ -79,16 +81,17 @@ simple-calendar/
 apps/api/src/
 ├── contexts/
 │   ├── identity/            # Professional provisioning & authentication
-│   │   ├── domain/          # Professional entity, Email, PasswordPolicy, ProfessionalRepository port
-│   │   ├── application/     # commands/ (provision, authenticate), queries/ (read ports + DTOs), ports/ (hasher, tokens)
-│   │   └── infrastructure/  # Express auth routes & requireAuth, Zod DTOs, scrypt/JWT, pg adapters, module factory
+│   │   ├── domain/          # Professional entity, Email, ProfessionalName, ProfessionalRepository port
+│   │   ├── application/     # commands/ (authenticate), queries/ (read ports + DTOs), ports/ (hasher, tokens)
+│   │   └── infrastructure/  # Express auth routes & requireAuth, Zod DTOs, argon2/JWT, pg adapters, module factory
 │   └── scheduling/          # Core calendar & appointment domain
 │       ├── domain/          # CalendarSettings, Availability, BlockedPeriod, AvailableSlot, Appointment
 │       ├── application/     # commands/, queries/, ports/
 │       └── infrastructure/  # Express routes, Zod DTOs, pg adapters, module factory
 ├── shared/
-│   ├── domain/              # Shared kernel: ProfessionalId, Clock & IdGenerator ports
-│   └── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
+│   ├── domain/              # Shared kernel: Id<Entity>, ProfessionalId, cross-context ports (Clock, IdGenerator) as needed
+│   ├── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
+│   └── utils/               # Pure, dependency-free helpers grouped by family (type-checkers, strings, dates, arrays)
 └── server.ts                # Composition root: builds adapters & context modules, mounts their routers
 ```
 
@@ -96,7 +99,7 @@ apps/api/src/
 
 - **`domain/` (per context)**: Zero dependencies on Express, Zod, or `pg`. Owns the context's entities, value objects, domain errors, and business invariants (e.g., in `scheduling`: slot generation, `scheduled` → `cancelled` transition, `slot.startAt > now`, 365-day horizon, overlap invariants).
 - **`application/` (per context)**: Orchestrates use cases following a pragmatic CQS split (ADR-008):
-  - `commands/`: operations that need the aggregate to enforce rules (`CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `ProvisionProfessional`, `AuthenticateProfessional`, etc.). They load and save through domain repositories and own explicit transaction boundaries when more than one write must be atomic.
+  - `commands/`: operations that need the aggregate to enforce rules (`CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `AuthenticateProfessional`, etc.). They load and save through domain repositories and own explicit transaction boundaries when more than one write must be atomic.
   - `queries/`: read ports returning DTOs shaped for a use (`GetAvailableSlots`, agenda listings, `findProfileById`, etc.).
   - `ports/`: technical ports consumed by the use cases (password hashing, token issuance, etc.).
 - **`infrastructure/` (per context)**: Implements HTTP transport (Express 5 routers), boundary DTO validation (Zod), PostgreSQL persistence (`pg` queries + SQL locking), password hashing, and token generation.
@@ -119,17 +122,25 @@ apps/api/src/
 - **Repositories are minimal and domain-oriented**: `findBy…` for what commands need, plus `save(entity)`. Data needed only for display goes through query services instead.
 - **Functional style** (ADR-010):
   - value objects are branded types built by `createX(raw)`, which validates and throws a domain error;
-  - entities are immutable `interface`s with pure functions;
-  - use cases and adapters are factory functions that close over their dependencies;
-  - domain errors are classes;
-  - test fakes are object literals implementing the port.
+  - entity ids share one value object: `type FooId = Id<'Foo'>`, a UUID built with `createId(raw)` (`shared/domain/id.ts`), which infers the entity from the target type (`{ id: createId(raw) }` in a `Foo`). There is no per-entity validator or error, and ids of different entities still cannot be swapped;
+  - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation;
+  - use cases and adapters (services) are built by functions that close over their dependencies and are named with a `Builder` suffix (`pgProfessionalRepositoryBuilder({ pool })`, `authenticateProfessionalBuilder(deps)`). A builder with dependencies always takes a single destructured `deps` object typed by its own `XDeps` interface, even for one dependency, never positional parameters. `createX` is reserved for entities and value objects (`createEmail`, `createProfessional`) and for plain factories of framework or infrastructure objects (`createApp`, `createPool`, `createHealthRouter`);
+  - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
+  - test fakes are object literals implementing the port;
+  - named functions are `function` declarations, returned closures included (`return async function authenticateProfessional(…)`); arrow functions are for callbacks only. ESLint `func-style` enforces the assignment case.
+- **Naming:** a dependency is named after its role, not its contents: `professionalRepository`, not `professionals` (which reads as a collection).
+- **Type order in a use case file:** input, result and the use case signature first; the dependencies interface last, right before the factory.
+- **Persistence rows:** a repository's row type and its row ↔ entity mappers live in their own file next to the adapter (`persistence/professional-row.ts`).
 - `interface` is preferred over `type` wherever the language allows it.
+- **Shared utilities over inline checks**: recurring checks and helpers live in `shared/utils/`, one file per family (`type-checkers.ts`, `nullable.ts`, `strings.ts`, and `dates.ts`, `arrays.ts` when needed). Text lengths are counted with `countCodePoints` from `strings.ts`, never with `String#length` or an inline `[...value].length`. Types that may be absent are written `Nullable<T>` rather than `T | null`. Code calls them instead of repeating explicit comparisons (e.g. `!isNil(value)` rather than `value !== undefined` or `value === null`). Utilities are pure and dependency-free, so any layer, `domain/` included, may import them. They move to `packages/shared` once `apps/web` needs them.
+- **Comments only for the non-obvious**: no file headers and no comments that restate the code, its names or the spec. A comment is written only when it adds information the implementation cannot show (a library quirk, a non-obvious constraint, a port contract).
 - **Non-deterministic sources are injected**: current time (`Clock`) and new ids (`IdGenerator`) enter the domain and use cases only through ports. Ids are generated by the application, never by database defaults.
 
 ### Validation Separation Rule
 
 - **HTTP Boundary (`infrastructure/http`)**: Zod validates **only request shape, primitive types, and basic syntactic constraints** (required fields, string formats, bounded lengths).
 - **Domain & Application (`domain/`, `application/`)**: Value objects, entities, and use cases enforce **all business invariants** (slot alignment, past/active-slot rejection, 1-year horizon, zero overlaps, cancellation authority). Business rules must not live exclusively in HTTP middleware.
+- **Database (`migrations/`)**: The schema carries **only integrity and concurrency constraints** (`PRIMARY KEY`, `NOT NULL`, `FOREIGN KEY`, `UNIQUE`, `EXCLUDE`). Format and business rules on values (email normalization, name length, ranges, etc.) live only in the domain; no `CHECK` constraint duplicates them.
 
 ## 5. Concurrency & Data Integrity Strategy
 
@@ -146,6 +157,11 @@ Test files live next to the source file they test, and the suffix sets their typ
 2. **Integration Tests (`infrastructure/` + HTTP API):**
    - Executed with Vitest against a real PostgreSQL instance (Docker Compose) with migrations applied and isolated test state between cases.
    - Must verify HTTP status codes, Zod error responses, auth enforcement, SQL persistence, and concurrent double-booking protection.
+   - Repository tests verify the port's contract (what goes in through `save` comes back out through `findBy…`), not storage details the entity does not expose, such as database-managed audit columns.
+
+**Pending decision — mocking strategy:** how tests replace dependencies (hand-written fakes vs. `vi.fn` spies, how fake state is reset, where shared fakes live) is not yet defined. It will be agreed outside `fp-02a` and recorded here; until then, follow the existing pattern of object-literal fakes implementing the port.
+
+**Pending decision — test data:** object mothers or builders that produce valid entities and value objects, so tests stop hardcoding ids, emails and hashes. Agreed together with the mocking strategy.
 
 ## 7. Git Workflow & Branching
 
@@ -158,15 +174,15 @@ Test files live next to the source file they test, and the suffix sets their typ
 
 ## 8. Lightweight Architecture Decision Records (ADRs)
 
-| ID          | Decision                                                                            | Rationale                                                                                                                                                                                                                                                                                                                           |
-| :---------- | :---------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ADR-001** | TypeScript end-to-end with `npm workspaces`                                         | Single language across API and future web portal without extra monorepo tooling; per-app `package.json` keeps dependencies isolated.                                                                                                                                                                                                |
-| **ADR-002** | Express 5 + Zod at HTTP boundary                                                    | Familiar, minimal HTTP layer with native async error handling; Zod handles boundary shape/primitive validation and TypeScript type inference while domain invariants stay in `domain/`/`application/`.                                                                                                                              |
-| **ADR-003** | PostgreSQL + plain SQL (`pg`) + `node-pg-migrate` (`.sql`)                          | Transparent SQL, zero ORM magic, direct access to PostgreSQL transactions and exclusion/locking features for overlap safety, and plain SQL migrations without external binaries.                                                                                                                                                    |
-| **ADR-004** | `date-fns` + `@date-fns/tz` with UTC `timestamptz`                                  | Reliable DST-aware IANA timezone calculations for weekly availability rules paired with unambiguous UTC storage.                                                                                                                                                                                                                    |
-| **ADR-005** | Seeded `professionals` (no public signup) + `scrypt` + `jose` JWT as `Bearer` token | Fits the MVP without public signup flows or raw passwords in production environment variables. `Bearer` transport keeps auth explicit and simple to test; `jose` is ESM-native, dependency-free, and requires explicit algorithms. Cookie transport may be revisited in `fp-08` without changing JWT verification.                  |
-| **ADR-006** | Vitest + dedicated root/workspace config files                                      | Jest-compatible ergonomics with native ESM/TypeScript speed and lean `package.json` manifests.                                                                                                                                                                                                                                      |
-| **ADR-007** | Pragmatic DDD bounded contexts (`identity`, `scheduling`)                           | Encapsulates `domain/`, `application/`, and `infrastructure/` inside each context; contexts reference cross-boundary actors solely by `ProfessionalId` without sharing monolithic entities.                                                                                                                                         |
-| **ADR-008** | Pragmatic CQS: minimal domain repositories + read-side query services               | Commands load and save aggregates through repositories limited to `findBy…` and `save`, so ports stay small and domain-oriented. Reads for display go through query services returning DTOs (e.g. a profile never loads the password hash). Same tables and pool: no projections or separate read stores until a real need appears. |
-| **ADR-009** | Contexts exposed as modules assembled by the composition root                       | `createApp({ pool, routers })` stays generic and `shared/` never depends on contexts. Each context exposes a module factory (routers plus guards such as `requireAuth`) that `server.ts` wires, so contexts reuse each other only through what modules expose.                                                                      |
-| **ADR-010** | Functional style, `interface` over `type`, injected non-determinism                 | Branded value objects with `createX`, immutable entities with pure functions, and factory closures for dependency injection continue the `fp-01` style and keep fakes trivial. `Clock` and `IdGenerator` ports keep the domain pure and tests deterministic; ids are generated by the application, not by database defaults.        |
+| ID          | Decision                                                                              | Rationale                                                                                                                                                                                                                                                                                                                           |
+| :---------- | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ADR-001** | TypeScript end-to-end with `npm workspaces`                                           | Single language across API and future web portal without extra monorepo tooling; per-app `package.json` keeps dependencies isolated.                                                                                                                                                                                                |
+| **ADR-002** | Express 5 + Zod at HTTP boundary                                                      | Familiar, minimal HTTP layer with native async error handling; Zod handles boundary shape/primitive validation and TypeScript type inference while domain invariants stay in `domain/`/`application/`.                                                                                                                              |
+| **ADR-003** | PostgreSQL + plain SQL (`pg`) + `node-pg-migrate` (`.sql`)                            | Transparent SQL, zero ORM magic, direct access to PostgreSQL transactions and exclusion/locking features for overlap safety, and plain SQL migrations without external binaries.                                                                                                                                                    |
+| **ADR-004** | `date-fns` + `@date-fns/tz` with UTC `timestamptz`                                    | Reliable DST-aware IANA timezone calculations for weekly availability rules paired with unambiguous UTC storage.                                                                                                                                                                                                                    |
+| **ADR-005** | Seeded `professionals` (no public signup) + `argon2id` + `jose` JWT as `Bearer` token | Fits the MVP without public signup flows or raw passwords in production environment variables. `Bearer` transport keeps auth explicit and simple to test; `jose` is ESM-native, dependency-free, and requires explicit algorithms. Cookie transport may be revisited in `fp-08` without changing JWT verification.                  |
+| **ADR-006** | Vitest + dedicated root/workspace config files                                        | Jest-compatible ergonomics with native ESM/TypeScript speed and lean `package.json` manifests.                                                                                                                                                                                                                                      |
+| **ADR-007** | Pragmatic DDD bounded contexts (`identity`, `scheduling`)                             | Encapsulates `domain/`, `application/`, and `infrastructure/` inside each context; contexts reference cross-boundary actors solely by `ProfessionalId` without sharing monolithic entities.                                                                                                                                         |
+| **ADR-008** | Pragmatic CQS: minimal domain repositories + read-side query services                 | Commands load and save aggregates through repositories limited to `findBy…` and `save`, so ports stay small and domain-oriented. Reads for display go through query services returning DTOs (e.g. a profile never loads the password hash). Same tables and pool: no projections or separate read stores until a real need appears. |
+| **ADR-009** | Contexts exposed as modules assembled by the composition root                         | `createApp({ pool, routers })` stays generic and `shared/` never depends on contexts. Each context exposes a module factory (routers plus guards such as `requireAuth`) that `server.ts` wires, so contexts reuse each other only through what modules expose.                                                                      |
+| **ADR-010** | Functional style, `interface` over `type`, injected non-determinism                   | Branded value objects with `createX`, immutable entities with pure functions, and factory closures for dependency injection continue the `fp-01` style and keep fakes trivial. `Clock` and `IdGenerator` ports keep the domain pure and tests deterministic; ids are generated by the application, not by database defaults.        |

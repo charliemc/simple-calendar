@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import type { Pool } from 'pg';
 import { StatusCodes } from 'http-status-codes';
+import type { Pool } from 'pg';
 
 export function createHealthRouter(pool: Pool): Router {
   const router = Router();
