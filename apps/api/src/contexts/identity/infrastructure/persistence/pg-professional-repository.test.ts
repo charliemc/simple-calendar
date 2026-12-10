@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createEmail } from '#identity/domain/email.js';
 import { createProfessional } from '#identity/domain/professional.js';
 import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
+import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
@@ -21,7 +22,7 @@ const professional = createProfessional({
 
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
-  repository = pgProfessionalRepositoryBuilder({ pool });
+  repository = pgProfessionalRepositoryBuilder({ database: pgDatabaseBuilder({ pool }) });
 });
 
 beforeEach(async () => {

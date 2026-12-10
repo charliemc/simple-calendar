@@ -2,7 +2,8 @@ import { STATUS_CODES } from 'node:http';
 
 import express, { type Express, type NextFunction, type Request, type Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import type { Pool } from 'pg';
+
+import type { Database } from '#shared/infrastructure/database/database.js';
 
 import { createHealthRouter } from './health-router.js';
 import { type HttpError, isClientError, isInvalidJson } from './http-error.js';
@@ -34,12 +35,12 @@ export function errorHandler(
   response.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Internal Server Error' });
 }
 
-export function createApp({ pool }: { pool: Pool }): Express {
+export function createApp({ database }: { database: Database }): Express {
   const app = express();
 
   app.disable('x-powered-by');
   app.use(express.json());
-  app.use(createHealthRouter(pool));
+  app.use(createHealthRouter(database));
   app.use((_request, response) => {
     response.status(StatusCodes.NOT_FOUND).json({ error: 'Not Found' });
   });

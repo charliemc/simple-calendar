@@ -2,6 +2,7 @@ import { createProfessional } from '#identity/domain/professional.js';
 import { argon2PasswordHasherBuilder } from '#identity/infrastructure/crypto/argon2-password-hasher.js';
 import { pgProfessionalRepositoryBuilder } from '#identity/infrastructure/persistence/pg-professional-repository.js';
 import { loadEnv } from '#shared/infrastructure/config/env.js';
+import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
 
 const TEST_PROFESSIONAL = {
@@ -18,7 +19,7 @@ try {
   const { password, ...props } = TEST_PROFESSIONAL;
   const passwordHash = await argon2PasswordHasherBuilder().hash(password);
 
-  await pgProfessionalRepositoryBuilder({ pool }).save(
+  await pgProfessionalRepositoryBuilder({ database: pgDatabaseBuilder({ pool }) }).save(
     createProfessional({ ...props, passwordHash }),
   );
 
