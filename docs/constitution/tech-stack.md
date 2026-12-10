@@ -16,8 +16,9 @@ simple-calendar/
 ├── package.json              # Minimal root workspace manifest & global scripts
 ├── tsconfig.base.json        # Shared TypeScript compiler baseline
 ├── eslint.config.mjs         # Dedicated ESLint configuration
+├── commitlint.config.mjs     # Dedicated commitlint configuration
 ├── .prettierrc               # Dedicated Prettier configuration
-├── .husky/                   # Git hooks (pre-commit, pre-push)
+├── .husky/                   # Git hooks (pre-commit, pre-push, commit-msg)
 ├── docs/
 │   ├── constitution/         # mission.md, tech-stack.md, roadmap.md
 │   └── features/             # fp-XX-<name>/spec.md per Feature Phase (or overview.md + fp-XXa-<name>/spec.md sub-phases)
@@ -70,7 +71,8 @@ simple-calendar/
 - **Static Checks:** `tsc --noEmit`, ESLint, Prettier.
 - **Import Order:** enforced by ESLint `simple-import-sort` and fixed with `eslint --fix`. Imports form groups separated by a blank line: side-effect imports, `node:` built-ins, external packages, subpath aliases (`#…`), then same-folder relative imports (`./`), alphabetical within each group. Exports are sorted too.
 - **Import Aliases:** code outside the current folder is imported through Node subpath imports declared in `apps/api/package.json` (`#shared/*`, `#identity/*`, `#test-support/*`; one alias per bounded context), never with `../`. ESLint rejects parent-relative imports. Aliases resolve to `src/` under the `development` condition (`tsc` via `customConditions`, Vitest) and to `dist/` at runtime.
-- **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` auto-fixes lint and formatting on staged files with `eslint --fix` and `prettier --write`; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`).
+- **Git Hooks:** **Husky** + `lint-staged` (`pre-commit` auto-fixes lint and formatting on staged files with `eslint --fix` and `prettier --write`; `pre-push` workspace typecheck + affected unit tests via `vitest run --changed`; `commit-msg` validates the message with commitlint).
+- **Commit Linting:** **commitlint** with `@commitlint/config-conventional` (`commitlint.config.mjs`). Enforced locally by the `commit-msg` hook and in CI by `.github/workflows/commitlint.yml`, which validates the pull request's commits and title on every pull request change, including title edits, because the title becomes the squash commit's subject.
 - **Continuous Integration:** **GitHub Actions** (`.github/workflows/ci.yml`) runs lint, format check, typecheck, build, and the full test suite against PostgreSQL on every pull request and push to `main`.
 
 ## 4. Architecture & Validation Boundaries (`apps/api`)
