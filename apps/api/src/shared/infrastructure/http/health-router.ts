@@ -1,13 +1,14 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import type { Pool } from 'pg';
 
-export function createHealthRouter(pool: Pool): Router {
+import type { Database } from '#shared/infrastructure/database/database.js';
+
+export function createHealthRouter(database: Database): Router {
   const router = Router();
 
   router.get('/health', async (_request, response) => {
     try {
-      await pool.query('SELECT 1');
+      await database.query('SELECT 1');
       response.status(StatusCodes.OK).json({ status: 'ok', database: 'up' });
     } catch (error) {
       // Refused connections surface as an AggregateError with an empty message but a code.

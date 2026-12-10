@@ -1,22 +1,19 @@
-import type { Pool } from 'pg';
-
 import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
-import { queryOne } from '#shared/infrastructure/database/query.js';
+import type { Database } from '#shared/infrastructure/database/database.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
 import { type ProfessionalRow, toProfessional } from './professional-row.js';
 
 export interface PgProfessionalRepositoryDeps {
-  pool: Pool;
+  database: Database;
 }
 
 export function pgProfessionalRepositoryBuilder({
-  pool,
+  database,
 }: PgProfessionalRepositoryDeps): ProfessionalRepository {
   return {
     async findByEmail(email) {
-      const row = await queryOne<ProfessionalRow>(
-        pool,
+      const [row] = await database.query<ProfessionalRow>(
         'SELECT id, email, name, password_hash FROM professionals WHERE email = $1',
         [email],
       );
@@ -26,7 +23,7 @@ export function pgProfessionalRepositoryBuilder({
     },
 
     async save({ id, email, name, passwordHash }) {
-      await pool.query(
+      await database.query(
         `INSERT INTO professionals (id, email, name, password_hash)
          VALUES ($1, $2, $3, $4)
          ON CONFLICT (id) DO UPDATE

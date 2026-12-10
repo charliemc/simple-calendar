@@ -1,10 +1,11 @@
 import { loadEnv } from './shared/infrastructure/config/env.js';
+import { pgDatabaseBuilder } from './shared/infrastructure/database/pg-database.js';
 import { createPool } from './shared/infrastructure/database/pool.js';
 import { createApp } from './shared/infrastructure/http/create-app.js';
 
 const env = loadEnv(process.env);
 const pool = createPool(env.DATABASE_URL);
-const app = createApp({ pool });
+const app = createApp({ database: pgDatabaseBuilder({ pool }) });
 
 const server = app.listen(env.PORT, (error) => {
   if (error) throw error;

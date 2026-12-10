@@ -3,6 +3,7 @@ import type { Pool } from 'pg';
 import request from 'supertest';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
+import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
@@ -24,7 +25,9 @@ afterAll(async () => {
 
 describe('GET /health', () => {
   it('returns 200 when PostgreSQL is reachable', async () => {
-    const response = await request(createApp({ pool })).get('/health');
+    const response = await request(createApp({ database: pgDatabaseBuilder({ pool }) })).get(
+      '/health',
+    );
 
     expect(response.status).toBe(StatusCodes.OK);
     expect(response.body).toEqual({ status: 'ok', database: 'up' });
@@ -35,7 +38,9 @@ describe('GET /health', () => {
     // Nothing listens on port 1, so the connection is refused.
     const unreachablePool = createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
 
-    const response = await request(createApp({ pool: unreachablePool })).get('/health');
+    const response = await request(
+      createApp({ database: pgDatabaseBuilder({ pool: unreachablePool }) }),
+    ).get('/health');
 
     expect(response.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
     expect(response.body).toEqual({ status: 'error', database: 'down' });
@@ -45,14 +50,16 @@ describe('GET /health', () => {
 
 describe('fallback handlers', () => {
   it('returns a JSON 404 for unknown routes', async () => {
-    const response = await request(createApp({ pool })).get('/unknown');
+    const response = await request(createApp({ database: pgDatabaseBuilder({ pool }) })).get(
+      '/unknown',
+    );
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
     expect(response.body).toEqual({ error: 'Not Found' });
   });
 
   it('returns a JSON 400 for a malformed JSON body', async () => {
-    const response = await request(createApp({ pool }))
+    const response = await request(createApp({ database: pgDatabaseBuilder({ pool }) }))
       .post('/anything')
       .set('Content-Type', 'application/json')
       .send('{bad');

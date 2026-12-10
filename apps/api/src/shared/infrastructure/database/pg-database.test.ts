@@ -3,17 +3,20 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
+import type { Database } from './database.js';
+import { pgDatabaseBuilder } from './pg-database.js';
 import { createPool } from './pool.js';
-import { query, queryOne } from './query.js';
 
 interface ProbeRow {
   value: string;
 }
 
 let pool: Pool;
+let database: Database;
 
 beforeAll(async () => {
   pool = createPool(testDatabaseUrl());
+  database = pgDatabaseBuilder({ pool });
   await pool.query('CREATE TABLE IF NOT EXISTS query_probe (value text NOT NULL)');
 });
 
@@ -26,32 +29,26 @@ afterAll(async () => {
   await pool.end();
 });
 
-describe('query', () => {
+describe('PgDatabase query', () => {
   it('returns every matching row', async () => {
     await pool.query("INSERT INTO query_probe VALUES ('a'), ('b')");
 
-    const rows = await query<ProbeRow>(pool, 'SELECT value FROM query_probe ORDER BY value');
+    const rows = await database.query<ProbeRow>(
+      'SELECT value FROM query_probe WHERE value <> $1 ORDER BY value',
+      ['c'],
+    );
 
     expect(rows).toEqual([{ value: 'a' }, { value: 'b' }]);
   });
 
   it('returns an empty list when nothing matches', async () => {
-    expect(await query<ProbeRow>(pool, 'SELECT value FROM query_probe')).toEqual([]);
-  });
-});
-
-describe('queryOne', () => {
-  it('returns the matching row', async () => {
-    await pool.query("INSERT INTO query_probe VALUES ('a'), ('b')");
-
-    const row = await queryOne<ProbeRow>(pool, 'SELECT value FROM query_probe WHERE value = $1', [
-      'b',
-    ]);
-
-    expect(row).toEqual({ value: 'b' });
+    expect(await database.query<ProbeRow>('SELECT value FROM query_probe')).toEqual([]);
   });
 
-  it('returns null when nothing matches', async () => {
-    expect(await queryOne<ProbeRow>(pool, 'SELECT value FROM query_probe')).toBeNull();
+  it('persists writes', async () => {
+    await database.query('INSERT INTO query_probe VALUES ($1)', ['written']);
+
+    const { rows } = await pool.query<ProbeRow>('SELECT value FROM query_probe');
+    expect(rows).toEqual([{ value: 'written' }]);
   });
 });
