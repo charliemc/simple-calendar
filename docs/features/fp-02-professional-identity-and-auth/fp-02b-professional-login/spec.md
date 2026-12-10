@@ -42,7 +42,8 @@ apps/api/src/
 │   ├── system/system-clock.ts                      # systemClock
 │   ├── config/env.ts                               # + JWT_SECRET, JWT_EXPIRES_IN
 │   └── http/
-│       ├── create-app.ts                           # createApp({ pool, routers }); maps RequestValidationError
+│       ├── create-app.ts                           # createApp({ pool, routers })
+│       ├── error-handler.ts                        # errorHandler maps RequestValidationError
 │       └── validation.ts                           # parseRequest + RequestValidationError
 └── contexts/identity/
     ├── domain/errors/invalid-credentials-error.ts  # InvalidCredentialsError

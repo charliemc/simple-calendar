@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { errorHandler } from './create-app.js';
+import { errorHandler } from './error-handler.js';
 
 function appThrowing(error: Error) {
   const app = express();
