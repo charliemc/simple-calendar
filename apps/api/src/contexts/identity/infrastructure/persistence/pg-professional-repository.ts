@@ -1,6 +1,7 @@
 import type { Pool } from 'pg';
 
 import type { ProfessionalRepository } from '#identity/domain/professional-repository.js';
+import { queryOne } from '#shared/infrastructure/database/query.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
 import { type ProfessionalRow, toProfessional } from './professional-row.js';
@@ -14,11 +15,11 @@ export function pgProfessionalRepositoryBuilder({
 }: PgProfessionalRepositoryDeps): ProfessionalRepository {
   return {
     async findByEmail(email) {
-      const { rows } = await pool.query<ProfessionalRow>(
+      const row = await queryOne<ProfessionalRow>(
+        pool,
         'SELECT id, email, name, password_hash FROM professionals WHERE email = $1',
         [email],
       );
-      const row = rows[0];
       if (isNil(row)) return null;
 
       return toProfessional(row);
