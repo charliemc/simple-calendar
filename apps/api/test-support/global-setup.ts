@@ -1,4 +1,4 @@
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { runner } from 'node-pg-migrate';
 
@@ -7,7 +7,7 @@ import { testDatabaseUrl } from './test-database.js';
 export default async function setup(): Promise<void> {
   const options = {
     databaseUrl: testDatabaseUrl(),
-    dir: fileURLToPath(new URL('../migrations', import.meta.url)),
+    dir: join(import.meta.dirname, '../migrations'),
     migrationsTable: 'pgmigrations',
     log: () => {},
   };

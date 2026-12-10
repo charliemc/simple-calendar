@@ -21,7 +21,7 @@ const professional = createProfessional({
 
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
-  repository = pgProfessionalRepositoryBuilder(pool);
+  repository = pgProfessionalRepositoryBuilder({ pool });
 });
 
 beforeEach(async () => {

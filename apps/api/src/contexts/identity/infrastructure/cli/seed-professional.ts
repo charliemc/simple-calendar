@@ -18,7 +18,9 @@ try {
   const { password, ...props } = TEST_PROFESSIONAL;
   const passwordHash = await argon2PasswordHasherBuilder().hash(password);
 
-  await pgProfessionalRepositoryBuilder(pool).save(createProfessional({ ...props, passwordHash }));
+  await pgProfessionalRepositoryBuilder({ pool }).save(
+    createProfessional({ ...props, passwordHash }),
+  );
 
   console.log(`Seeded test professional ${props.email} with password ${password}`);
 } finally {
