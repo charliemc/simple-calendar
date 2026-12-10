@@ -17,9 +17,7 @@ export function pgProfessionalRepositoryBuilder({
         'SELECT id, email, name, password_hash FROM professionals WHERE email = $1',
         [email],
       );
-      if (isNil(row)) return null;
-
-      return toProfessional(row);
+      return isNil(row) ? null : toProfessional(row);
     },
 
     async save({ id, email, name, passwordHash }) {

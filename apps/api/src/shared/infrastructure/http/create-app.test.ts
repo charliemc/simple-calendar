@@ -1,3 +1,4 @@
+import type { Express } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
@@ -10,9 +11,11 @@ import { testDatabaseUrl } from '#test-support/test-database.js';
 import { createApp } from './create-app.js';
 
 let pool: Pool;
+let app: Express;
 
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
+  app = createApp({ database: pgDatabaseBuilder({ pool }) });
 });
 
 afterEach(() => {
@@ -25,9 +28,7 @@ afterAll(async () => {
 
 describe('GET /health', () => {
   it('returns 200 when PostgreSQL is reachable', async () => {
-    const response = await request(createApp({ database: pgDatabaseBuilder({ pool }) })).get(
-      '/health',
-    );
+    const response = await request(app).get('/health');
 
     expect(response.status).toBe(StatusCodes.OK);
     expect(response.body).toEqual({ status: 'ok', database: 'up' });
@@ -50,16 +51,14 @@ describe('GET /health', () => {
 
 describe('fallback handlers', () => {
   it('returns a JSON 404 for unknown routes', async () => {
-    const response = await request(createApp({ database: pgDatabaseBuilder({ pool }) })).get(
-      '/unknown',
-    );
+    const response = await request(app).get('/unknown');
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
     expect(response.body).toEqual({ error: 'Not Found' });
   });
 
   it('returns a JSON 400 for a malformed JSON body', async () => {
-    const response = await request(createApp({ database: pgDatabaseBuilder({ pool }) }))
+    const response = await request(app)
       .post('/anything')
       .set('Content-Type', 'application/json')
       .send('{bad');
