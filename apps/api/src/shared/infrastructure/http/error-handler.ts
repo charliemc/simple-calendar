@@ -21,13 +21,11 @@ export function errorHandler(
     return;
   }
 
-  // Other body parser failures (payload too large, unsupported charset...) are client errors too.
   if (isClientError(error)) {
     response.status(error.status).json({ error: STATUS_CODES[error.status] ?? 'Bad Request' });
     return;
   }
 
-  // Log the stack only: extra error properties may carry request data or credentials.
   console.error(error.stack ?? error.message);
   response.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Internal Server Error' });
 }
