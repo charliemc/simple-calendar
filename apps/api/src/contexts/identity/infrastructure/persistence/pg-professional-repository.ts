@@ -5,7 +5,7 @@ import { isNil } from '#shared/utils/type-checkers.js';
 
 import { type ProfessionalRow, toProfessional } from './professional-row.js';
 
-export function createPgProfessionalRepository(pool: Pool): ProfessionalRepository {
+export function pgProfessionalRepositoryBuilder(pool: Pool): ProfessionalRepository {
   return {
     async findByEmail(email) {
       const { rows } = await pool.query<ProfessionalRow>(

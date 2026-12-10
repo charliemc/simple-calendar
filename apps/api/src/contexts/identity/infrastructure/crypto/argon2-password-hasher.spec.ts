@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createArgon2PasswordHasher } from './argon2-password-hasher.js';
+import { argon2PasswordHasherBuilder } from './argon2-password-hasher.js';
 
-const hasher = createArgon2PasswordHasher();
+const hasher = argon2PasswordHasherBuilder();
 const PASSWORD = 'correct horse battery staple';
 
 describe('Argon2PasswordHasher', () => {

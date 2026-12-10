@@ -82,7 +82,7 @@ apps/api/src/
 
 ### 4.3 Command — `AuthenticateProfessional`
 
-- **Factory**: `createAuthenticateProfessional({ professionalRepository, passwordHasher, tokenService, dummyPasswordHash })`.
+- **Factory**: `authenticateProfessionalBuilder({ professionalRepository, passwordHasher, tokenService, dummyPasswordHash })`.
   - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from the `argon2` adapter, injected so the application layer does not know the hash format.
 - **Input**: `{ email: string, password: string }`.
 - **Steps**:

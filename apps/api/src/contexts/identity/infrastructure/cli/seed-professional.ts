@@ -1,6 +1,6 @@
 import { createProfessional } from '#identity/domain/professional.js';
-import { createArgon2PasswordHasher } from '#identity/infrastructure/crypto/argon2-password-hasher.js';
-import { createPgProfessionalRepository } from '#identity/infrastructure/persistence/pg-professional-repository.js';
+import { argon2PasswordHasherBuilder } from '#identity/infrastructure/crypto/argon2-password-hasher.js';
+import { pgProfessionalRepositoryBuilder } from '#identity/infrastructure/persistence/pg-professional-repository.js';
 import { loadEnv } from '#shared/infrastructure/config/env.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
 
@@ -16,9 +16,9 @@ const pool = createPool(DATABASE_URL);
 
 try {
   const { password, ...props } = TEST_PROFESSIONAL;
-  const passwordHash = await createArgon2PasswordHasher().hash(password);
+  const passwordHash = await argon2PasswordHasherBuilder().hash(password);
 
-  await createPgProfessionalRepository(pool).save(createProfessional({ ...props, passwordHash }));
+  await pgProfessionalRepositoryBuilder(pool).save(createProfessional({ ...props, passwordHash }));
 
   console.log(`Seeded test professional ${props.email} with password ${password}`);
 } finally {

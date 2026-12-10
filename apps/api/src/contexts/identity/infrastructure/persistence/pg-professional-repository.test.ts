@@ -7,7 +7,7 @@ import type { ProfessionalRepository } from '#identity/domain/professional-repos
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
-import { createPgProfessionalRepository } from './pg-professional-repository.js';
+import { pgProfessionalRepositoryBuilder } from './pg-professional-repository.js';
 
 let pool: Pool;
 let repository: ProfessionalRepository;
@@ -21,7 +21,7 @@ const professional = createProfessional({
 
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
-  repository = createPgProfessionalRepository(pool);
+  repository = pgProfessionalRepositoryBuilder(pool);
 });
 
 beforeEach(async () => {

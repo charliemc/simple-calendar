@@ -2,7 +2,7 @@ import argon2 from 'argon2';
 
 import type { PasswordHasher } from '#identity/application/ports/password-hasher.js';
 
-export function createArgon2PasswordHasher(): PasswordHasher {
+export function argon2PasswordHasherBuilder(): PasswordHasher {
   return {
     hash(plain) {
       return argon2.hash(plain);
