@@ -164,16 +164,7 @@ Test files live next to the source file they test, and the suffix sets their typ
 
 **Pending decision — test data:** object mothers or builders that produce valid entities and value objects, so tests stop hardcoding ids, emails and hashes. Agreed together with the mocking strategy.
 
-## 7. Git Workflow & Branching
-
-- **`main` branch:** Always stays green and releasable; receives only validated documentation updates or completed Feature Phases.
-- **Feature Phase branches:** Each `fp-XX-<name>` phase is implemented on a dedicated branch created from `main` (e.g., `feat/fp-01-monorepo-and-api-bootstrap`, `feat/fp-02a-professional-provisioning`), and merged into `main` once Validation passes. Out-of-band fixes or docs updates use `fix/...` or `docs/...`.
-- **Sub-phases:** A Feature Phase too large for one reviewable pull request is split into vertical sub-phases (`fp-02a-…`, `fp-02b-…`). The phase folder holds an `overview.md` (objective, sub-phase breakdown, phase-wide out-of-scope list) and one sub-folder per sub-phase with its own `spec.md` (e.g. `docs/features/fp-02-professional-identity-and-auth/fp-02a-professional-provisioning/spec.md`). Each sub-phase has its own branch and pull request, and is validated like a full phase.
-- **Pull requests:** Every change reaches `main` through a GitHub pull request (one per Feature Phase or sub-phase), which also carries the phase closing updates (spec and roadmap). Merging requires the owner's approval and green CI.
-- **Squash and merge:** `main` receives one commit per pull request, with a Conventional Commits subject and a body listing the branch commits for traceability.
-- **Commit messages:** Written strictly in English using Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`).
-
-## 8. Lightweight Architecture Decision Records (ADRs)
+## 7. Lightweight Architecture Decision Records (ADRs)
 
 | ID          | Decision                                                                              | Rationale                                                                                                                                                                                                                                                                                                                           |
 | :---------- | :------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
