@@ -19,19 +19,19 @@
 
 ## 3. Dependency-Ordered Feature Phases
 
-| Phase                                        | Title                                            | Block   | Depends On | Status      |
-| :------------------------------------------- | :----------------------------------------------- | :------ | :--------- | :---------- |
-| `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                         | Block 1 | —          | Completed   |
-| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed   |
-| `fp-02b-professional-signup`                 | Professional Signup                              | Block 1 | `fp-02a`   | In progress |
-| `fp-02c-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02b`   | Pending     |
-| `fp-02d-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02c`   | Pending     |
-| `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02d`   | Pending     |
-| `fp-04-blocked-periods-and-available-slots`  | Blocked Periods & Available Slots Engine         | Block 2 | `fp-03`    | Pending     |
-| `fp-05-client-appointment-booking`           | Client Appointment Booking & Concurrency Safety  | Block 3 | `fp-04`    | Pending     |
-| `fp-06-cancellation-and-professional-agenda` | Cancellation & Professional Agenda Management    | Block 3 | `fp-05`    | Pending     |
-| `fp-07-web-client-booking-portal`            | Web Portal — Client Booking & Cancellation       | Block 4 | `fp-06`    | Pending     |
-| `fp-08-web-professional-portal`              | Web Portal — Professional Calendar Management    | Block 4 | `fp-07`    | Pending     |
+| Phase                                        | Title                                            | Block   | Depends On | Status    |
+| :------------------------------------------- | :----------------------------------------------- | :------ | :--------- | :-------- |
+| `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                         | Block 1 | —          | Completed |
+| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed |
+| `fp-02b-professional-signup`                 | Professional Signup                              | Block 1 | `fp-02a`   | Pending   |
+| `fp-02c-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02b`   | Pending   |
+| `fp-02d-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02c`   | Pending   |
+| `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02d`   | Pending   |
+| `fp-04-blocked-periods-and-available-slots`  | Blocked Periods & Available Slots Engine         | Block 2 | `fp-03`    | Pending   |
+| `fp-05-client-appointment-booking`           | Client Appointment Booking & Concurrency Safety  | Block 3 | `fp-04`    | Pending   |
+| `fp-06-cancellation-and-professional-agenda` | Cancellation & Professional Agenda Management    | Block 3 | `fp-05`    | Pending   |
+| `fp-07-web-client-booking-portal`            | Web Portal — Client Booking & Cancellation       | Block 4 | `fp-06`    | Pending   |
+| `fp-08-web-professional-portal`              | Web Portal — Professional Calendar Management    | Block 4 | `fp-07`    | Pending   |
 
 ## 4. Phase Summaries
 
