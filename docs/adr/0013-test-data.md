@@ -140,6 +140,62 @@ The argument for randomness is legitimate: with fixed defaults, a test may silen
 
 Finding bugs through varied data is the job of property-based testing. `fast-check` generates hundreds of inputs from a declared property, **shrinks** a failure to its minimal example and prints the seed to replay it. That is randomness with method, not noise in example tests. It fits rules like slot generation in `scheduling`, and is left to its own debate.
 
+An example test fixes one input and one output:
+
+```ts
+expect(createEmail(' Owner@Example.COM ')).toBe('owner@example.com');
+```
+
+A property test declares a rule that holds for every input and lets the library hunt for a counterexample. For instance, on today's `createEmail`: whatever string comes in, it is either rejected with `InvalidEmailError` or normalized into a value that `createEmail` accepts unchanged.
+
+```ts
+import fc from 'fast-check';
+
+it('either rejects an input or normalizes it to a fixed point', () => {
+  fc.assert(
+    fc.property(fc.oneof(fc.emailAddress(), fc.string()), (raw) => {
+      let email: Email;
+      try {
+        email = createEmail(raw);
+      } catch (error) {
+        expect(error).toBeInstanceOf(InvalidEmailError);
+        return;
+      }
+      expect(createEmail(email)).toBe(email);
+    }),
+  );
+});
+```
+
+- `fc.emailAddress()` and `fc.string()` are _arbitraries_: generators that know how to produce and shrink values of a type. `fc.oneof` mixes realistic and arbitrary inputs.
+- By default the property runs 100 times with fresh inputs. If it failed, the report would look like this (illustrative values):
+
+  ```text
+  Property failed after 37 tests
+  { seed: 1394839120, path: "36:2:0", endOnFailure: true }
+  Counterexample: ["A@a.aa "]
+  Shrunk 4 time(s)
+  ```
+
+  The counterexample is already shrunk to a minimal input, and passing `{ seed, path }` to `fc.assert` replays exactly that case, in CI or locally.
+
+- A property only states what must hold, so it does not need to know the answer for each input. It must not reimplement the code under test either. Good properties are invariants (no two slots overlap), round trips (`toRow` then `fromRow` gives the entity back), idempotence (the one above) and comparisons with a simpler model.
+
+A sketch of what the `scheduling` debate would weigh (names are illustrative, the API does not exist yet):
+
+```ts
+it('never generates overlapping slots', () => {
+  fc.assert(
+    fc.property(availabilityArbitrary, fc.date(), (availability, now) => {
+      const slots = generateSlots(availability, { now });
+      expect(hasOverlaps(slots)).toBe(false);
+    }),
+  );
+});
+```
+
+Example tests still cover the concrete cases each spec names (the `10:35` active slot, a given DST day). Properties add the invariants across the inputs nobody thought to write down.
+
 ## Consequences
 
 - `fp-02b`, the first consumer, will:
