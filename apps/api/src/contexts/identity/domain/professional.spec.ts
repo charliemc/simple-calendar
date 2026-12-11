@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { InvalidIdError } from '#shared/domain/errors/invalid-id-error.js';
 
 import { InvalidEmailError } from './errors/invalid-email-error.js';

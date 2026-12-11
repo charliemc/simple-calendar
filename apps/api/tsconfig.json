@@ -2,7 +2,8 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "noEmit": true,
-    "customConditions": ["development"]
+    "customConditions": ["development"],
+    "types": ["node", "vitest/globals"]
   },
   "include": ["src/**/*.ts", "test-support/**/*.ts", "vitest.config.ts"]
 }

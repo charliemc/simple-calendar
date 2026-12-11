@@ -1,7 +1,6 @@
 import express from 'express';
 import { StatusCodes } from 'http-status-codes';
 import request from 'supertest';
-import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { errorHandler } from './error-handler.js';
 

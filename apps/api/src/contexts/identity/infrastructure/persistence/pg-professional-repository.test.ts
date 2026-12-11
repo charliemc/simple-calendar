@@ -1,5 +1,4 @@
 import type { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { createEmail } from '#identity/domain/email.js';
 import { createProfessional } from '#identity/domain/professional.js';

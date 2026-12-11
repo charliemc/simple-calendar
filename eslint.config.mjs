@@ -15,6 +15,28 @@ const PARENT_RELATIVE = {
   message: 'Use a subpath alias (#shared/*, #identity/*, #test-support/*) instead of ../ imports.',
 };
 
+const VITEST_GLOBALS = [
+  'suite',
+  'test',
+  'chai',
+  'describe',
+  'it',
+  'expectTypeOf',
+  'assertType',
+  'expect',
+  'assert',
+  'vitest',
+  'vi',
+  'beforeAll',
+  'afterAll',
+  'beforeEach',
+  'afterEach',
+  'aroundEach',
+  'aroundAll',
+  'onTestFailed',
+  'onTestFinished',
+].map((name) => ({ name, message: 'Vitest globals are only for *.spec.ts and *.test.ts files.' }));
+
 export default tseslint.config(
   {
     ignores: ['**/dist/**', '**/node_modules/**', '**/coverage/**'],
@@ -97,6 +119,14 @@ export default tseslint.config(
           ],
         },
       ],
+    },
+  },
+  // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test files may use them.
+  {
+    files: ['apps/api/**/*.ts'],
+    ignores: ['apps/api/**/*.spec.ts', 'apps/api/**/*.test.ts'],
+    rules: {
+      'no-restricted-globals': ['error', ...VITEST_GLOBALS],
     },
   },
   prettierConfig,

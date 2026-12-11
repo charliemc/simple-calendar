@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { type HttpError, isClientError, isInvalidJson } from './http-error.js';
 
 function httpError(props: Partial<HttpError>): HttpError {

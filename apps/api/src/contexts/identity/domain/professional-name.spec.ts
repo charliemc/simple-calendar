@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { InvalidProfessionalNameError } from './errors/invalid-professional-name-error.js';
 import { createProfessionalName } from './professional-name.js';
 

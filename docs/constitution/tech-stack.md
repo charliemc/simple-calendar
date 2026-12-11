@@ -154,6 +154,8 @@ apps/api/src/
 
 Test files live next to the source file they test, and the suffix sets their type: `*.spec.ts` for unit tests and `*.test.ts` for integration tests. Shared integration setup lives in `apps/api/test-support/`. Test files are excluded from the build.
 
+Vitest globals (`describe`, `it`, `expect`, `vi`, hooks) are enabled and test files do not import them, a deliberate exception to the explicitness principle (Section 1) that keeps tests short. Only test files may use them: ESLint `no-restricted-globals` rejects them elsewhere, and `tsconfig.build.json` leaves out their types, so production code using one fails to compile.
+
 1. **Unit Tests (`domain/` & pure `application/`):**
    - Fast, in-memory, deterministic (injected clock `now` for time-sensitive rules).
    - Must cover DST transitions, multi-interval daily availability, slot boundary edge cases (e.g., active slot at `10:35` for `10:30–11:00`), 365-day horizon, overlap rules, and cancellation authorization.
