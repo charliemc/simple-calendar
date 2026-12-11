@@ -193,6 +193,8 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 - **Naming and placement:** `domain/<entity>.mother.ts` next to the entity (`domain/professional.mother.ts`). Like `*.fake.ts`, it is excluded from the build and only test files, fakes and contracts import it.
 - Mothers are written when a test first needs them. An entity's own spec keeps literal props, since there every value is relevant.
 
+**Pending decision — property-based testing:** whether invariant-heavy rules, such as slot generation in `scheduling` (no overlaps, alignment, past and 365-day bounds across DST), add `fast-check` property tests alongside example tests. To debate before that phase's spec (ADR-013).
+
 **Pending decision — refactoring in the TDD loop:** Section 1 says Red-Green-Refactor, while the `tdd` skill leaves refactoring to the review stage (`code-review`). Decide whether refactoring happens inside each cycle or after it.
 
 ## 7. Lightweight Architecture Decision Records (ADRs)

@@ -150,7 +150,7 @@ Finding bugs through varied data is the job of property-based testing. `fast-che
 - `seed-professional.ts` is a CLI, not a test, and keeps its own literals.
 - In `scheduling`, state helpers (`aCancelledAppointment()`) appear only when a second file needs the same state, built with domain transitions.
 - A mother that grows a method per state, or overrides typed as the entity, is the signal to revisit this ADR.
-- Property-based testing with `fast-check` is a possible future debate, most likely for slot generation.
+- Property-based testing with `fast-check` is left as a pending decision in `tech-stack.md` §6, to debate before the slot generation spec.
 
 ## Sources
 
