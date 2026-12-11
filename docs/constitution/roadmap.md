@@ -12,25 +12,26 @@
 
 | Block       | Name                                             | Purpose                                                                                                                            | Phases                     |
 | :---------- | :----------------------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------- | :------------------------- |
-| **Block 1** | **Monorepo Foundation & Owner Identity**         | Establish the TypeScript workspace toolchain, PostgreSQL setup, and professional authentication (`identity` context).              | `fp-01`, `fp-02a`–`fp-02c` |
+| **Block 1** | **Monorepo Foundation & Owner Identity**         | Establish the TypeScript workspace toolchain, PostgreSQL setup, and professional authentication (`identity` context).              | `fp-01`, `fp-02a`–`fp-02d` |
 | **Block 2** | **Calendar Configuration & Availability Engine** | Configure calendar settings, weekly recurring availability, blocked periods, and DST-safe slot calculation (`scheduling` context). | `fp-03`, `fp-04`           |
 | **Block 3** | **Appointments & Cancellation**                  | Enable instant client booking with atomic overlap prevention, token-based client cancellation, and professional agenda management. | `fp-05`, `fp-06`           |
 | **Block 4** | **Lightweight Web Portal**                       | Deliver the browser UI (`apps/web`) for public client booking/cancellation and professional calendar management.                   | `fp-07`, `fp-08`           |
 
 ## 3. Dependency-Ordered Feature Phases
 
-| Phase                                        | Title                                            | Block   | Depends On | Status    |
-| :------------------------------------------- | :----------------------------------------------- | :------ | :--------- | :-------- |
-| `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                         | Block 1 | —          | Completed |
-| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed |
-| `fp-02b-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02a`   | Pending   |
-| `fp-02c-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02b`   | Pending   |
-| `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02c`   | Pending   |
-| `fp-04-blocked-periods-and-available-slots`  | Blocked Periods & Available Slots Engine         | Block 2 | `fp-03`    | Pending   |
-| `fp-05-client-appointment-booking`           | Client Appointment Booking & Concurrency Safety  | Block 3 | `fp-04`    | Pending   |
-| `fp-06-cancellation-and-professional-agenda` | Cancellation & Professional Agenda Management    | Block 3 | `fp-05`    | Pending   |
-| `fp-07-web-client-booking-portal`            | Web Portal — Client Booking & Cancellation       | Block 4 | `fp-06`    | Pending   |
-| `fp-08-web-professional-portal`              | Web Portal — Professional Calendar Management    | Block 4 | `fp-07`    | Pending   |
+| Phase                                        | Title                                            | Block   | Depends On | Status      |
+| :------------------------------------------- | :----------------------------------------------- | :------ | :--------- | :---------- |
+| `fp-01-monorepo-and-api-bootstrap`           | Monorepo & API Bootstrap                         | Block 1 | —          | Completed   |
+| `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed   |
+| `fp-02b-professional-signup`                 | Professional Signup                              | Block 1 | `fp-02a`   | In progress |
+| `fp-02c-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02b`   | Pending     |
+| `fp-02d-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02c`   | Pending     |
+| `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02d`   | Pending     |
+| `fp-04-blocked-periods-and-available-slots`  | Blocked Periods & Available Slots Engine         | Block 2 | `fp-03`    | Pending     |
+| `fp-05-client-appointment-booking`           | Client Appointment Booking & Concurrency Safety  | Block 3 | `fp-04`    | Pending     |
+| `fp-06-cancellation-and-professional-agenda` | Cancellation & Professional Agenda Management    | Block 3 | `fp-05`    | Pending     |
+| `fp-07-web-client-booking-portal`            | Web Portal — Client Booking & Cancellation       | Block 4 | `fp-06`    | Pending     |
+| `fp-08-web-professional-portal`              | Web Portal — Professional Calendar Management    | Block 4 | `fp-07`    | Pending     |
 
 ## 4. Phase Summaries
 
@@ -41,19 +42,24 @@
 
 ### `fp-02` — Professional Identity & Auth (split into sub-phases)
 
-`fp-02` is delivered as three vertical sub-phases, each with its own spec, branch and pull request. See `docs/features/fp-02-professional-identity-and-auth/overview.md`.
+`fp-02` is delivered as four vertical sub-phases, each with its own spec, branch and pull request. See `docs/features/fp-02-professional-identity-and-auth/overview.md`.
 
 #### `fp-02a-professional-provisioning`
 
 - **Goal:** Start the `identity` context with the `professionals` migration, the shared kernel (`Id<Entity>`, `ProfessionalId`), the `Email` / `ProfessionalName` / `Professional` domain, `argon2id` hashing, the `PgProfessionalRepository`, and a temporary `seed:professional` script that stores a hardcoded test professional.
 - **Outcome:** A hardcoded test professional, with a name, can be stored locally with one command.
 
-#### `fp-02b-professional-login`
+#### `fp-02b-professional-signup`
 
-- **Goal:** Add `JWT_SECRET` / `JWT_EXPIRES_IN`, `jose` token issuance, the `AuthenticateProfessional` command, the shared Zod validation error format, the context-module composition (`createApp({ pool, routers })`), and `POST /auth/login`.
+- **Goal:** Add the `IdGenerator` port, the `RegisterProfessional` command, the shared Zod validation error format, the context-module composition (`createApp({ database, routers })`), the first fakes, contracts and mother (ADR-011, ADR-013), and `POST /auth/signup`; remove the temporary `seed:professional` script.
+- **Outcome:** Any professional can sign up with name, email and password.
+
+#### `fp-02c-professional-login`
+
+- **Goal:** Add `JWT_SECRET` / `JWT_EXPIRES_IN`, the `Clock` port, `jose` token issuance, the `AuthenticateProfessional` command, and `POST /auth/login`.
 - **Outcome:** A professional obtains a `Bearer` JWT with valid credentials; invalid credentials get a generic `401`.
 
-#### `fp-02c-authenticated-access`
+#### `fp-02d-authenticated-access`
 
 - **Goal:** Add token verification, the reusable `requireAuth` middleware, the first read-side query service (`ProfessionalQueries`), and `GET /auth/me`.
 - **Outcome:** Protected endpoints accept valid tokens and reject everything else; `scheduling` can reuse `requireAuth` and `ProfessionalId`.

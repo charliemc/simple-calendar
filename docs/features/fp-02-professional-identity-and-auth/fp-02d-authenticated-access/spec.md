@@ -1,25 +1,25 @@
-# Feature Phase Spec — `fp-02c-authenticated-access`
+# Feature Phase Spec — `fp-02d-authenticated-access`
 
 ## 1. Objective & Context
 
-Third and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It adds two things:
+Fourth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It adds two things:
 
 - **Token verification**, through the reusable **`requireAuth`** middleware, which exposes the authenticated `ProfessionalId` to downstream handlers.
 - **The first read-side query service**, used by `GET /auth/me`.
 
-`GET /auth/me` proves the whole chain end to end: seed → login → token → middleware → query → PostgreSQL.
+`GET /auth/me` proves the whole chain end to end: signup → login → token → middleware → query → PostgreSQL.
 
 `scheduling` (`fp-03`+) consumes only two things from `identity`: the `ProfessionalId` value object and the `requireAuth` middleware exposed by the identity module. It never imports `identity` domain or application code.
 
-**Depends on:** `fp-02b`.
+**Depends on:** `fp-02c`.
 
 ## 2. Scope Boundaries
 
 ### In Scope
 
-- `TokenService.verify` in the port and in `JoseTokenService`.
+- `TokenService.verify` in the port and in the `jose` adapter.
 - `requireAuth` middleware, exposed by `createIdentityModule`.
-- `ProfessionalQueries` read port, its `PgProfessionalQueries` adapter, and the `ProfessionalProfile` DTO.
+- `ProfessionalQueries` read port, its PostgreSQL adapter (`pgProfessionalQueriesBuilder({ database })`), and the `ProfessionalProfile` DTO.
 - `GET /auth/me`.
 
 ### Out of Scope
@@ -47,7 +47,7 @@ apps/api/src/contexts/identity/
 ### 4.1 Tokens — `TokenService.verify`
 
 - **Port**: `verify(token: string): Promise<ProfessionalId>`.
-- **`JoseTokenService.verify`**:
+- **`jose` adapter `verify`**:
   - Calls `jwtVerify` with `algorithms: ['HS256']` and `currentDate: clock.now()`.
   - It returns `createId(sub)`; the declared `ProfessionalId` return type sets the entity.
 - **Any failure** throws a single `InvalidTokenError`. That covers:
@@ -76,8 +76,8 @@ apps/api/src/contexts/identity/
 - **Port** (`application/queries/professional-queries.ts`):
   - `findProfileById(id: ProfessionalId): Promise<ProfessionalProfile | null>`
   - `interface ProfessionalProfile { id: string; email: string; name: string }`
-- **`PgProfessionalQueries`** selects only `id` and `email`. The password hash is never loaded on the read side.
-- It reads from the same `professionals` table and pool as the repository: there are no projections and no separate read store.
+- **`pgProfessionalQueriesBuilder`** selects only `id` and `email`. The password hash is never loaded on the read side.
+- It reads from the same `professionals` table and `Database` as the repository: there are no projections and no separate read store.
 
 ### 4.4 `GET /auth/me` (protected)
 
@@ -111,4 +111,4 @@ apps/api/src/contexts/identity/
 - [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` exposed by the identity module (lint rule from `fp-02a`).
 - [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
-- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `seed:professional`, then `POST /auth/login` with the test professional's credentials, then `GET /auth/me` with the token. A request without a token gets `401`.
+- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `POST /auth/signup`, then `POST /auth/login` with the same credentials, then `GET /auth/me` with the token. A request without a token gets `401`.

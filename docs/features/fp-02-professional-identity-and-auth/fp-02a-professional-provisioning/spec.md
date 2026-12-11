@@ -24,7 +24,7 @@ This sub-phase also lays down the shared kernel that every later phase reuses: `
 
 ### Out of Scope
 
-- Login, JWT, HTTP endpoints and the auth middleware (`fp-02b`, `fp-02c`).
+- Login, JWT, HTTP endpoints and the auth middleware (`fp-02c`, `fp-02d`).
 - Everything listed in [`overview.md`](../overview.md) Section 3.
 
 ## 3. Architecture & File Layout
@@ -113,7 +113,7 @@ CREATE TABLE professionals (
 - **`ProfessionalRepository`** (port, `domain/professional-repository.ts`):
   - `findByEmail(email: Email): Promise<Professional | null>`
   - `save(professional: Professional): Promise<void>` inserts or updates by `id`.
-  - Read-only use cases do not use this port; they use query services (`fp-02c`).
+  - Read-only use cases do not use this port; they use query services (`fp-02d`).
 - Domain errors are classes that extend `Error` and never echo the rejected input.
 
 ### 4.4 Password Hashing
