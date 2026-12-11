@@ -1,50 +1,43 @@
-# Feature Phase Spec — `fp-02b-professional-login`
+# Feature Phase Spec — `fp-02c-professional-login`
+
+> **Draft.** Lines marked **Open decision** are still to be agreed with the user before this sub-phase starts.
 
 ## 1. Objective & Context
 
-Second sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A provisioned `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
+Third sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A signed-up `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
 
 The tracer bullet runs through the whole chain: HTTP → Zod validation → `AuthenticateProfessional` command → repository → `argon2id` → token issuance.
 
-This sub-phase also establishes two shared pieces:
+It reuses what `fp-02b` established: `createApp({ database, routers })`, the identity module, the validation error format, and the `ProfessionalRepository` and `PasswordHasher` fakes and contracts.
 
-- **The HTTP composition model**: `createApp` mounts routers that the contexts expose as modules, and knows nothing about any context (`tech-stack.md` ADR-009).
-- **The validation error format**, used by every Zod-validated endpoint. This is the first such endpoint in the project.
-
-**Depends on:** `fp-02a`.
+**Depends on:** `fp-02b`.
 
 ## 2. Scope Boundaries
 
 ### In Scope
 
 - New environment variables `JWT_SECRET` and `JWT_EXPIRES_IN`, validated in `loadEnv`.
-- `Clock` shared port (`interface Clock { now(): Date }`) and its `systemClock` adapter, which returns `new Date()`.
-- `TokenService` port with `issue`, and its `JoseTokenService` adapter.
+- `Clock` shared port (`interface Clock { now(): Date }`), its `systemClock` adapter, which returns `new Date()`, and a fixed-value `Clock` fake.
+- `TokenService` port with `issue`, and its `jose` adapter.
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
 - `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
-- Shared validation helper and error format (`parseRequest`, `RequestValidationError`, `errorHandler` mapping).
-- `createApp({ pool, routers })` and the identity module `createIdentityModule(deps)`.
-- `POST /auth/login`.
+- `POST /auth/login` in the identity router.
 - Wiring in `server.ts` and `JWT_SECRET` in CI.
 
 ### Out of Scope
 
-- Token verification, `requireAuth` and `GET /auth/me` (`fp-02c`).
+- Token verification, `requireAuth` and `GET /auth/me` (`fp-02d`).
 - Everything listed in [`overview.md`](../overview.md) Section 3.
 
 ## 3. Architecture & File Layout
 
 ```text
 apps/api/src/
-├── server.ts                                       # Composition root: builds modules, passes routers
+├── server.ts                                       # + token service and JWT config
 ├── shared/domain/clock.ts                          # Clock port
 ├── shared/infrastructure/
 │   ├── system/system-clock.ts                      # systemClock
-│   ├── config/env.ts                               # + JWT_SECRET, JWT_EXPIRES_IN
-│   └── http/
-│       ├── create-app.ts                           # createApp({ pool, routers })
-│       ├── error-handler.ts                        # errorHandler maps RequestValidationError
-│       └── validation.ts                           # parseRequest + RequestValidationError
+│   └── config/env.ts                               # + JWT_SECRET, JWT_EXPIRES_IN
 └── contexts/identity/
     ├── domain/errors/invalid-credentials-error.ts  # InvalidCredentialsError
     ├── application/
@@ -52,11 +45,11 @@ apps/api/src/
     │   └── commands/authenticate-professional.ts
     └── infrastructure/
         ├── crypto/jose-token-service.ts
-        ├── http/auth-router.ts                     # POST /auth/login
-        └── identity-module.ts                      # createIdentityModule(deps) → { router }
+        ├── http/auth-router.ts                     # + POST /auth/login
+        └── identity-module.ts                      # + tokenService, dummyPasswordHash
 ```
 
-`apps/api/test-support/` gains a helper that builds the app with a fixed `Clock` and test secret, for integration tests.
+The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test secret.
 
 ## 4. Detailed Flows & Contracts
 
@@ -76,10 +69,12 @@ apps/api/src/
 - **Port** (`application/ports/token-service.ts`):
   - `issue(professionalId: ProfessionalId): Promise<IssuedToken>`
   - `interface IssuedToken { token: string; expiresAt: Date }`
-- **`JoseTokenService`**, built with `{ secret, expiresIn, clock }`:
+- **Adapter** `joseTokenServiceBuilder({ secret, expiresIn, clock })`:
   - Signs a JWT with the header `{ alg: 'HS256', typ: 'JWT' }`.
   - Claims: `sub` (professional UUID), `iat = floor(clock.now() / 1000)`, and `exp = iat + expiresIn` (in seconds).
   - Returns `{ token, expiresAt }`, where `expiresAt` corresponds to `exp`.
+
+**Open decision — `TokenService` double:** an in-memory fake with a contract shared with the `jose` adapter (ADR-011), or the real `jose` adapter with a fixed `Clock` in the command's unit tests, since it is pure, fast and does no I/O. With only `issue` in this sub-phase the contract would be thin; `fp-02d` adds `verify`.
 
 ### 4.3 Command — `AuthenticateProfessional`
 
@@ -93,42 +88,21 @@ apps/api/src/
   3. A wrong password or an unknown email throws `InvalidCredentialsError`.
   4. On success, issue a token and return the `IssuedToken`.
 
-### 4.4 Shared Validation Error Format
+**Open decision — proving the dummy verification:** ADR-011 allows an interaction assertion only when the spec names the call as required behavior. Recommended: name it here and assert it with `vi.spyOn` on the `PasswordHasher` fake.
 
-- `parseRequest(schema, data)` (`shared/infrastructure/http/validation.ts`):
-  - It returns the parsed data, or throws `RequestValidationError`.
-  - An absent body is parsed as `{}`.
-- `errorHandler` maps `RequestValidationError` to `400`:
+### 4.4 Identity Module
 
-```json
-{
-  "error": "Validation failed",
-  "details": [{ "path": "email", "message": "Invalid email address" }]
-}
-```
+- `createIdentityModule` gains `tokenService` and `dummyPasswordHash` in its deps, and its router gains `POST /auth/login`.
+- `server.ts` builds `joseTokenServiceBuilder` with `JWT_SECRET`, `JWT_EXPIRES_IN` and `systemClock`, and passes it with `DUMMY_PASSWORD_HASH`.
 
-- `path` joins the Zod issue path with `.`.
-- `details` never echoes submitted values (passwords included).
-- Unknown body keys are ignored (Zod's default stripping), not rejected.
-- Malformed JSON keeps the existing `400 { "error": "Invalid JSON payload" }`.
+**Open decision — who supplies `DUMMY_PASSWORD_HASH`:** the composition root passing it into the module (recommended, so the module never imports the `argon2` adapter), or the module importing it itself.
 
-### 4.5 HTTP Composition
-
-- `createApp({ pool, routers }: { pool: Pool; routers: Router[] })` mounts the health router, then each given router, then the 404 fallback and `errorHandler`.
-  - It stays pure: no `listen()`, no environment reads and no knowledge of any context.
-- `createIdentityModule({ professionalRepository, passwordHasher, tokenService })` (`identity/infrastructure/identity-module.ts`):
-  - It builds the identity commands and returns `{ router }`.
-  - `fp-02c` adds `requireAuth` to its result.
-- `server.ts` is the composition root:
-  - It builds the pool, `PgProfessionalRepository`, `Argon2PasswordHasher`, and `JoseTokenService` (with `JWT_SECRET`, `JWT_EXPIRES_IN` and `systemClock`).
-  - It builds the identity module and passes `[identity.router]` to `createApp`.
-
-### 4.6 `POST /auth/login`
+### 4.5 `POST /auth/login`
 
 - **Request body (Zod)**: `{ email: string (email format, max 254), password: string (min 1, max 128) }`.
 - **Responses**:
   - `200 OK` → `{ "token": "<jwt>", "tokenType": "Bearer", "expiresAt": "<ISO-8601 UTC>" }`
-  - `400 Bad Request` → validation error format (4.4).
+  - `400 Bad Request` → validation error format (`fp-02b` §4.3).
   - `401 Unauthorized` → `{ "error": "Invalid credentials" }`. The response is identical for an unknown email and a wrong password.
 
 ## 5. Edge Cases
@@ -147,22 +121,20 @@ apps/api/src/
   - rejection of a missing or short (< 32) secret;
   - rejection of malformed durations (`0h`, `8`, `8w`, `abc`);
   - that error messages never contain the secret value.
-- [ ] **AC-2 (Token issuance):** Unit tests with a fixed `Clock` verify:
+- [ ] **AC-2 (Token issuance):** Tests of the `jose` adapter with a fixed `Clock` verify:
   - the `HS256` header;
   - the `sub`, `iat` and `exp` claims;
   - that `expiresAt` matches `JWT_EXPIRES_IN` for `s`, `m`, `h` and `d` units.
-- [ ] **AC-3a (Dummy hash):** A unit test shows `DUMMY_PASSWORD_HASH` is a well-formed `argon2id` hash that the adapter verifies as `false`.
-- [ ] **AC-3 (Command):** Unit tests with in-memory fakes cover:
+- [ ] **AC-3a (Dummy hash):** A test shows `DUMMY_PASSWORD_HASH` is a well-formed `argon2id` hash that the adapter verifies as `false`.
+- [ ] **AC-3 (Command):** Unit tests with the `ProfessionalRepository` and `PasswordHasher` fakes, and the professional built with `aProfessional`, cover:
   - success (a token is issued for the professional's id);
-  - unknown email, where a spy shows the dummy hash is verified and no token is issued;
+  - unknown email, where the dummy hash is verified (as agreed in 4.3) and no token is issued;
   - wrong password;
   - an input that is not a valid `Email`.
-- [ ] **AC-4 (Validation helper):** Unit tests cover the `400` format: joined paths, no echoed values, absent body, and unknown keys stripped.
-- [ ] **AC-5 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (its hash built with `Argon2PasswordHasher`):
+- [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (built with `aProfessional`, its hash from the `argon2` adapter):
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
   - an identical `401 { "error": "Invalid credentials" }` for an unknown email and for a wrong password;
-  - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
-  - the existing `/health`, 404 and malformed-JSON behaviour still holds with `createApp({ pool, routers })`.
-- [ ] **AC-6 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `server.ts` and `test-support/` assemble identity modules.
-- [ ] **AC-7 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass. CI provides `JWT_SECRET`.
-- [ ] **AC-8 (English-only):** All code, tests, comments and docs are in English.
+  - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed.
+- [ ] **AC-5 (Boundaries):** Only `server.ts` and `test-support/` assemble identity modules.
+- [ ] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass. CI provides `JWT_SECRET`.
+- [ ] **AC-7 (English-only):** All code, tests, comments and docs are in English.
