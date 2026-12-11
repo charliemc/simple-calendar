@@ -37,21 +37,26 @@ describe('migrations', () => {
 });
 
 describe('withTransaction against PostgreSQL', () => {
-  it('persists the writes on success', async () => {
-    await withTransaction(pool, async (client) => {
+  it('persists the writes, returns the result, and releases the client on success', async () => {
+    const result = await withTransaction(pool, async (client) => {
       await client.query("INSERT INTO transaction_probe VALUES ('committed')");
+      return 'done';
     });
 
+    expect(result).toBe('done');
     expect(await storedValues()).toEqual(['committed']);
+    expect(pool.idleCount).toBe(pool.totalCount);
   });
 
-  it('discards the writes and releases the client on failure', async () => {
+  it('discards the writes, rethrows the original error, and releases the client on failure', async () => {
+    const failure = new Error('abort');
+
     await expect(
       withTransaction(pool, async (client) => {
         await client.query("INSERT INTO transaction_probe VALUES ('rolled back')");
-        throw new Error('abort');
+        throw failure;
       }),
-    ).rejects.toThrow('abort');
+    ).rejects.toBe(failure);
 
     expect(await storedValues()).toEqual([]);
     expect(pool.idleCount).toBe(pool.totalCount);

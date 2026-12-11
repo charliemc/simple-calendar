@@ -128,7 +128,7 @@ apps/api/src/
   - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation;
   - use cases and adapters (services) are built by functions that close over their dependencies and are named with a `Builder` suffix (`pgProfessionalRepositoryBuilder({ pool })`, `authenticateProfessionalBuilder(deps)`). A builder with dependencies always takes a single destructured `deps` object typed by its own `XDeps` interface, even for one dependency, never positional parameters. `createX` is reserved for entities and value objects (`createEmail`, `createProfessional`) and for plain factories of framework or infrastructure objects (`createApp`, `createPool`, `createHealthRouter`);
   - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
-  - test fakes are object literals implementing the port;
+  - test fakes follow Section 6, Test Doubles;
   - named functions are `function` declarations, returned closures included (`return async function authenticateProfessional(…)`); arrow functions are for callbacks only. ESLint `func-style` enforces the assignment case.
 - **Naming:** a dependency is named after its role, not its contents: `professionalRepository`, not `professionals` (which reads as a collection).
 - **Type order in a use case file:** input, result and the use case signature first; the dependencies interface last, right before the factory.
@@ -161,10 +161,22 @@ Test files live next to the source file they test, and the suffix sets their typ
    - Executed with Vitest against a real PostgreSQL instance (Docker Compose) with migrations applied and isolated test state between cases.
    - Must verify HTTP status codes, Zod error responses, auth enforcement, SQL persistence, and concurrent double-booking protection.
    - Repository tests verify the port's contract (what goes in through `save` comes back out through `findBy…`), not storage details the entity does not expose, such as database-managed audit columns.
+   - Guarantees that only PostgreSQL provides (`EXCLUDE` overlaps, concurrency, transactions, constraints) are proven against the real database, with integration acceptance criteria agreed in each feature's spec (e.g. N parallel bookings of one slot: exactly one `201`, the rest `409`).
+   - Adapters (`pg`, `argon2`, `jose`) are tested against the real library, never against a double of it.
 
-**Pending decision — mocking strategy:** how tests replace dependencies (hand-written fakes vs. `vi.fn` spies, how fake state is reset, where shared fakes live) is not yet defined. It will be agreed outside `fp-02a` and recorded here; until then, follow the existing pattern of object-literal fakes implementing the port.
+### Test Doubles
 
-**Pending decision — test data:** object mothers or builders that produce valid entities and value objects, so tests stop hardcoding ids, emails and hashes. Agreed together with the mocking strategy.
+The reasoning, the options considered and the sources are in [ADR-011](../adr/0011-test-doubles.md).
+
+- **Only ports are replaced.** Domain and application code is never doubled, and modules are never mocked (`vi.mock`).
+- **Use cases are tested with fakes:** one hand-written, reusable fake per port, created fresh inside each test (no module-level fakes, no reset in `beforeEach`). Ports for non-deterministic sources (`Clock`, `IdGenerator`) get trivial fixed-value fakes.
+- **Every fake passes a contract suite shared with the real adapter.** `<port>.contract.ts` exports a function that takes a factory and declares the port's tests. The fake's `*.spec.ts` and the real adapter's `*.test.ts` both call it. Cases that depend on PostgreSQL stay in a separate block of the adapter's test.
+- **No doubles of third-party code.** A path that cannot be triggered with the real library (e.g. a failing `ROLLBACK`) stays untested and is accepted as a known gap.
+- **Assert on outputs and state.** Interaction assertions (`toHaveBeenCalledWith`, spies) are only for a call that is itself the required observable behavior, or one the spec names. `vi.spyOn(console)` to silence an expected log is allowed.
+- **Naming and placement:** the fake lives next to its port and is named like the real adapter with an `in-memory` prefix and a `.fake.ts` suffix (`domain/in-memory-professional-repository.fake.ts` next to `domain/professional-repository.ts`). The contract is `domain/professional-repository.contract.ts`. `*.fake.ts` and `*.contract.ts` files are excluded from the build, and only test files import them.
+- Fakes and contracts are written when a test first needs them, not ahead of time.
+
+**Pending decision — test data:** object mothers or builders that produce valid entities and value objects, so tests stop hardcoding ids, emails and hashes. Agreed in its own debate.
 
 ## 7. Lightweight Architecture Decision Records (ADRs)
 
@@ -180,3 +192,4 @@ Test files live next to the source file they test, and the suffix sets their typ
 | **ADR-008** | Pragmatic CQS: minimal domain repositories + read-side query services                 | Commands load and save aggregates through repositories limited to `findBy…` and `save`, so ports stay small and domain-oriented. Reads for display go through query services returning DTOs (e.g. a profile never loads the password hash). Same tables and pool: no projections or separate read stores until a real need appears. |
 | **ADR-009** | Contexts exposed as modules assembled by the composition root                         | `createApp({ pool, routers })` stays generic and `shared/` never depends on contexts. Each context exposes a module factory (routers plus guards such as `requireAuth`) that `server.ts` wires, so contexts reuse each other only through what modules expose.                                                                      |
 | **ADR-010** | Functional style, `interface` over `type`, injected non-determinism                   | Branded value objects with `createX`, immutable entities with pure functions, and factory closures for dependency injection continue the `fp-01` style and keep fakes trivial. `Clock` and `IdGenerator` ports keep the domain pure and tests deterministic; ids are generated by the application, not by database defaults.        |
+| **ADR-011** | Fakes verified by shared contract suites; no doubles of third-party code              | Use-case tests stay fast and run in `pre-push` without Docker, contract suites shared with the real adapter keep each fake faithful, and guarantees only PostgreSQL provides are proven against it. Full record: [`docs/adr/0011-test-doubles.md`](../adr/0011-test-doubles.md).                                                    |
