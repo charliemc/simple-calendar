@@ -2,7 +2,6 @@ import type { Express } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 
 import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';

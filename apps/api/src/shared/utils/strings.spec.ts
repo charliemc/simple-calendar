@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { countCodePoints } from './strings.js';
 
 describe('countCodePoints', () => {

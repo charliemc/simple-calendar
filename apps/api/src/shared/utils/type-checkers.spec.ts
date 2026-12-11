@@ -1,5 +1,3 @@
-import { describe, expect, it } from 'vitest';
-
 import { isNil } from './type-checkers.js';
 
 describe('isNil', () => {

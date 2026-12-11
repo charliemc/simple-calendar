@@ -1,5 +1,4 @@
 import type { Pool } from 'pg';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
