@@ -1,6 +1,6 @@
 # ADR-014: Wiring and composition root — framework-free context modules assembled per process
 
-- **Status:** Accepted (2026-12-12). Supersedes ADR-009.
+- **Status:** Accepted (2026-12-12). Supersedes ADR-009. Amended (2026-12-12): the REST composition root splits into `server.ts` (process lifecycle) and `composition-root.ts` (the app graph), rule 1.
 - **Rules:** [`tech-stack.md` §4, Composition & Wiring](../constitution/tech-stack.md#composition--wiring)
 
 ## Context
@@ -29,7 +29,11 @@ Inputs to the debate:
 
 ## Decision
 
-1. **Each process has one composition root, at its entry point.** `server.ts` is the REST process's root, and each CLI is its own. The root builds the process-wide resources: the configuration, the pool and its `Database`, and the shared ports (`IdGenerator`, later `Clock`). It then builds each context module, builds the transport adapters from the modules, and passes them to the framework. It owns the shutdown as well (`pool.end()`).
+1. **Each process has one composition root, at its entry point.** Each CLI is its own. The REST process's root is split in two files so tests reuse the graph without the process lifecycle:
+   - `server.ts` owns the process lifecycle: it reads the configuration, builds the process-wide resources (the pool and its `Database`, and the shared ports `IdGenerator` and later `Clock`), calls `composeApp`, listens and owns the shutdown (`pool.end()`);
+   - `composition-root.ts` exports `composeApp(deps)`, which receives those already-built resources, builds each context module and the transport adapters from the modules, and returns the app from `createApp`. It reads no environment and never listens.
+
+   `test-support/` calls the same `composeApp` with the test `Database` and fixed-value ports, so tests never duplicate the wiring.
 
 2. **One PostgreSQL pool per process.** Every entry point that runs in the same process (a REST app and a WebSocket app, for instance) shares that pool. Separate processes have one pool each, and the sum of their `max` values must fit PostgreSQL's `max_connections`.
 
@@ -69,15 +73,19 @@ Inputs to the debate:
 5. **Transport adapters are separate from the module, inside the context.** `contexts/<context>/infrastructure/http/` holds the Express adapter (routers, Zod DTOs and, from `fp-02d`, `requireAuth`). Each adapter is built from the use cases it needs:
 
    ```ts
+   // composition-root.ts
+   export function composeApp({ database, idGenerator }: AppDeps): Express {
+     const identity = identityModuleBuilder({ database, idGenerator });
+
+     return createApp({ database, routers: [authRouterBuilder(identity)] });
+   }
+
    // server.ts
    const env = loadEnv(process.env);
    const pool = createPool(env.DATABASE_URL);
    const database = pgDatabaseBuilder({ pool });
-   const idGenerator = randomUuidIdGenerator;
 
-   const identity = identityModuleBuilder({ database, idGenerator });
-
-   const app = createApp({ database, routers: [authRouterBuilder(identity)] });
+   const app = composeApp({ database, idGenerator: randomUuidIdGenerator });
    ```
 
    Another transport (WebSockets, another HTTP framework) gets its own adapter folder and reuses the same module builder. Guards are built the same way: in `fp-02d`, `requireAuthBuilder` turns an identity use case into Express middleware.
@@ -142,6 +150,13 @@ Grzybek's modules expose the same three methods to the API (`ExecuteCommandAsync
 
 **Rejected.** The explicit interface does not break the open–closed principle. Adding a use case extends the contract by one line, existing consumers do not change, and signatures are not duplicated, because each field reuses the use case's type.
 
+### The whole REST root in `server.ts` (this ADR before its amendment)
+
+- **Pro:** one file holds the whole process.
+- **Con:** integration tests need the same app without `listen()` or environment reads, so `test-support/` would repeat the module and adapter wiring, and the copy could drift from production.
+
+**Rejected** by the amendment: `composeApp` takes already-built resources, so production passes the real ones and tests pass the test `Database` and fixed-value ports. Taking the configuration instead was also rejected: tests would have to fabricate an environment and could not inject fixed ports.
+
 ### `index.ts` files that build at import time (past experience)
 
 - **Pro:** familiar, no ceremony.
@@ -163,12 +178,12 @@ Grzybek's modules expose the same three methods to the API (`ExecuteCommandAsync
 - `fp-02b`:
   - writes `identityModuleBuilder({ database, idGenerator })` returning `{ registerProfessional }`, and `authRouterBuilder({ registerProfessional })` in `identity/infrastructure/http/`;
   - extends `createApp` to `createApp({ database, routers })`;
-  - makes `server.ts` build the shared ports and the identity module;
+  - makes `server.ts` build the shared ports and call `composeApp`, which builds the identity module in `composition-root.ts`;
   - runs its HTTP integration tests on the real identity module over the test database.
 - `fp-02c` builds token issuance inside the identity module from process configuration (the secret, a `Clock`), not in `server.ts`. Its draft spec and the `fp-02d` one are aligned with this ADR in the same pull request.
 - `fp-02d` exposes the token check as an identity use case and builds `requireAuth` in `identity/infrastructure/http/`. `scheduling`'s HTTP adapter receives that middleware from the composition root, while the `scheduling` module never sees it.
 - Commands that need a transaction cannot rely on per-request scopes, because services are built once per process. The transaction enters through a transaction-bound `Database`, to settle with the first multi-write command.
-- How routes, controllers and middlewares are written inside `http/` stays in the pending Express conventions debate.
+- How routes, controllers and middlewares are written inside `http/` is settled in ADR-015.
 
 ## Sources
 

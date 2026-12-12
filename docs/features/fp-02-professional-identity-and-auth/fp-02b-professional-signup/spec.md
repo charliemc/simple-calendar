@@ -11,7 +11,7 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 `POST /auth/signup` is the project's first real endpoint, so this sub-phase also establishes the pieces every later endpoint reuses:
 
 - **The composition model** (`tech-stack.md` §4, Composition & Wiring; ADR-014):
-  - `server.ts` builds the identity module and, from it, the identity HTTP adapter;
+  - `composition-root.ts` (`composeApp`) builds the identity module and, from it, the identity HTTP adapter; `server.ts` keeps only the process lifecycle;
   - `createApp` mounts the resulting routers and knows nothing about any context.
 - **The validation error format**, used by every Zod-validated endpoint.
 - **The first fakes, contract suites and mother** (ADR-011, ADR-013), and the build and lint rules that keep them out of production code.
@@ -29,7 +29,7 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 - `createHealthRouter(database)` renamed to `healthRouterBuilder({ database })` (ADR-015).
 - `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` exported from their value objects, for the request schema.
 - `POST /auth/signup`.
-- Wiring in `server.ts`: process resources, the identity module and its HTTP adapter.
+- Wiring split between `server.ts` (process resources, `composeApp`, listen, shutdown) and `composition-root.ts` (`composeApp`: the identity module, its HTTP adapter and the app). The ESLint boundary exception for `src/server.ts` (`fp-02a` §4.7) moves to `src/composition-root.ts`.
 - Test infrastructure first needed here:
   - `tsconfig.build.json` excludes `*.fake.ts`, `*.contract.ts` and `*.mother.ts`, and an ESLint rule lets only test files (and other fakes, contracts and mothers) import them;
   - `ProfessionalRepository` contract and in-memory fake; `pg-professional-repository.test.ts` becomes the contract plus its PostgreSQL-only cases;
@@ -48,7 +48,8 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 
 ```text
 apps/api/src/
-├── server.ts                                        # Composition root: process resources, modules, HTTP adapters
+├── composition-root.ts                              # composeApp({ database, idGenerator }): modules, HTTP adapters, app
+├── server.ts                                        # Process lifecycle: configuration, pool, shared ports, composeApp, listen, shutdown
 ├── shared/domain/id-generator.ts                    # IdGenerator port
 ├── shared/infrastructure/
 │   ├── system/random-uuid-id-generator.ts           # randomUUID adapter
@@ -69,7 +70,7 @@ apps/api/src/
         └── identity-module.ts                       # identityModuleBuilder(deps) → IdentityModule
 ```
 
-`apps/api/test-support/` gains a helper that builds the app the way `server.ts` does (the real identity module over the test database, with a fixed `IdGenerator`), for integration tests.
+`apps/api/test-support/` gains a helper that calls `composeApp` with the test `Database` and a fixed `IdGenerator`, so integration tests run the real identity module without duplicating the wiring.
 
 The HTTP adapter follows `tech-stack.md` §4, HTTP Adapters (ADR-015): one folder per endpoint, the controller maps its own domain errors explicitly, and `parseRequest` runs on its first line.
 
@@ -128,10 +129,10 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - It returns `IdentityModule`, an explicit interface: `{ registerProfessional: RegisterProfessional }`. It holds no Express objects.
   - `fp-02c` adds login to it.
 - `authRouterBuilder({ registerProfessional })` (`identity/infrastructure/http/auth-router.ts`) returns the Express router and mounts `POST /auth/signup` on `signupControllerBuilder({ registerProfessional })`.
-- `server.ts` is the composition root:
-  - It builds the configuration, the pool, the `Database` and `randomUuidIdGenerator`.
-  - It builds `identityModuleBuilder({ database, idGenerator })`, then `createApp({ database, routers: [authRouterBuilder(identity)] })`.
-  - It keeps owning shutdown (`pool.end()`).
+- `composeApp({ database, idGenerator })` (`composition-root.ts`) builds `identityModuleBuilder({ database, idGenerator })` and returns `createApp({ database, routers: [authRouterBuilder(identity)] })`. It reads no environment and never listens.
+- `server.ts` owns the process lifecycle:
+  - It builds the configuration, the pool, the `Database` and `randomUuidIdGenerator`, and calls `composeApp`.
+  - It listens and keeps owning shutdown (`pool.end()`).
 
 ### 4.5 `POST /auth/signup`
 
@@ -168,6 +169,6 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
   - the existing `/health` and 404 behaviour still holds with `createApp({ database, routers })`, and malformed JSON answers the aligned body (4.3).
 - [ ] **AC-6 (Seed removal):** `seed-professional.ts`, the `seed:professional` script and its README section are gone.
-- [ ] **AC-7 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `server.ts` and `test-support/` assemble the identity module and its HTTP adapter, and `identity-module.ts` imports nothing from Express.
+- [ ] **AC-7 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter, and `identity-module.ts` imports nothing from Express.
 - [ ] **AC-8 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-9 (English-only):** All code, tests, comments and docs are in English.

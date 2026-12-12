@@ -94,7 +94,8 @@ apps/api/src/
 │   ├── domain/              # Shared kernel: Id<Entity>, ProfessionalId, cross-context ports (Clock, IdGenerator) as needed
 │   ├── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
 │   └── utils/               # Pure, dependency-free helpers grouped by family (type-checkers, strings, dates, arrays)
-└── server.ts                # Composition root: builds process resources, context modules and their HTTP adapters
+├── composition-root.ts      # composeApp(deps): context modules, their HTTP adapters and the app, from built resources
+└── server.ts                # Process lifecycle: configuration, pool, shared ports, composeApp, listen, shutdown
 ```
 
 ### Layer Responsibilities
@@ -165,10 +166,9 @@ How an endpoint is written inside a context's `infrastructure/http/` (ADR-015, f
 
 Pure DI, with no container, decorators or module-level construction (ADR-014, full record in [`docs/adr/0014-wiring-and-composition-root.md`](../adr/0014-wiring-and-composition-root.md)).
 
-- **One composition root per process, at its entry point:** `server.ts` for the REST API, and each CLI for itself. The root:
-  - builds the process-wide resources: configuration, the pool and its `Database`, and the shared ports (`IdGenerator`, `Clock`);
-  - builds each context module, then the transport adapters from the modules, and hands them to the framework (`createApp({ database, routers })`);
-  - owns shutdown (`pool.end()`).
+- **One composition root per process, at its entry point.** Each CLI is its own. The REST API's root is split in two files:
+  - `server.ts` owns the process lifecycle: it reads the configuration, builds the process-wide resources (the pool and its `Database`, and the shared ports `IdGenerator`, `Clock`), calls `composeApp`, listens and owns shutdown (`pool.end()`);
+  - `composition-root.ts` exports `composeApp(deps)`: it receives those already-built resources, builds each context module, then the transport adapters from the modules, and returns `createApp({ database, routers })`. It reads no environment and never listens.
 - **One PostgreSQL pool per process**, shared by every entry point in that process. Separate processes have one pool each, and the sum of their `max` values fits PostgreSQL's `max_connections`.
 - **Context modules are framework-free.** `<context>ModuleBuilder(deps)` (`contexts/<context>/infrastructure/<context>-module.ts`):
   - receives only process-wide resources and shared ports, and builds the context's own adapters and use cases;
@@ -177,7 +177,7 @@ Pure DI, with no container, decorators or module-level construction (ADR-014, fu
   - never receives or returns framework objects. Another context's module gets what it needs as plain functions.
 - **Transport adapters live in `contexts/<context>/infrastructure/http/`**, apart from the module, and are built from the use cases they need (`authRouterBuilder({ registerProfessional })`). Express guards are built the same way (`requireAuthBuilder`). Another transport gets its own folder and reuses the same module builder.
 - **Hierarchical composition when a module grows:** a module builder starts as one file. When it becomes hard to read, it splits by kind into `infrastructure/composition/` (`build-repositories.ts`, `build-queries.ts`, `build-commands.ts`, …), and the module file only combines them. A module that keeps growing after the split signals a context boundary to review.
-- **Tests compose their own graph:** use cases with fakes (Section 6), HTTP integration tests with the real module over the test database.
+- **Tests compose their own graph:** use cases with fakes (Section 6). HTTP integration tests call `composeApp` with the test `Database` and fixed-value ports, so they run the real modules without duplicating the wiring.
 
 ## 5. Concurrency & Data Integrity Strategy
 
