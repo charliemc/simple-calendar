@@ -10,7 +10,9 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 
 `POST /auth/signup` is the project's first real endpoint, so this sub-phase also establishes the pieces every later endpoint reuses:
 
-- **The HTTP composition model**: `createApp` mounts routers that the contexts expose as modules, and knows nothing about any context (`tech-stack.md` ADR-009).
+- **The composition model** (`tech-stack.md` §4, Composition & Wiring; ADR-014):
+  - `server.ts` builds the identity module and, from it, the identity HTTP adapter;
+  - `createApp` mounts the resulting routers and knows nothing about any context.
 - **The validation error format**, used by every Zod-validated endpoint.
 - **The first fakes, contract suites and mother** (ADR-011, ADR-013), and the build and lint rules that keep them out of production code.
 
@@ -23,9 +25,9 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 - `IdGenerator` shared port and its `randomUUID` adapter.
 - `RegisterProfessional` command.
 - Shared validation helper and error format (`parseRequest`, `RequestValidationError`, `errorHandler` mapping).
-- `createApp({ database, routers })` and the identity module `createIdentityModule(deps)`.
+- `createApp({ database, routers })`, the framework-free identity module `identityModuleBuilder(deps)`, and the identity HTTP adapter `authRouterBuilder(deps)`.
 - `POST /auth/signup`.
-- Wiring in `server.ts`.
+- Wiring in `server.ts`: process resources, the identity module and its HTTP adapter.
 - Test infrastructure first needed here:
   - `tsconfig.build.json` excludes `*.fake.ts`, `*.contract.ts` and `*.mother.ts`, and an ESLint rule lets only test files (and other fakes, contracts and mothers) import them;
   - `ProfessionalRepository` contract and in-memory fake; `pg-professional-repository.test.ts` becomes the contract plus its PostgreSQL-only cases;
@@ -44,7 +46,7 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 
 ```text
 apps/api/src/
-├── server.ts                                        # Composition root: builds modules, passes routers
+├── server.ts                                        # Composition root: process resources, modules, HTTP adapters
 ├── shared/domain/id-generator.ts                    # IdGenerator port
 ├── shared/infrastructure/
 │   ├── system/random-uuid-id-generator.ts           # randomUUID adapter
@@ -55,11 +57,11 @@ apps/api/src/
 └── contexts/identity/
     ├── application/commands/register-professional.ts
     └── infrastructure/
-        ├── http/auth-router.ts                      # POST /auth/signup
-        └── identity-module.ts                       # createIdentityModule(deps) → { router }
+        ├── http/auth-router.ts                      # authRouterBuilder({ registerProfessional }): POST /auth/signup
+        └── identity-module.ts                       # identityModuleBuilder(deps) → IdentityModule
 ```
 
-`apps/api/test-support/` gains a helper that builds the app with the identity module and test doubles where agreed, for integration tests.
+`apps/api/test-support/` gains a helper that builds the app the way `server.ts` does (the real identity module over the test database, with a fixed `IdGenerator`), for integration tests.
 
 **Open decision — Express conventions:** `auth-router.ts` is the first real route, and `tech-stack.md` §4 leaves route, controller and middleware conventions pending. Settle them (at least: one router file per context, or a split into handlers) before implementing.
 
@@ -106,16 +108,21 @@ apps/api/src/
 - Unknown body keys are ignored (Zod's default stripping), not rejected.
 - Malformed JSON keeps the existing `400 { "error": "Invalid JSON payload" }`.
 
-### 4.4 HTTP Composition
+### 4.4 Composition & Wiring
+
+Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 
 - `createApp({ database, routers }: { database: Database; routers: Router[] })` mounts the health router, then each given router, then the 404 fallback and `errorHandler`.
   - It stays pure: no `listen()`, no environment reads and no knowledge of any context.
-- `createIdentityModule({ professionalRepository, passwordHasher, idGenerator })` (`identity/infrastructure/identity-module.ts`):
-  - It builds the identity commands and returns `{ router }`.
-  - `fp-02c` adds login to its router, and `fp-02d` adds `requireAuth` to its result.
+- `identityModuleBuilder({ database, idGenerator })` (`identity/infrastructure/identity-module.ts`):
+  - It builds `pgProfessionalRepositoryBuilder({ database })`, `argon2PasswordHasherBuilder()` and `registerProfessionalBuilder(…)` itself.
+  - It returns `IdentityModule`, an explicit interface: `{ registerProfessional: RegisterProfessional }`. It holds no Express objects.
+  - `fp-02c` adds login to it.
+- `authRouterBuilder({ registerProfessional })` (`identity/infrastructure/http/auth-router.ts`) returns the Express router with `POST /auth/signup`.
 - `server.ts` is the composition root:
-  - It builds the pool, the `Database`, `pgProfessionalRepositoryBuilder({ database })`, `argon2PasswordHasherBuilder()` and `randomUuidIdGenerator`.
-  - It builds the identity module and passes `[identity.router]` to `createApp`.
+  - It builds the configuration, the pool, the `Database` and `randomUuidIdGenerator`.
+  - It builds `identityModuleBuilder({ database, idGenerator })`, then `createApp({ database, routers: [authRouterBuilder(identity)] })`.
+  - It keeps owning shutdown (`pool.end()`).
 
 ### 4.5 `POST /auth/signup`
 
@@ -150,6 +157,6 @@ apps/api/src/
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
   - the existing `/health`, 404 and malformed-JSON behaviour still holds with `createApp({ database, routers })`.
 - [ ] **AC-6 (Seed removal):** `seed-professional.ts`, the `seed:professional` script and its README section are gone.
-- [ ] **AC-7 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `server.ts` and `test-support/` assemble identity modules.
+- [ ] **AC-7 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `server.ts` and `test-support/` assemble the identity module and its HTTP adapter, and `identity-module.ts` imports nothing from Express.
 - [ ] **AC-8 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-9 (English-only):** All code, tests, comments and docs are in English.
