@@ -38,7 +38,8 @@ apps/api/src/contexts/identity/
     ├── crypto/jose-token-service.ts                # + verify
     ├── persistence/pg-professional-queries.ts
     ├── http/require-auth.ts                        # Bearer middleware → res.locals.professionalId
-    ├── http/auth-router.ts                         # + GET /auth/me
+    ├── http/auth-router.ts                         # + mounts GET /auth/me
+    ├── http/me/me-controller.ts                    # meControllerBuilder (ADR-015)
     └── identity-module.ts                          # + token check and findProfileById in IdentityModule
 ```
 

@@ -45,7 +45,8 @@ apps/api/src/
     │   └── commands/authenticate-professional.ts
     └── infrastructure/
         ├── crypto/jose-token-service.ts
-        ├── http/auth-router.ts                     # + POST /auth/login
+        ├── http/auth-router.ts                     # + mounts POST /auth/login
+        ├── http/login/                             # login-controller.ts + login-request-schema.ts (ADR-015)
         └── identity-module.ts                      # + clock and JWT config; builds the token service; exposes authenticateProfessional
 ```
 
@@ -106,7 +107,7 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 - **Responses**:
   - `200 OK` → `{ "token": "<jwt>", "tokenType": "Bearer", "expiresAt": "<ISO-8601 UTC>" }`
   - `400 Bad Request` → validation error format (`fp-02b` §4.3).
-  - `401 Unauthorized` → `{ "error": "Invalid credentials" }`. The response is identical for an unknown email and a wrong password.
+  - `401 Unauthorized` → `{ "error": "Unauthorized", "message": "Invalid credentials" }`. The response is identical for an unknown email and a wrong password.
 
 ## 5. Edge Cases
 
@@ -136,7 +137,7 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - an input that is not a valid `Email`.
 - [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (built with `aProfessional`, its hash from the `argon2` adapter):
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
-  - an identical `401 { "error": "Invalid credentials" }` for an unknown email and for a wrong password;
+  - an identical `401 { "error": "Unauthorized", "message": "Invalid credentials" }` for an unknown email and for a wrong password;
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed.
 - [ ] **AC-5 (Boundaries):** Only `server.ts` and `test-support/` assemble the identity module and its HTTP adapter.
 - [ ] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass. CI provides `JWT_SECRET`.

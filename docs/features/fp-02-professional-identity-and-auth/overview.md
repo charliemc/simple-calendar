@@ -26,6 +26,8 @@ The architectural conventions this phase introduces are recorded in `tech-stack.
 - ADR-008: pragmatic CQS.
 - ADR-009: contexts as modules.
 - ADR-010: functional style and injected non-determinism.
+- ADR-014: framework-free context modules and the composition root (supersedes ADR-009).
+- ADR-015: Express conventions (one controller per endpoint, explicit error mapping, typed validation).
 
 ## 3. Out of Scope (whole phase, recorded as backlog / later hardening)
 
