@@ -21,7 +21,7 @@ It reuses what `fp-02b` established: `createApp({ database, routers })`, the ide
 - `TokenService` port with `issue`, and its `jose` adapter.
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
 - `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
-- `POST /auth/login` in the identity router.
+- `POST /auth/login` in `authRouterBuilder`.
 - Wiring in `server.ts` and `JWT_SECRET` in CI.
 
 ### Out of Scope
@@ -33,7 +33,7 @@ It reuses what `fp-02b` established: `createApp({ database, routers })`, the ide
 
 ```text
 apps/api/src/
-├── server.ts                                       # + token service and JWT config
+├── server.ts                                       # + systemClock and JWT config into the identity module
 ├── shared/domain/clock.ts                          # Clock port
 ├── shared/infrastructure/
 │   ├── system/system-clock.ts                      # systemClock
@@ -46,7 +46,7 @@ apps/api/src/
     └── infrastructure/
         ├── crypto/jose-token-service.ts
         ├── http/auth-router.ts                     # + POST /auth/login
-        └── identity-module.ts                      # + tokenService, dummyPasswordHash
+        └── identity-module.ts                      # + clock and JWT config; builds the token service; exposes authenticateProfessional
 ```
 
 The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test secret.
@@ -92,10 +92,13 @@ The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test se
 
 ### 4.4 Identity Module
 
-- `createIdentityModule` gains `tokenService` and `dummyPasswordHash` in its deps, and its router gains `POST /auth/login`.
-- `server.ts` builds `joseTokenServiceBuilder` with `JWT_SECRET`, `JWT_EXPIRES_IN` and `systemClock`, and passes it with `DUMMY_PASSWORD_HASH`.
+Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 
-**Open decision — who supplies `DUMMY_PASSWORD_HASH`:** the composition root passing it into the module (recommended, so the module never imports the `argon2` adapter), or the module importing it itself.
+- `identityModuleBuilder` gains `clock` and the JWT configuration (`JWT_SECRET`, `JWT_EXPIRES_IN`) in its deps. It builds `joseTokenServiceBuilder` itself and adds `authenticateProfessional` to `IdentityModule`.
+- `authRouterBuilder` gains `authenticateProfessional` and `POST /auth/login`.
+- `server.ts` builds `systemClock` and passes it, with the JWT configuration from `loadEnv`, to `identityModuleBuilder`.
+
+**Open decision — who supplies `DUMMY_PASSWORD_HASH`:** under ADR-014 the identity module already builds the `argon2` adapter, so it can import the constant from it and pass it to the command; or the composition root passes it into the module. Recommended: the module, since the composition root no longer knows identity's adapters.
 
 ### 4.5 `POST /auth/login`
 
@@ -135,6 +138,6 @@ The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test se
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
   - an identical `401 { "error": "Invalid credentials" }` for an unknown email and for a wrong password;
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed.
-- [ ] **AC-5 (Boundaries):** Only `server.ts` and `test-support/` assemble identity modules.
+- [ ] **AC-5 (Boundaries):** Only `server.ts` and `test-support/` assemble the identity module and its HTTP adapter.
 - [ ] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass. CI provides `JWT_SECRET`.
 - [ ] **AC-7 (English-only):** All code, tests, comments and docs are in English.

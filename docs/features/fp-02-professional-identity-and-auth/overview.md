@@ -8,7 +8,7 @@
 - **Authentication:** email and password, hashed with `argon2id`, issue a signed `HS256` JWT that the client sends as a `Bearer` token.
 - **Protection:** routes are protected by a reusable `requireAuth` middleware that exposes a `ProfessionalId` to downstream handlers.
 
-`scheduling` (`fp-03`+) consumes only the `ProfessionalId` value object and the `requireAuth` middleware exposed by the identity module. It never imports `identity` domain or application code.
+`scheduling` (`fp-03`+) consumes only the `ProfessionalId` value object and the `requireAuth` middleware, which identity's HTTP adapter builds and the composition root hands to `scheduling`'s HTTP adapter (ADR-014). It never imports `identity` domain or application code.
 
 ## 2. Sub-phases
 
