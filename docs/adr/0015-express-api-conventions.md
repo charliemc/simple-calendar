@@ -1,0 +1,215 @@
+# ADR-015: Express API conventions — one controller per endpoint, explicit error mapping, typed validation
+
+- **Status:** Accepted (2026-12-12).
+- **Rules:** [`tech-stack.md` §4, HTTP Adapters](../constitution/tech-stack.md#http-adapters-express) and [§6, Testing Strategy](../constitution/tech-stack.md#6-testing-strategy-tdd)
+
+## Context
+
+`fp-02b` brings the first real endpoint (`POST /auth/signup`), so it sets the template every later endpoint copies. ADR-014 settled the wiring: transport adapters live in `contexts/<context>/infrastructure/http/` and are built from the use cases they need (`authRouterBuilder({ registerProfessional })`). How an endpoint is written inside that folder was still open: its file shape, how domain errors become HTTP responses, where Zod schemas live and how they are applied, the response bodies, and how the HTTP layer is tested.
+
+Inputs to the debate:
+
+- **Past experience** (an earlier Express and TypeScript backend by the user):
+  - one controller per file, built by a `…ControllerBuilder(deps)` closure;
+  - each controller calls its use case, shapes the response and maps the domain errors it knows to HTTP errors, delegating the rest to the next handler;
+  - Joi schemas applied by a validation middleware mounted before the controller, so the controller assumes a valid request;
+  - a chain of error middlewares: unknown errors become a generic 500, and the body is a fixed `{ status, statusCode, message, error }` object whose `error` (the original error) is removed in production;
+  - controllers lived in the API app, outside the modules. The user prefers this project's thin host with HTTP inside each context (ADR-014).
+- **The user's positions:**
+  - mapping errors in the controller keeps highly related logic together; mapping tables in separate files scatter it;
+  - schemas live next to the controller that uses them, as `professional-row.ts` lives next to its repository;
+  - a single resource is returned as a plain object, a collection inside `{ data: [] }` (plus `meta` when paginated), and never a bare array;
+  - testing routers with fake use cases adds nothing over testing through the real module.
+- **Project facts:**
+  - `shared/infrastructure/http/` holds `createApp`, `errorHandler` (malformed JSON → `400 { error: "Invalid JSON payload" }`, body-parser 4xx → their status text, anything else logged and answered with a generic 500), `http-error.ts` (an `HttpError` interface and predicates for body-parser errors) and `createHealthRouter(database)`.
+  - Domain error messages never contain submitted values (`InvalidEmailError`: "Email must be a valid address of at most 254 characters").
+  - Domain limits are constants inside their value objects (`MAX_EMAIL_LENGTH` in `email.ts`, `MAX_NAME_LENGTH` in `professional-name.ts`). Names are measured with `countCodePoints`; `String#length` is forbidden (§4).
+  - ESLint forbids `shared/` from importing `contexts/` (AC-7 of `fp-02b`).
+  - `JSON.stringify({ error: new Error('x') })` gives `{"error":{}}`: `message` and `stack` are not enumerable, so the earlier model's `error` field reached clients empty unless serialized by hand.
+  - Express 5 forwards errors thrown in `async` handlers to the error handler, makes `req.query` a read-only getter, and leaves `req.body` `undefined` when nothing was parsed.
+
+## Decision
+
+1. **One folder per endpoint, one controller per folder, from the first endpoint.** A context's `http/` folder holds one router per resource, which only mounts routes, and one folder per endpoint:
+
+   ```text
+   contexts/identity/infrastructure/http/
+   ├── auth-router.ts                   # authRouterBuilder({ registerProfessional }): mounts routes only
+   └── signup/
+       ├── signup-controller.ts         # signupControllerBuilder({ registerProfessional })
+       └── signup-request-schema.ts     # signupRequestSchema + SignupRequest
+   ```
+
+   ```ts
+   // auth-router.ts
+   export function authRouterBuilder({ registerProfessional }: AuthRouterDeps): Router {
+     const router = Router();
+     router.post('/auth/signup', signupControllerBuilder({ registerProfessional }));
+     return router;
+   }
+   ```
+
+   Routers, controllers and guards close over their dependencies, so they are builders: `…RouterBuilder`, `…ControllerBuilder`, `requireAuthBuilder`. `createHealthRouter(database)` becomes `healthRouterBuilder({ database })`.
+
+2. **Each controller maps its own domain errors, explicitly, even when the mapping repeats.** The controller calls its use case, shapes the response and translates every domain error its use case can throw with `throw new HttpError(status, message)`:
+
+   ```ts
+   // signup/signup-controller.ts
+   export function signupControllerBuilder({
+     registerProfessional,
+   }: SignupControllerDeps): RequestHandler {
+     return async function signupController(request, response) {
+       const input = parseRequest(signupRequestSchema, request.body);
+       try {
+         const { id } = await registerProfessional(input);
+         response.status(StatusCodes.CREATED).json({ id });
+       } catch (error) {
+         if (error instanceof EmailAlreadyRegisteredError) {
+           throw new HttpError(StatusCodes.CONFLICT, error.message);
+         }
+         throw error;
+       }
+     };
+   }
+   ```
+
+   There are no shared mapping helpers or tables: when signup and login both map `InvalidEmailError`, both say so. Express 5 forwards the thrown error, so controllers never call `next`.
+
+3. **One central `errorHandler` for everything a controller does not map.** It answers `HttpError` with its status and message, `RequestValidationError` with the validation format, body-parser failures with their status, and logs anything else with its stack before a generic `500`. `HttpError` becomes one class, `class HttpError extends Error { constructor(readonly status: StatusCodes, message: string) }`; the existing body-parser interface is renamed `BodyParserError`.
+
+4. **Validation is typed and happens on the controller's first line.** `parseRequest(schema, request.body)` returns the parsed, typed data or throws `RequestValidationError`, so the use case is never reached with an invalid request and the compiler sees the parsed type. There is no validation middleware. Each schema lives in its own file inside the endpoint folder, takes its limits from the value objects (exported constants, never repeated literals) and measures text as the domain does (`.refine` with `countCodePoints`).
+
+5. **Response bodies are always JSON objects.**
+   - A single resource is the plain object.
+   - A collection is `{ "data": [...] }`, extended to `{ "data": [...], "meta": { … } }` when a phase adds pagination. A bare array is never returned at the top level.
+   - An error is `{ "error": "<status text>", "message"?: "<what happened>", "details"?: [...] }`: `error` is the HTTP status text (`"Conflict"`), `message` the human-readable cause, `details` the per-field validation issues.
+   - A stack trace never appears in a response, in any environment. It goes to the log only.
+
+6. **Endpoints are tested only through HTTP with the real module.** Each endpoint has integration tests over the real context module and the test database, covering its success, its mapped errors and its validation format. Behaviour shared by every route (404, malformed JSON, oversized body, generic 500) is tested once through the app in `create-app.test.ts`. The shared HTTP pieces (`errorHandler`, `parseRequest`, `HttpError`) get no unit tests of their own, and routers are never tested with fake use cases.
+
+## Considered Options
+
+### Endpoint shape: one router file with inline handlers
+
+```ts
+export function authRouterBuilder({
+  registerProfessional,
+  authenticateProfessional,
+}: AuthRouterDeps): Router {
+  const router = Router();
+  router.post('/auth/signup', async function signup(request, response) {
+    /* parse, call, map */
+  });
+  router.post('/auth/login', async function login(request, response) {
+    /* … */
+  });
+  return router;
+}
+```
+
+- **Pro:** one file per resource, fewer files.
+- **Con:** `auth-router.ts` would gather signup, login and `me`, each with its schema and error mapping, and three phases in a row would edit the same file.
+
+**Rejected** in favour of one controller per endpoint, the unit that keeps request, use case, response and errors together.
+
+### Endpoint shape: controller classes
+
+- **Con:** against the project's functional style (ADR-010, `…Builder` closures and `function` declarations) and needs `this` binding when a method is mounted.
+
+**Rejected.**
+
+### Endpoint folders only once an endpoint grows
+
+- **Pro:** fewer folders while endpoints have two files.
+- **Con:** needs a rule for when an endpoint has "grown", and moving files later churns imports and history.
+
+**Rejected:** folders from the first endpoint keep the rule unconditional.
+
+### Error mapping: a central table in `errorHandler`
+
+- **Pro:** each mapping written once.
+- **Con:** the response an endpoint gives for a domain error lives far from the endpoint, and `shared/` would import `contexts/` error classes, which ESLint forbids.
+
+**Rejected.**
+
+### Error mapping: a per-context helper once a mapping repeats
+
+- **Pro:** less repetition when several controllers map the same error.
+- **Con:** hides, at the one place a reader looks, which errors an endpoint answers and how. Two endpoints that map an error the same way today may need to diverge, and the helper couples them.
+
+**Rejected:** the repetition is each endpoint's declaration of its own contract, not duplicated logic.
+
+### Validation middleware before the controller (past experience)
+
+```ts
+router.post('/auth/signup', validateBody(signupRequestSchema), signupControllerBuilder(deps));
+// in the controller:
+const input = request.body as SignupRequest;
+```
+
+- **Pro:** the controller body holds only the use case call; familiar from the earlier backend.
+- **Con:** the guarantee is runtime-only. The controller needs a cast or a hand-written `Request<…, SignupRequest>` generic, and nothing checks that the mounted schema is the one the controller assumes.
+- **Con:** Express 5 makes `req.query` read-only, so query validation would have to pass results through untyped `res.locals`.
+- **Con:** Zod strips unknown keys only in its returned value, so the middleware must remember to overwrite `req.body`.
+
+**Rejected.** `parseRequest` on the first line keeps the same guarantee (the use case is never reached with invalid input) and makes it a compile-time one.
+
+### Error body: RFC 9457 Problem Details
+
+`application/problem+json` with `type`, `title`, `status`, `detail`, `instance`.
+
+- **Pro:** the standard, required by Zalando's guidelines; extension members allowed.
+- **Con:** `type` URIs to define and maintain, a second content type, and the existing `{ error }` bodies to rewrite, for one first-party client (`apps/web`).
+
+**Rejected** for now. It pays off with third-party API consumers, which the MVP does not have.
+
+### Error body: the earlier `{ status, statusCode, message, error }` model
+
+- **Con:** `statusCode` repeats the HTTP status line, and `error` serialized as `{}` unless handled by hand.
+
+**Rejected,** keeping its intent (a fixed shape with minimal information) in decision 5.
+
+### Stack traces in non-production responses
+
+- **Pro:** the trace is at hand in the response while developing.
+- **Con:** RFC 9457 §5 and OWASP advise against exposing stack dumps through HTTP, and a check on `NODE_ENV !== 'production'` leaks traces whenever a deployment forgets the variable (Express's own default handler has this behaviour).
+- **Con:** the `errorHandler` already logs the stack.
+
+**Rejected.**
+
+### Unit tests for the shared HTTP pieces
+
+- **Pro:** isolated, fast checks of `errorHandler` branches and `parseRequest` formatting.
+- **Con:** every behaviour they hold can be triggered through the app: validation through an endpoint, malformed JSON and oversized bodies through any route, the generic 500 through an endpoint over an unreachable pool (the technique the `/health` test already uses). Unit tests of predicates such as `isClientError` pin implementation details.
+
+**Rejected.** Behaviour no endpoint exercises yet (nested validation paths) is tested with the first endpoint that has it.
+
+### Router tests with fake use cases
+
+- **Pro:** controller tests without a database.
+- **Con:** ADR-011 doubles only ports, never application code, and the real module over the test database already exercises the controller with everything behind it.
+
+**Rejected.**
+
+## Consequences
+
+- `fp-02b`:
+  - writes `http/signup/signup-controller.ts` and `http/signup/signup-request-schema.ts`, and `auth-router.ts` only mounts;
+  - adds the `HttpError` class, renames the body-parser interface to `BodyParserError`, and extends the error body with `message`: malformed JSON becomes `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`, and the validation format `{ "error": "Bad Request", "message": "Validation failed", "details": [...] }`;
+  - exports `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` from their value objects for the schema;
+  - renames `createHealthRouter` to `healthRouterBuilder({ database })`;
+  - replaces `error-handler.spec.ts` and `http-error.spec.ts` with cases in `create-app.test.ts` (oversized body, generic 500) and in the signup integration tests.
+- `fp-02c` adds `http/login/`, and its `401` becomes `{ "error": "Unauthorized", "message": "Invalid credentials" }`. `fp-02d` adds `http/me/`; `requireAuthBuilder` stays a guard file in `http/`.
+- `scheduling` endpoints (`fp-03`+) follow the same layout; the first collection endpoint returns `{ data }`, and the first paginated one defines `meta`.
+- Where the password's maximum length lives (domain constant or HTTP-only limit) stays in `fp-02b`'s password policy decision.
+
+## Sources
+
+- [Express — Error handling](https://expressjs.com/en/guide/error-handling.html): "Route handlers and middleware that return a Promise call `next(value)` automatically when they reject or throw an error"; the default handler writes the stack trace to the client, which "is not included in the production environment".
+- [Express — Migrating to Express 5](https://expressjs.com/en/guide/migrating-5.html): "The `req.query` property is no longer a writable property and is instead a getter"; "The `req.body` property returns `undefined` when the body has not been parsed."
+- [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457.html): members `type`, `title`, `status`, `detail`, `instance`; §5: avoid "making implementation details such as a stack dump available through the HTTP interface".
+- [OWASP — Error Handling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Error_Handling_Cheat_Sheet.html): return "a generic response", with error details "logged server side for investigation, and not returned to the user".
+- [Zalando RESTful API Guidelines](https://opensource.zalando.com/restful-api-guidelines/): [#110](https://opensource.zalando.com/restful-api-guidelines/#110) "MUST always return JSON objects as top-level data structures"; [#176](https://opensource.zalando.com/restful-api-guidelines/#176) "MUST support problem JSON".
+- [Microsoft Azure REST API Guidelines — Collections](https://github.com/microsoft/api-guidelines/blob/vNext/azure/Guidelines.md#collections): "structure the response to a list operation as an object with a top-level array field".
+- Yoni Goldberg, [Node.js Testing Best Practices](https://github.com/goldbergyoni/nodejs-testing-best-practices): "Always START with integration/component tests", "with all layers included—database and all"; the approach "requires close to zero mocking".
+- Yoni Goldberg, [Node.js Best Practices](https://github.com/goldbergyoni/nodebestpractices): 1.2 keep web objects out of the domain layer; 2.4 handle errors centrally, through one object every entry point uses.

@@ -11,7 +11,7 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 `POST /auth/signup` is the project's first real endpoint, so this sub-phase also establishes the pieces every later endpoint reuses:
 
 - **The composition model** (`tech-stack.md` §4, Composition & Wiring; ADR-014):
-  - `server.ts` builds the identity module and, from it, the identity HTTP adapter;
+  - `composition-root.ts` (`composeApp`) builds the identity module and, from it, the identity HTTP adapter; `server.ts` keeps only the process lifecycle;
   - `createApp` mounts the resulting routers and knows nothing about any context.
 - **The validation error format**, used by every Zod-validated endpoint.
 - **The first fakes, contract suites and mother** (ADR-011, ADR-013), and the build and lint rules that keep them out of production code.
@@ -24,10 +24,12 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 
 - `IdGenerator` shared port and its `randomUUID` adapter.
 - `RegisterProfessional` command.
-- Shared validation helper and error format (`parseRequest`, `RequestValidationError`, `errorHandler` mapping).
-- `createApp({ database, routers })`, the framework-free identity module `identityModuleBuilder(deps)`, and the identity HTTP adapter `authRouterBuilder(deps)`.
+- Shared HTTP error pieces (ADR-015): `parseRequest` and `RequestValidationError`, the `HttpError` class, the body-parser interface renamed to `BodyParserError`, and the `errorHandler` mapping with the `{ error, message?, details? }` body.
+- `createApp({ database, routers })`, the framework-free identity module `identityModuleBuilder(deps)`, and the identity HTTP adapter `authRouterBuilder(deps)` with the signup controller.
+- `createHealthRouter(database)` renamed to `healthRouterBuilder({ database })` (ADR-015).
+- `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` exported from their value objects, for the request schema.
 - `POST /auth/signup`.
-- Wiring in `server.ts`: process resources, the identity module and its HTTP adapter.
+- Wiring split between `server.ts` (process resources, `composeApp`, listen, shutdown) and `composition-root.ts` (`composeApp`: the identity module, its HTTP adapter and the app). The ESLint boundary exception for `src/server.ts` (`fp-02a` §4.7) moves to `src/composition-root.ts`.
 - Test infrastructure first needed here:
   - `tsconfig.build.json` excludes `*.fake.ts`, `*.contract.ts` and `*.mother.ts`, and an ESLint rule lets only test files (and other fakes, contracts and mothers) import them;
   - `ProfessionalRepository` contract and in-memory fake; `pg-professional-repository.test.ts` becomes the contract plus its PostgreSQL-only cases;
@@ -46,24 +48,31 @@ The tracer bullet runs through the whole chain: HTTP → Zod validation → `Reg
 
 ```text
 apps/api/src/
-├── server.ts                                        # Composition root: process resources, modules, HTTP adapters
+├── composition-root.ts                              # composeApp({ database, idGenerator }): modules, HTTP adapters, app
+├── server.ts                                        # Process lifecycle: configuration, pool, shared ports, composeApp, listen, shutdown
 ├── shared/domain/id-generator.ts                    # IdGenerator port
 ├── shared/infrastructure/
 │   ├── system/random-uuid-id-generator.ts           # randomUUID adapter
 │   └── http/
 │       ├── create-app.ts                            # createApp({ database, routers })
-│       ├── error-handler.ts                         # errorHandler maps RequestValidationError
+│       ├── error-handler.ts                         # errorHandler: HttpError, RequestValidationError, BodyParserError, unknown → 500
+│       ├── health-router.ts                         # createHealthRouter → healthRouterBuilder({ database })
+│       ├── http-error.ts                            # HttpError class; BodyParserError interface and predicates
 │       └── validation.ts                            # parseRequest + RequestValidationError
 └── contexts/identity/
     ├── application/commands/register-professional.ts
     └── infrastructure/
-        ├── http/auth-router.ts                      # authRouterBuilder({ registerProfessional }): POST /auth/signup
+        ├── http/
+        │   ├── auth-router.ts                       # authRouterBuilder({ registerProfessional }): mounts POST /auth/signup
+        │   └── signup/
+        │       ├── signup-controller.ts             # signupControllerBuilder({ registerProfessional })
+        │       └── signup-request-schema.ts         # signupRequestSchema + SignupRequest
         └── identity-module.ts                       # identityModuleBuilder(deps) → IdentityModule
 ```
 
-`apps/api/test-support/` gains a helper that builds the app the way `server.ts` does (the real identity module over the test database, with a fixed `IdGenerator`), for integration tests.
+`apps/api/test-support/` gains a helper that calls `composeApp` with the test `Database` and a fixed `IdGenerator`, so integration tests run the real identity module without duplicating the wiring.
 
-**Open decision — Express conventions:** `auth-router.ts` is the first real route, and `tech-stack.md` §4 leaves route, controller and middleware conventions pending. Settle them (at least: one router file per context, or a split into handlers) before implementing.
+The HTTP adapter follows `tech-stack.md` §4, HTTP Adapters (ADR-015): one folder per endpoint, the controller maps its own domain errors explicitly, and `parseRequest` runs on its first line.
 
 ## 4. Detailed Flows & Contracts
 
@@ -85,20 +94,21 @@ apps/api/src/
 
 **Open decision — duplicate email:** whether the response reveals that an email is registered (`409`), and how a concurrent duplicate that passes step 2 but hits `professionals_email_unique` on `save` is reported (the repository translating the constraint into `EmailAlreadyRegisteredError`, or the command catching it).
 
-**Open decision — domain validation errors over HTTP:** how `InvalidEmailError` and `InvalidProfessionalNameError` reach the client when Zod accepts a value the domain rejects (for example, a name that is only whitespace).
+**Open decision — domain validation errors over HTTP:** the signup controller maps `InvalidEmailError` and `InvalidProfessionalNameError` explicitly (ADR-015). Open: which status and body they get when Zod accepts a value the domain rejects (for example, a name that is only whitespace).
 
-**Open decision — password policy:** minimum length (and whether anything beyond length is checked). The maximum stays `128`, as in login, to bound `argon2id` cost.
+**Open decision — password policy:** minimum length (and whether anything beyond length is checked). The maximum stays `128`, as in login, to bound `argon2id` cost; also open is whether it is a domain constant the schema imports or an HTTP-only limit.
 
 ### 4.3 Shared Validation Error Format
 
 - `parseRequest(schema, data)` (`shared/infrastructure/http/validation.ts`):
   - It returns the parsed data, or throws `RequestValidationError`.
   - An absent body is parsed as `{}`.
-- `errorHandler` maps `RequestValidationError` to `400`:
+- `errorHandler` maps `RequestValidationError` to `400`, in the error body of ADR-015 (`{ error, message?, details? }`):
 
 ```json
 {
-  "error": "Validation failed",
+  "error": "Bad Request",
+  "message": "Validation failed",
   "details": [{ "path": "email", "message": "Invalid email address" }]
 }
 ```
@@ -106,7 +116,7 @@ apps/api/src/
 - `path` joins the Zod issue path with `.`.
 - `details` never echoes submitted values (passwords included).
 - Unknown body keys are ignored (Zod's default stripping), not rejected.
-- Malformed JSON keeps the existing `400 { "error": "Invalid JSON payload" }`.
+- Malformed JSON becomes `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`, aligned with the same body.
 
 ### 4.4 Composition & Wiring
 
@@ -118,15 +128,15 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - It builds `pgProfessionalRepositoryBuilder({ database })`, `argon2PasswordHasherBuilder()` and `registerProfessionalBuilder(…)` itself.
   - It returns `IdentityModule`, an explicit interface: `{ registerProfessional: RegisterProfessional }`. It holds no Express objects.
   - `fp-02c` adds login to it.
-- `authRouterBuilder({ registerProfessional })` (`identity/infrastructure/http/auth-router.ts`) returns the Express router with `POST /auth/signup`.
-- `server.ts` is the composition root:
-  - It builds the configuration, the pool, the `Database` and `randomUuidIdGenerator`.
-  - It builds `identityModuleBuilder({ database, idGenerator })`, then `createApp({ database, routers: [authRouterBuilder(identity)] })`.
-  - It keeps owning shutdown (`pool.end()`).
+- `authRouterBuilder({ registerProfessional })` (`identity/infrastructure/http/auth-router.ts`) returns the Express router and mounts `POST /auth/signup` on `signupControllerBuilder({ registerProfessional })`.
+- `composeApp({ database, idGenerator })` (`composition-root.ts`) builds `identityModuleBuilder({ database, idGenerator })` and returns `createApp({ database, routers: [authRouterBuilder(identity)] })`. It reads no environment and never listens.
+- `server.ts` owns the process lifecycle:
+  - It builds the configuration, the pool, the `Database` and `randomUuidIdGenerator`, and calls `composeApp`.
+  - It listens and keeps owning shutdown (`pool.end()`).
 
 ### 4.5 `POST /auth/signup`
 
-- **Request body (Zod)**: `{ name: string (max 100), email: string (email format, max 254), password: string (max 128) }`.
+- **Request body (Zod)**: `{ name: string (max MAX_NAME_LENGTH code points), email: string (email format, max MAX_EMAIL_LENGTH), password: string (max 128) }`. The limits come from the value objects; the name is measured with `countCodePoints`.
 - **Responses**:
   - `201 Created` → body to agree.
   - `400 Bad Request` → validation error format (4.3).
@@ -150,13 +160,15 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - the `PasswordHasher` contract runs against the in-memory fake and the `argon2` adapter;
   - `*.fake.ts`, `*.contract.ts` and `*.mother.ts` are excluded from the build, and importing one from production code fails lint.
 - [ ] **AC-3 (Command):** Unit tests with fakes cover success (the professional is saved with the generated id and a hash that verifies the password), a duplicate email, and invalid email and name values.
-- [ ] **AC-4 (Validation helper):** Unit tests cover the `400` format: joined paths, no echoed values, absent body, and unknown keys stripped.
+- [ ] **AC-4 (Error format through HTTP):** With no unit tests of the shared HTTP pieces (ADR-015), `error-handler.spec.ts` and `http-error.spec.ts` are removed and their behaviour is covered through the app:
+  - the signup integration tests cover the `400` validation format (no echoed values, absent body);
+  - `create-app.test.ts` covers the oversized body (`413`) and the generic `500` (an endpoint over an unreachable pool, logged with its stack and answered without details).
 - [ ] **AC-5 (`POST /auth/signup` integration):** Against real PostgreSQL:
   - `201` for a valid signup, with the professional stored (its email normalized);
   - the agreed duplicate response, including for two concurrent signups with the same email (`Promise.all`: one success, one duplicate, a single stored row);
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
-  - the existing `/health`, 404 and malformed-JSON behaviour still holds with `createApp({ database, routers })`.
+  - the existing `/health` and 404 behaviour still holds with `createApp({ database, routers })`, and malformed JSON answers the aligned body (4.3).
 - [ ] **AC-6 (Seed removal):** `seed-professional.ts`, the `seed:professional` script and its README section are gone.
-- [ ] **AC-7 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `server.ts` and `test-support/` assemble the identity module and its HTTP adapter, and `identity-module.ts` imports nothing from Express.
+- [ ] **AC-7 (Boundaries):** `shared/**` imports nothing from `contexts/**` (lint rule from `fp-02a`). Only `composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter, and `identity-module.ts` imports nothing from Express.
 - [ ] **AC-8 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-9 (English-only):** All code, tests, comments and docs are in English.
