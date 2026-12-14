@@ -19,7 +19,7 @@ export function errorHandler(
   if (isInvalidJson(error)) {
     response
       .status(StatusCodes.BAD_REQUEST)
-      .json({ error: STATUS_CODES[StatusCodes.BAD_REQUEST], message: 'Invalid JSON payload' });
+      .json({ error: 'Bad Request', message: 'Invalid JSON payload' });
     return;
   }
 
