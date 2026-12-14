@@ -3,10 +3,10 @@ import { STATUS_CODES } from 'node:http';
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
-import { type HttpError, isClientError, isInvalidJson } from './http-error.js';
+import { type BodyParserError, isClientError, isInvalidJson } from './http-error.js';
 
 export function errorHandler(
-  error: HttpError,
+  error: BodyParserError,
   _request: Request,
   response: Response,
   next: NextFunction,
