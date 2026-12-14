@@ -31,8 +31,10 @@ simple-calendar/
 │   │   ├── vitest.config.ts
 │   │   ├── migrations/       # Plain .sql migrations managed by node-pg-migrate
 │   │   └── src/
+│   │       ├── composition/  # REST composition root: composeApp builds the app graph
 │   │       ├── contexts/     # Pragmatic DDD bounded contexts (identity, scheduling)
-│   │       └── shared/       # Cross-cutting kernel & infra (pg pool, Express app, clock, errors)
+│   │       ├── shared/       # Cross-cutting kernel & infra (pg pool, Express app, clock, errors)
+│   │       └── server.ts     # REST process lifecycle: configuration, pool, composeApp, listen, shutdown
 │   └── web/                  # Lightweight web portal (built after backend core)
 │       └── package.json      # Frontend-only dependencies & scripts
 └── packages/
