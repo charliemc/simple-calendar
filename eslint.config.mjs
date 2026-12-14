@@ -12,7 +12,8 @@ const IDENTITY_INTERNALS = {
 
 const PARENT_RELATIVE = {
   regex: '^\\.\\./',
-  message: 'Use a subpath alias (#shared/*, #identity/*, #test-support/*) instead of ../ imports.',
+  message:
+    'Use a subpath alias (#shared/*, #identity/*, #composition/*, #test-support/*) instead of ../ imports.',
 };
 
 const VITEST_GLOBALS = [

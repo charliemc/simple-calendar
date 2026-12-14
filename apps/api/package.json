@@ -12,6 +12,10 @@
       "development": "./src/contexts/identity/*",
       "default": "./dist/contexts/identity/*"
     },
+    "#composition/*": {
+      "development": "./src/composition/*",
+      "default": "./dist/composition/*"
+    },
     "#test-support/*": "./test-support/*"
   },
   "scripts": {
