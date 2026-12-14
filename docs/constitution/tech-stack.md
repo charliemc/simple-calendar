@@ -5,7 +5,7 @@
 1. **English-Only Repository Rule:** Every persistent repository artifact—documentation under `docs/`, source code, SQL migrations, tests, code comments, configuration files, and commit messages—must be written strictly in **English**.
 2. **Backend-First Monorepo Delivery:** Complete and validate the `apps/api` backend core before building the `apps/web` portal, while keeping repository layout and boundaries ready for both apps from day one.
 3. **Explicitness Over Framework Magic:** Prefer plain parameterized SQL, clear layered boundaries, and dedicated configuration files over heavy abstractions or implicit ORM behavior.
-4. **Test-Driven Development (TDD):** Build each vertical slice using **Red-Green-Refactor** with fast domain unit tests and real HTTP + PostgreSQL integration tests.
+4. **Test-Driven Development (TDD):** Build each vertical slice test-first in a **red → green** loop, with fast domain unit tests and real HTTP + PostgreSQL integration tests. Refactoring happens in review, outside the loop (ADR-016).
 
 ## 2. Monorepo Structure & Dependency Governance
 
@@ -228,7 +228,9 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 
 **Pending decision — property-based testing:** whether invariant-heavy rules, such as slot generation in `scheduling` (no overlaps, alignment, past and 365-day bounds across DST), add `fast-check` property tests alongside example tests. To debate before that phase's spec.
 
-**Pending decision — refactoring in the TDD loop:** Section 1 says Red-Green-Refactor, while the `tdd` skill leaves refactoring to the review stage (`code-review`). Decide whether refactoring happens inside each cycle or after it.
+### Refactoring
+
+Refactoring is not part of the red → green loop: it comes from the `code-review` findings the user accepts, applied during Validation. The loop and the review step are defined by the `sdd-workflow` skill; the reasoning, the options considered and the sources are in [ADR-016](../adr/0016-refactoring-in-the-tdd-loop.md).
 
 ## 7. Lightweight Architecture Decision Records (ADRs)
 
@@ -249,5 +251,6 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 | **ADR-013** | Test data through `a<Entity>(overrides)` creation functions that go through the domain     | Overrides typed as creation props keep every test entity valid and make state impossible to write; states are reached through domain transitions, so the mother does not grow a method per state. Fixed literals over faker for reproducible tests. Full record: [`docs/adr/0013-test-data.md`](../adr/0013-test-data.md).                                                                                                                                                                                  |
 | **ADR-014** | Framework-free context modules assembled by one composition root per process               | Each module builds its own adapters and use cases and exposes only use cases through an explicit interface. Transport adapters live in `infrastructure/http/`, so another entry point reuses the same module, and one pool serves the whole process. Pure DI, no container. Supersedes ADR-009. Full record: [`docs/adr/0014-wiring-and-composition-root.md`](../adr/0014-wiring-and-composition-root.md).                                                                                                  |
 | **ADR-015** | Express conventions: one controller per endpoint, explicit error mapping, typed validation | Each endpoint folder keeps request parsing, use case call, response and error mapping together; mappings are repeated per controller rather than hidden in shared helpers. `parseRequest` on the controller's first line makes the validated type visible to the compiler. Errors are `{ error, message?, details? }` with no stack traces; endpoints are tested only through HTTP with the real module. Full record: [`docs/adr/0015-express-api-conventions.md`](../adr/0015-express-api-conventions.md). |
+| **ADR-016** | Refactoring happens in review, outside the red → green loop                                | Agents rarely refactor inside the loop, and spec and plan mode settle the design up front, so the loop only proves each behavior (test seen failing, then minimal code). `code-review` findings the user accepts are applied, each in its own commit. The loop lives in `sdd-workflow`, which no longer cites the `tdd` skill. Full record: [`docs/adr/0016-refactoring-in-the-tdd-loop.md`](../adr/0016-refactoring-in-the-tdd-loop.md).                                                                   |
 
 **Pending decision — ADR layout:** full ADRs live in `docs/adr/` from ADR-011 on. Open: whether ADR-001 to ADR-010 move there too, and whether domain vocabulary moves from `mission.md` to a `GLOSSARY.md` as the `domain-modeling` skill expects.
