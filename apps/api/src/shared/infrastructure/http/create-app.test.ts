@@ -63,7 +63,7 @@ describe('fallback handlers', () => {
       .send('{bad');
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
-    expect(response.body).toEqual({ error: 'Invalid JSON payload' });
+    expect(response.body).toEqual({ error: 'Bad Request', message: 'Invalid JSON payload' });
   });
 
   it('keeps the status text of an oversized body', async () => {
