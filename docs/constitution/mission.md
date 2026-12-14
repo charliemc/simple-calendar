@@ -94,3 +94,9 @@ All repository documentation, API contracts, tests, and source code must use the
 
 - **Client self-cancellation:** Upon creation, every `Appointment` generates a unique, unguessable `cancellationToken` returned to the caller. Using this token, a `Client` may cancel a `scheduled` appointment at any time before it starts (`now < appointment.startAt`).
 - **Professional management:** The `Professional` may cancel any `scheduled` appointment at any time and may also create appointments manually (e.g., for phone bookings) following the same slot availability, overlap, and required client data rules.
+
+### 5.7 Professional Accounts
+
+- **One account per email:** an email, compared trimmed and lowercased, belongs to at most one `Professional`. Signing up with a registered email is rejected and says so; hiding it would need email verification, which is out of the MVP.
+- **Name:** between 1 and 100 characters after trimming.
+- **Password:** between 15 and 128 characters, letters, digits, spaces and keyboard symbols (printable ASCII), with no composition rules such as "one digit and one symbol". Signup enforces the whole policy; login only rejects passwords over the maximum, so a later policy change never locks anyone out.
