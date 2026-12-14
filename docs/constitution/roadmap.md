@@ -6,7 +6,7 @@
 
 1. Complete and validate the entire backend scheduling core (`apps/api`) across `fp-01` through `fp-06`.
 2. Build and validate the lightweight web portal (`apps/web`) across `fp-07` and `fp-08`.
-3. Every `fp-XX-<name>` phase is planned in `docs/features/fp-XX-<name>/spec.md`, implemented via TDD (`Red-Green-Refactor`), and validated before moving to the next phase.
+3. Every `fp-XX-<name>` phase is planned in `docs/features/fp-XX-<name>/spec.md`, implemented test-first in a red → green loop with refactoring in review (ADR-016), and validated before moving to the next phase.
 
 ## 2. Functional Blocks
 
