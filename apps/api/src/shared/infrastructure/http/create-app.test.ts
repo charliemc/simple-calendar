@@ -1,4 +1,4 @@
-import type { Express } from 'express';
+import { type Express, Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
@@ -64,5 +64,30 @@ describe('fallback handlers', () => {
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body).toEqual({ error: 'Invalid JSON payload' });
+  });
+
+  it('keeps the status text of an oversized body', async () => {
+    const response = await request(app)
+      .post('/anything')
+      .send({ value: 'x'.repeat(200 * 1024) });
+
+    expect(response.status).toBe(StatusCodes.REQUEST_TOO_LONG);
+    expect(response.body).toEqual({ error: 'Payload Too Large' });
+  });
+
+  it('logs an unexpected error and answers a generic JSON 500', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const throwingRouter = Router();
+    throwingRouter.get('/boom', async () => {
+      throw new Error('internal detail');
+    });
+
+    const response = await request(
+      createApp({ database: pgDatabaseBuilder({ pool }), routers: [throwingRouter] }),
+    ).get('/boom');
+
+    expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
+    expect(response.body).toEqual({ error: 'Internal Server Error' });
+    expect(log).toHaveBeenCalledWith(expect.stringContaining('internal detail'));
   });
 });
