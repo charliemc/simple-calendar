@@ -1,6 +1,6 @@
 # ADR-015: Express API conventions — one controller per endpoint, explicit error mapping, typed validation
 
-- **Status:** Accepted (2026-12-12).
+- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint.
 - **Rules:** [`tech-stack.md` §4, HTTP Adapters](../constitution/tech-stack.md#http-adapters-express) and [§6, Testing Strategy](../constitution/tech-stack.md#6-testing-strategy-tdd)
 
 ## Context
@@ -75,9 +75,9 @@ Inputs to the debate:
 
    There are no shared mapping helpers or tables: when signup and login both map `InvalidEmailError`, both say so. Express 5 forwards the thrown error, so controllers never call `next`.
 
-3. **One central `errorHandler` for everything a controller does not map.** It answers `HttpError` with its status and message, `RequestValidationError` with the validation format, body-parser failures with their status, and logs anything else with its stack before a generic `500`. `HttpError` becomes one class, `class HttpError extends Error { constructor(readonly status: StatusCodes, message: string) }`; the existing body-parser interface is renamed `BodyParserError`.
+3. **One central `errorHandler` for everything a controller does not map.** It answers `HttpError` with its status and message, `ValidationError` with the validation format (ADR-017; first written as `RequestValidationError`), body-parser failures with their status, and logs anything else with its stack before a generic `500`. `HttpError` becomes one class, `class HttpError extends Error { constructor(readonly status: StatusCodes, message: string) }`; the existing body-parser interface is renamed `BodyParserError`.
 
-4. **Validation is typed and happens on the controller's first line.** `parseRequest(schema, request.body)` returns the parsed, typed data or throws `RequestValidationError`, so the use case is never reached with an invalid request and the compiler sees the parsed type. There is no validation middleware. Each schema lives in its own file inside the endpoint folder, takes its limits from the value objects (exported constants, never repeated literals) and measures text as the domain does (`.refine` with `countCodePoints`).
+4. **Validation is typed and happens on the controller's first line.** `parseRequest(schema, request.body)` returns the parsed, typed data or throws `ValidationError` (ADR-017), so the use case is never reached with an invalid request and the compiler sees the parsed type. There is no validation middleware. Each schema lives in its own file inside the endpoint folder. _Amended by ADR-017:_ a schema checks only the request's structure and primitive types; lengths, formats and transformations belong to the domain. (First written: "takes its limits from the value objects (exported constants, never repeated literals) and measures text as the domain does (`.refine` with `countCodePoints`)".)
 
 5. **Response bodies are always JSON objects.**
    - A single resource is the plain object.
@@ -85,7 +85,7 @@ Inputs to the debate:
    - An error is `{ "error": "<status text>", "message"?: "<what happened>", "details"?: [...] }`: `error` is the HTTP status text (`"Conflict"`), `message` the human-readable cause, `details` the per-field validation issues.
    - A stack trace never appears in a response, in any environment. It goes to the log only.
 
-6. **Endpoints are tested only through HTTP with the real module.** Each endpoint has integration tests over the real context module and the test database, covering its success, its mapped errors and its validation format. Behaviour shared by every route (404, malformed JSON, oversized body, generic 500) is tested once through the app in `create-app.test.ts`. The shared HTTP pieces (`errorHandler`, `parseRequest`, `HttpError`) get no unit tests of their own, and routers are never tested with fake use cases.
+6. **Endpoints are tested only through HTTP with the real module.** Each endpoint has integration tests over the real context module and the test database, covering its success, its mapped errors and its validation format. Behaviour shared by every route (404, malformed JSON, oversized body, generic 500) is tested once through the app in `create-app.test.ts`; the generic 500 through a dedicated test-only router that throws (amended 2026-12-14). The shared HTTP pieces (`errorHandler`, `parseRequest`, `HttpError`) get no unit tests of their own, and routers are never tested with fake use cases.
 
 ## Considered Options
 
@@ -180,7 +180,7 @@ const input = request.body as SignupRequest;
 ### Unit tests for the shared HTTP pieces
 
 - **Pro:** isolated, fast checks of `errorHandler` branches and `parseRequest` formatting.
-- **Con:** every behaviour they hold can be triggered through the app: validation through an endpoint, malformed JSON and oversized bodies through any route, the generic 500 through an endpoint over an unreachable pool (the technique the `/health` test already uses). Unit tests of predicates such as `isClientError` pin implementation details.
+- **Con:** every behaviour they hold can be triggered through the app: validation through an endpoint, malformed JSON and oversized bodies through any route, the generic 500 through an endpoint over an unreachable pool (the technique the `/health` test already uses; amended 2026-12-14: through a test-only router instead, since `/health` catches its own failure). Unit tests of predicates such as `isClientError` pin implementation details.
 
 **Rejected.** Behaviour no endpoint exercises yet (nested validation paths) is tested with the first endpoint that has it.
 

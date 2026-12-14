@@ -1,8 +1,8 @@
-# Feature Phase Spec — `fp-02d-authenticated-access`
+# Feature Phase Spec — `fp-02f-authenticated-access`
 
 ## 1. Objective & Context
 
-Fourth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It adds two things:
+Sixth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It adds two things:
 
 - **Token verification**, through the reusable **`requireAuth`** middleware, which exposes the authenticated `ProfessionalId` to downstream handlers.
 - **The first read-side query service**, used by `GET /auth/me`.
@@ -11,7 +11,7 @@ Fourth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It a
 
 `scheduling` (`fp-03`+) consumes only two things from `identity`: the `ProfessionalId` value object and the `requireAuth` middleware, which identity's HTTP adapter builds and the composition root hands to `scheduling`'s HTTP adapter (ADR-014). It never imports `identity` domain or application code.
 
-**Depends on:** `fp-02c`.
+**Depends on:** `fp-02e`.
 
 ## 2. Scope Boundaries
 

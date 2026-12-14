@@ -1,16 +1,16 @@
-# Feature Phase Spec — `fp-02c-professional-login`
+# Feature Phase Spec — `fp-02e-professional-login`
 
 > **Draft.** Lines marked **Open decision** are still to be agreed with the user before this sub-phase starts.
 
 ## 1. Objective & Context
 
-Third sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A signed-up `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
+Fifth sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A signed-up `Professional` authenticates with email and password through `POST /auth/login`. The response is a signed **JWT** (`HS256`, `jose`) that the client sends later as a `Bearer` token.
 
 The tracer bullet runs through the whole chain: HTTP → Zod validation → `AuthenticateProfessional` command → repository → `argon2id` → token issuance.
 
-It reuses what `fp-02b` established: `createApp({ database, routers })`, the identity module, the validation error format, and the `ProfessionalRepository` and `PasswordHasher` fakes and contracts.
+It reuses what `fp-02b`–`fp-02d` established: `composeApp`, `createApp({ database, routers })`, the identity module, `ValidationError` and its format (ADR-017), `HttpError`, and the `ProfessionalRepository` and `PasswordHasher` fakes and contracts.
 
-**Depends on:** `fp-02b`.
+**Depends on:** `fp-02d`.
 
 ## 2. Scope Boundaries
 
@@ -22,18 +22,18 @@ It reuses what `fp-02b` established: `createApp({ database, routers })`, the ide
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
 - `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
 - `POST /auth/login` in `authRouterBuilder`.
-- Wiring in `server.ts` and `composition-root.ts`, and `JWT_SECRET` in CI.
+- Wiring in `server.ts` and `composition/composition-root.ts`, and `JWT_SECRET` in CI.
 
 ### Out of Scope
 
-- Token verification, `requireAuth` and `GET /auth/me` (`fp-02d`).
+- Token verification, `requireAuth` and `GET /auth/me` (`fp-02f`).
 - Everything listed in [`overview.md`](../overview.md) Section 3.
 
 ## 3. Architecture & File Layout
 
 ```text
 apps/api/src/
-├── composition-root.ts                              # + clock and JWT config in composeApp, passed to the identity module
+├── composition/composition-root.ts                  # + clock and JWT config in composeApp, passed to the identity module
 ├── server.ts                                       # + systemClock and JWT config from loadEnv into composeApp
 ├── shared/domain/clock.ts                          # Clock port
 ├── shared/infrastructure/
@@ -51,7 +51,7 @@ apps/api/src/
         └── identity-module.ts                      # + clock and JWT config; builds the token service; exposes authenticateProfessional
 ```
 
-The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test secret.
+The `test-support/` app helper from `fp-02c` gains a fixed `Clock` and a test secret.
 
 ## 4. Detailed Flows & Contracts
 
@@ -76,7 +76,7 @@ The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test se
   - Claims: `sub` (professional UUID), `iat = floor(clock.now() / 1000)`, and `exp = iat + expiresIn` (in seconds).
   - Returns `{ token, expiresAt }`, where `expiresAt` corresponds to `exp`.
 
-**Open decision — `TokenService` double:** an in-memory fake with a contract shared with the `jose` adapter (ADR-011), or the real `jose` adapter with a fixed `Clock` in the command's unit tests, since it is pure, fast and does no I/O. With only `issue` in this sub-phase the contract would be thin; `fp-02d` adds `verify`.
+**Open decision — `TokenService` double:** an in-memory fake with a contract shared with the `jose` adapter (ADR-011), or the real `jose` adapter with a fixed `Clock` in the command's unit tests, since it is pure, fast and does no I/O. With only `issue` in this sub-phase the contract would be thin; `fp-02f` adds `verify`.
 
 ### 4.3 Command — `AuthenticateProfessional`
 
@@ -84,11 +84,14 @@ The `test-support/` app helper from `fp-02b` gains a fixed `Clock` and a test se
   - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from the `argon2` adapter, injected so the application layer does not know the hash format.
 - **Input**: `{ email: string, password: string }`.
 - **Steps**:
-  1. Build the `Email` and look the professional up with `findByEmail`.
+  1. Reject a password longer than `MAX_PASSWORD_LENGTH` (`domain/password.ts`) with a `ValidationError` for `password`, before any lookup or `argon2id` work.
+  2. Build the `Email` and look the professional up with `findByEmail`.
      - If the input is not a valid `Email`, treat it like an unknown email.
-  2. If no professional is found, still run `verify(password, dummyPasswordHash)`. This keeps the response time from revealing whether an email is registered.
-  3. A wrong password or an unknown email throws `InvalidCredentialsError`.
-  4. On success, issue a token and return the `IssuedToken`.
+  3. If no professional is found, still run `verify(password, dummyPasswordHash)`. This keeps the response time from revealing whether an email is registered.
+  4. A wrong password or an unknown email throws `InvalidCredentialsError`.
+  5. On success, issue a token and return the `IssuedToken`.
+
+**Open decision — the maximum-length check:** the shape of the domain function that applies only `MAX_PASSWORD_LENGTH` (for example a second creation function in `domain/password.ts`), since `createPassword` also enforces the signup minimum.
 
 **Open decision — proving the dummy verification:** ADR-011 allows an interaction assertion only when the spec names the call as required behavior. Recommended: name it here and assert it with `vi.spyOn` on the `PasswordHasher` fake.
 
@@ -104,18 +107,18 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 
 ### 4.5 `POST /auth/login`
 
-- **Request body (Zod)**: `{ email: string (email format, max 254), password: string (min 1, max 128) }`.
+- **Request body (Zod)**: `{ email: string, password: string }`, types only (ADR-017).
 - **Responses**:
   - `200 OK` → `{ "token": "<jwt>", "tokenType": "Bearer", "expiresAt": "<ISO-8601 UTC>" }`
-  - `400 Bad Request` → validation error format (`fp-02b` §4.3).
+  - `400 Bad Request` → validation error format (`details[{ field, message }]`, ADR-017): a missing field or a non-string value, and a password over `MAX_PASSWORD_LENGTH`.
   - `401 Unauthorized` → `{ "error": "Unauthorized", "message": "Invalid credentials" }`. The response is identical for an unknown email and a wrong password.
 
 ## 5. Edge Cases
 
 1. **Email casing and whitespace:** A professional saved as `owner@example.com` can log in with `Owner@Example.com`.
 2. **Unknown email vs. wrong password:** Both return the same `401` body. Both run an `argon2id` verification, so neither path short-circuits.
-3. **Oversized password (> 128 characters):** Rejected with `400` before hashing. This prevents a CPU-exhaustion DoS through `argon2id`.
-4. **Missing or malformed body:** Missing fields, a non-string password, a malformed email or a missing body all return `400` in the validation format.
+3. **Oversized password (> 128 characters):** Rejected with `400` (`field: "password"`) before any lookup or verification. Only the maximum applies: the minimum is a signup rule (`mission.md` §5.7). This prevents a CPU-exhaustion DoS through `argon2id`.
+4. **Missing or malformed body:** Missing fields, a non-string value or a missing body return `400` in the validation format. A malformed email is not a validation error here: it is treated as an unknown email (`401`), so login never reveals which emails are well-formed accounts.
 5. **Corrupted stored hash:** `verify` returns `false`, so login answers `401`, never `500`.
 6. **Secrets hygiene:** `JWT_SECRET`, passwords and hashes never appear in logs, error responses or validation details.
 
@@ -139,7 +142,8 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 - [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (built with `aProfessional`, its hash from the `argon2` adapter):
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
   - an identical `401 { "error": "Unauthorized", "message": "Invalid credentials" }` for an unknown email and for a wrong password;
-  - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed.
-- [ ] **AC-5 (Boundaries):** Only `composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter.
+  - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
+  - `401` for a malformed email, identical to an unknown one.
+- [ ] **AC-5 (Boundaries):** Only `composition/composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter.
 - [ ] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass. CI provides `JWT_SECRET`.
 - [ ] **AC-7 (English-only):** All code, tests, comments and docs are in English.

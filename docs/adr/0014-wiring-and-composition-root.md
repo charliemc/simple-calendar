@@ -1,6 +1,6 @@
 # ADR-014: Wiring and composition root — framework-free context modules assembled per process
 
-- **Status:** Accepted (2026-12-12). Supersedes ADR-009. Amended (2026-12-12): the REST composition root splits into `server.ts` (process lifecycle) and `composition-root.ts` (the app graph), rule 1.
+- **Status:** Accepted (2026-12-12). Supersedes ADR-009. Amended (2026-12-12): the REST composition root splits into `server.ts` (process lifecycle) and `composition-root.ts` (the app graph), rule 1. Amended (2026-12-14): `composition-root.ts` lives in `src/composition/`, imported through `#composition/*`, and HTTP integration tests pass the real `IdGenerator` (ADR-019), rule 1.
 - **Rules:** [`tech-stack.md` §4, Composition & Wiring](../constitution/tech-stack.md#composition--wiring)
 
 ## Context
@@ -31,9 +31,9 @@ Inputs to the debate:
 
 1. **Each process has one composition root, at its entry point.** Each CLI is its own. The REST process's root is split in two files so tests reuse the graph without the process lifecycle:
    - `server.ts` owns the process lifecycle: it reads the configuration, builds the process-wide resources (the pool and its `Database`, and the shared ports `IdGenerator` and later `Clock`), calls `composeApp`, listens and owns the shutdown (`pool.end()`);
-   - `composition-root.ts` exports `composeApp(deps)`, which receives those already-built resources, builds each context module and the transport adapters from the modules, and returns the app from `createApp`. It reads no environment and never listens.
+   - `composition/composition-root.ts` exports `composeApp(deps)`, which receives those already-built resources, builds each context module and the transport adapters from the modules, and returns the app from `createApp`. It reads no environment and never listens.
 
-   `test-support/` calls the same `composeApp` with the test `Database` and fixed-value ports, so tests never duplicate the wiring.
+   `test-support/` calls the same `composeApp` with the test `Database` and the ports a test needs (a fixed `Clock`, the real `IdGenerator`, so concurrent creations never collide on the id; ADR-019), so tests never duplicate the wiring. The folder has its own subpath import, `#composition/*`, so `test-support/` and endpoint tests import `composeApp` without parent-relative paths.
 
 2. **One PostgreSQL pool per process.** Every entry point that runs in the same process (a REST app and a WebSocket app, for instance) shares that pool. Separate processes have one pool each, and the sum of their `max` values must fit PostgreSQL's `max_connections`.
 
@@ -73,7 +73,7 @@ Inputs to the debate:
 5. **Transport adapters are separate from the module, inside the context.** `contexts/<context>/infrastructure/http/` holds the Express adapter (routers, Zod DTOs and, from `fp-02d`, `requireAuth`). Each adapter is built from the use cases it needs:
 
    ```ts
-   // composition-root.ts
+   // composition/composition-root.ts
    export function composeApp({ database, idGenerator }: AppDeps): Express {
      const identity = identityModuleBuilder({ database, idGenerator });
 
@@ -155,7 +155,7 @@ Grzybek's modules expose the same three methods to the API (`ExecuteCommandAsync
 - **Pro:** one file holds the whole process.
 - **Con:** integration tests need the same app without `listen()` or environment reads, so `test-support/` would repeat the module and adapter wiring, and the copy could drift from production.
 
-**Rejected** by the amendment: `composeApp` takes already-built resources, so production passes the real ones and tests pass the test `Database` and fixed-value ports. Taking the configuration instead was also rejected: tests would have to fabricate an environment and could not inject fixed ports.
+**Rejected** by the amendment: `composeApp` takes already-built resources, so production passes the real ones and tests pass the test `Database` and the ports they need. Taking the configuration instead was also rejected: tests would have to fabricate an environment and could not inject fixed ports.
 
 ### `index.ts` files that build at import time (past experience)
 
