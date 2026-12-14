@@ -1,6 +1,6 @@
 # ADR-015: Express API conventions — one controller per endpoint, explicit error mapping, typed validation
 
-- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint.
+- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint. Amended (2026-12-15): Consequences follow the split of the signup into `fp-02b`–`fp-02d`, which moves login and `/me` to `fp-02e` and `fp-02f`.
 - **Rules:** [`tech-stack.md` §4, HTTP Adapters](../constitution/tech-stack.md#http-adapters-express) and [§6, Testing Strategy](../constitution/tech-stack.md#6-testing-strategy-tdd)
 
 ## Context
@@ -193,15 +193,12 @@ const input = request.body as SignupRequest;
 
 ## Consequences
 
-- `fp-02b`:
-  - writes `http/signup/signup-controller.ts` and `http/signup/signup-request-schema.ts`, and `auth-router.ts` only mounts;
-  - adds the `HttpError` class, renames the body-parser interface to `BodyParserError`, and extends the error body with `message`: malformed JSON becomes `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`, and the validation format `{ "error": "Bad Request", "message": "Validation failed", "details": [...] }`;
-  - exports `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` from their value objects for the schema;
-  - renames `createHealthRouter` to `healthRouterBuilder({ database })`;
-  - replaces `error-handler.spec.ts` and `http-error.spec.ts` with cases in `create-app.test.ts` (oversized body, generic 500) and in the signup integration tests.
-- `fp-02c` adds `http/login/`, and its `401` becomes `{ "error": "Unauthorized", "message": "Invalid credentials" }`. `fp-02d` adds `http/me/`; `requireAuthBuilder` stays a guard file in `http/`.
+- `fp-02b` renames `createHealthRouter` to `healthRouterBuilder({ database })` and the body-parser interface to `BodyParserError`, extends the error body with `message` (malformed JSON becomes `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`), and replaces `error-handler.spec.ts` and `http-error.spec.ts` with cases in `create-app.test.ts` (oversized body, generic 500).
+- `fp-02c` writes `http/signup/signup-controller.ts` and `http/signup/signup-request-schema.ts`, and `auth-router.ts` only mounts. Its schema checks shape only (ADR-017), so the value objects' limits stay unexported, and validation errors answer `{ "error": "Bad Request", "message": "Validation failed", "details": [...] }`.
+- `fp-02d` adds the `HttpError` class, mapped by `errorHandler`, and its first use: the signup controller maps `EmailAlreadyRegisteredError` to `409`.
+- `fp-02e` adds `http/login/`, and its `401` becomes `{ "error": "Unauthorized", "message": "Invalid credentials" }`. `fp-02f` adds `http/me/`; `requireAuthBuilder` stays a guard file in `http/`.
 - `scheduling` endpoints (`fp-03`+) follow the same layout; the first collection endpoint returns `{ data }`, and the first paginated one defines `meta`.
-- Where the password's maximum length lives (domain constant or HTTP-only limit) stays in `fp-02b`'s password policy decision.
+- The password's maximum length is the domain constant `MAX_PASSWORD_LENGTH` (ADR-017).
 
 ## Sources
 
