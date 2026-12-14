@@ -77,9 +77,10 @@ describe('fallback handlers', () => {
 
   it('logs an unexpected error and answers a generic JSON 500', async () => {
     const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const failure = new Error('internal detail');
     const throwingRouter = Router();
     throwingRouter.get('/boom', async () => {
-      throw new Error('internal detail');
+      throw failure;
     });
 
     const response = await request(
@@ -88,6 +89,6 @@ describe('fallback handlers', () => {
 
     expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
     expect(response.body).toEqual({ error: 'Internal Server Error' });
-    expect(log).toHaveBeenCalledWith(expect.stringContaining('internal detail'));
+    expect(log).toHaveBeenCalledWith(failure.stack);
   });
 });
