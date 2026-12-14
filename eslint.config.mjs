@@ -6,8 +6,7 @@ import tseslint from 'typescript-eslint';
 
 const IDENTITY_INTERNALS = {
   regex: '(^|/|#)identity/(domain|application)(/|$)',
-  message:
-    'Only the identity context and the composition root may import its domain or application.',
+  message: 'Only the identity context may import its domain or application.',
 };
 
 const PARENT_RELATIVE = {
@@ -99,7 +98,7 @@ export default tseslint.config(
   },
   {
     files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/contexts/identity/**', 'apps/api/src/server.ts'],
+    ignores: ['apps/api/src/contexts/identity/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
     },
