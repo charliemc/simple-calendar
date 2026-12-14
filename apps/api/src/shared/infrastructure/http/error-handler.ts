@@ -1,9 +1,7 @@
-import { STATUS_CODES } from 'node:http';
-
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
-import { type BodyParserError, isClientError, isInvalidJson } from './http-error.js';
+import { type BodyParserError, isClientError, isInvalidJson, statusText } from './http-error.js';
 
 export function errorHandler(
   error: BodyParserError,
@@ -24,7 +22,7 @@ export function errorHandler(
   }
 
   if (isClientError(error)) {
-    response.status(error.status).json({ error: STATUS_CODES[error.status] ?? 'Bad Request' });
+    response.status(error.status).json({ error: statusText(error.status) });
     return;
   }
 

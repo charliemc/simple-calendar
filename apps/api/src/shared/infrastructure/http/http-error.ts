@@ -1,3 +1,5 @@
+import { STATUS_CODES } from 'node:http';
+
 import { StatusCodes } from 'http-status-codes';
 
 import { isNil } from '#shared/utils/type-checkers.js';
@@ -19,4 +21,8 @@ export function isClientError(
     error.status >= StatusCodes.BAD_REQUEST &&
     error.status < StatusCodes.INTERNAL_SERVER_ERROR
   );
+}
+
+export function statusText(status: number): string {
+  return STATUS_CODES[status] ?? 'Bad Request';
 }
