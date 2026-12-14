@@ -14,7 +14,7 @@ let app: Express;
 
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
-  app = createApp({ database: pgDatabaseBuilder({ pool }) });
+  app = createApp({ database: pgDatabaseBuilder({ pool }), routers: [] });
 });
 
 afterEach(() => {
@@ -39,7 +39,7 @@ describe('GET /health', () => {
     const unreachablePool = createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
 
     const response = await request(
-      createApp({ database: pgDatabaseBuilder({ pool: unreachablePool }) }),
+      createApp({ database: pgDatabaseBuilder({ pool: unreachablePool }), routers: [] }),
     ).get('/health');
 
     expect(response.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);

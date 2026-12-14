@@ -5,7 +5,7 @@ import { createApp } from './shared/infrastructure/http/create-app.js';
 
 const env = loadEnv(process.env);
 const pool = createPool(env.DATABASE_URL);
-const app = createApp({ database: pgDatabaseBuilder({ pool }) });
+const app = createApp({ database: pgDatabaseBuilder({ pool }), routers: [] });
 
 const server = app.listen(env.PORT, (error) => {
   if (error) throw error;
