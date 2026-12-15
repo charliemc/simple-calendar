@@ -12,7 +12,7 @@ export function createPassword(raw: string): Password {
   const length = countCodePoints(raw);
 
   if (length < MIN_PASSWORD_LENGTH || length > MAX_PASSWORD_LENGTH || !PRINTABLE_ASCII.test(raw)) {
-    throw new InvalidPasswordError();
+    throw new InvalidPasswordError(MIN_PASSWORD_LENGTH, MAX_PASSWORD_LENGTH);
   }
 
   return raw as Password;

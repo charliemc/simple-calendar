@@ -1,3 +1,5 @@
+import { InvalidValueError } from '#shared/domain/errors/invalid-value-error.js';
+
 import { InvalidPasswordError } from './errors/invalid-password-error.js';
 import { createPassword } from './password.js';
 
@@ -20,5 +22,22 @@ describe('createPassword', () => {
 
   it.each(['contraseña-larga-1', 'contrasé-larga-12', 'contrasena-😀-123'])('rejects %j', (raw) => {
     expect(() => createPassword(raw)).toThrow(InvalidPasswordError);
+  });
+
+  it('throws an InvalidValueError stating the rule, without the rejected input', () => {
+    function act() {
+      return createPassword('leaked-value');
+    }
+
+    expect(act).toThrow(InvalidValueError);
+    expect(act).toThrow(InvalidPasswordError);
+    expect(act).toThrow(
+      expect.objectContaining({
+        message: 'Password must have between 15 and 128 printable ASCII characters',
+      }),
+    );
+    expect(act).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining('leaked-value') }),
+    );
   });
 });
