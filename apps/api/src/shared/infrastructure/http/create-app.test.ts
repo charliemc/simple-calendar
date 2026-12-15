@@ -8,6 +8,7 @@ import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { createApp } from './create-app.js';
+import { INVALID_JSON_MESSAGE } from './error-handler.js';
 
 let pool: Pool;
 let app: Express;
@@ -74,7 +75,7 @@ describe('fallback handlers', () => {
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body).toEqual({
       error: ReasonPhrases.BAD_REQUEST,
-      message: 'Invalid JSON payload',
+      message: INVALID_JSON_MESSAGE,
     });
   });
 

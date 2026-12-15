@@ -3,7 +3,7 @@ import { StatusCodes } from 'http-status-codes';
 
 import { type BodyParserError, isClientError, isInvalidJson, statusText } from './http-error.js';
 
-const INVALID_JSON_MESSAGE = 'Invalid JSON payload';
+export const INVALID_JSON_MESSAGE = 'Invalid JSON payload';
 
 export function errorHandler(
   error: BodyParserError,

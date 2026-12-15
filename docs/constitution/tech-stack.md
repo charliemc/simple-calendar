@@ -173,7 +173,7 @@ How an endpoint is written inside a context's `infrastructure/http/` (ADR-015, f
   - a collection is `{ "data": [...] }`, plus `"meta"` once pagination exists; never a bare top-level array;
   - an error is `{ "error": "<status text>", "message"?: "<cause>", "details"?: [{ "field", "message" }] }`; a validation error is `400` with `"message": "Validation failed"` and one detail per invalid field, never echoing submitted values;
   - stack traces never appear in a response, in any environment; they go to the log.
-  - the status text always comes from `statusText(status)` (`shared/infrastructure/http/http-error.ts`), which wraps `http-status-codes`' `getReasonPhrase` and returns an empty string for an unknown code; neither production code nor tests write a status text as a literal. Tests expect `ReasonPhrases` constants: the contract is the library's reason phrase for the status, an agreed exception to taking expected values independent of the code.
+  - the status text always comes from `statusText(status)` (`shared/infrastructure/http/http-error.ts`), which wraps `http-status-codes`' `getReasonPhrase` and returns an empty string for an unknown code; neither production code nor tests write a status text as a literal. Tests expect `ReasonPhrases` constants: the contract is the library's reason phrase for the status, an agreed exception to taking expected values independent of the code. Likewise, a fixed response `message` is a constant exported next to its use (`INVALID_JSON_MESSAGE` in `error-handler.ts`), and tests import it.
 
 ### Composition & Wiring
 
