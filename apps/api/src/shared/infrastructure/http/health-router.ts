@@ -3,7 +3,11 @@ import { StatusCodes } from 'http-status-codes';
 
 import type { Database } from '#shared/infrastructure/database/database.js';
 
-export function createHealthRouter(database: Database): Router {
+export interface HealthRouterDeps {
+  database: Database;
+}
+
+export function healthRouterBuilder({ database }: HealthRouterDeps): Router {
   const router = Router();
 
   router.get('/health', async (_request, response) => {
