@@ -12,12 +12,13 @@ import { createApp } from './create-app.js';
 let pool: Pool;
 let app: Express;
 
+/** Mutes `console.error` during an expected log and returns the spy to assert on. */
 function silenceConsoleError() {
   return vi.spyOn(console, 'error').mockImplementation(() => {});
 }
 
+/** Builds a pool whose connections are refused, since nothing listens on port 1. */
 function createUnreachablePool(): Pool {
-  // Nothing listens on port 1, so the connection is refused.
   return createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
 }
 
