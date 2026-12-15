@@ -46,7 +46,7 @@ apps/api/
         ├── create-app.test.ts                       # + 413, + generic 500 through a test-only router
         ├── error-handler.ts                         # malformed JSON → { error, message }
         ├── health-router.ts                         # createHealthRouter → healthRouterBuilder({ database })
-        └── http-error.ts                            # HttpError interface → BodyParserError; predicates
+        └── http-error.ts                            # HttpError interface → BodyParserError; predicates, statusText
 ```
 
 `error-handler.spec.ts` and `http-error.spec.ts` are removed.
@@ -81,10 +81,10 @@ All bodies follow ADR-015: `{ "error": "<status text>", "message"?: "<cause>" }`
 
 Structural changes (the renames and the move to `src/composition/`) follow `tech-stack.md` §6, Refactoring: each one goes in its own `refactor(api):` commit, with the tests green before and after. Moved tests are written before the old ones are deleted, and may pass on their first run.
 
-- [ ] **AC-1 (Malformed JSON):** an integration test in `create-app.test.ts` expects `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`, seen failing before `errorHandler` changes.
-- [ ] **AC-2 (Moved coverage):** `create-app.test.ts` covers the `413` body and the generic `500` (a test-only router passed to `createApp` that throws; the stack is logged, the body has no details). Then `error-handler.spec.ts` and `http-error.spec.ts` are deleted.
-- [ ] **AC-3 (Unchanged behaviour):** the existing `/health` (`200`, and `503` over an unreachable pool) and `404` tests pass unchanged, apart from building the app with `createApp({ database, routers: [] })`.
-- [ ] **AC-4 (Boundaries):** the `src/server.ts` exception is gone from `eslint.config.mjs`, and `shared/**` still imports nothing from `contexts/**`.
-- [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
-- [ ] **AC-6 (Local end-to-end):** `npm run build` and `npm start` boot the API, `GET /health` answers `200`, and `SIGTERM` shuts it down cleanly.
-- [ ] **AC-7 (English-only):** All code, tests, comments and docs are in English.
+- [x] **AC-1 (Malformed JSON):** an integration test in `create-app.test.ts` expects `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`, seen failing before `errorHandler` changes.
+- [x] **AC-2 (Moved coverage):** `create-app.test.ts` covers the `413` body and the generic `500` (a test-only router passed to `createApp` that throws; the stack is logged, the body has no details). Then `error-handler.spec.ts` and `http-error.spec.ts` are deleted.
+- [x] **AC-3 (Unchanged behaviour):** the existing `/health` (`200`, and `503` over an unreachable pool) and `404` tests pass unchanged, apart from building the app with `createApp({ database, routers: [] })`.
+- [x] **AC-4 (Boundaries):** the `src/server.ts` exception is gone from `eslint.config.mjs`, and `shared/**` still imports nothing from `contexts/**`.
+- [x] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
+- [x] **AC-6 (Local end-to-end):** `npm run build` and `npm start` boot the API, `GET /health` answers `200`, and `SIGTERM` shuts it down cleanly.
+- [x] **AC-7 (English-only):** All code, tests, comments and docs are in English.
