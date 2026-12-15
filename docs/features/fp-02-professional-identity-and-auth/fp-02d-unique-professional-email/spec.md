@@ -73,7 +73,7 @@ A duplicate pays one password hash before it is detected: checking before buildi
 
 ### 4.3 `HttpError` and the controller
 
-- `class HttpError extends Error { constructor(readonly status: StatusCodes, message: string) }`. `errorHandler` answers it with its status and `{ "error": "<status text>", "message": "<message>" }`.
+- `class HttpError extends Error { constructor(readonly status: StatusCodes, message: string) }`. `errorHandler` answers it with its status and `{ "error": statusText(status), "message": "<message>" }` (`tech-stack.md` §4, HTTP Adapters).
 - The signup controller maps `EmailAlreadyRegisteredError` explicitly (ADR-015): `throw new HttpError(StatusCodes.CONFLICT, error.message)`.
 - **Response:** `409 Conflict` → `{ "error": "Conflict", "message": "Email is already registered" }`.
 
@@ -90,7 +90,7 @@ Turning `save` into a plain `INSERT` removes the PostgreSQL-only "update by id" 
 - [ ] **AC-1 (Contract):** a contract case shows `save` rejecting with `EmailAlreadyRegisteredError` for a second professional with the same email, run against the in-memory fake (unit) and `PgProfessionalRepository` (integration).
 - [ ] **AC-2 (Command, unit):** with a professional built with `aProfessional` already in the fake, registering the same email (in another casing) throws `EmailAlreadyRegisteredError` and saves nothing.
 - [ ] **AC-3 (`POST /auth/signup` integration):** over real PostgreSQL:
-  - `409 { "error": "Conflict", "message": "Email is already registered" }` for a registered email, including another casing;
+  - `409` for a registered email, including another casing, with the body checked by shape: `{ error: ReasonPhrases.CONFLICT, message: expect.any(String) }`, since the message is the domain error's (`tech-stack.md` §6, Error Assertions);
   - two concurrent signups with the same email (`Promise.all`): one `201`, one `409`, and a single stored row.
 - [ ] **AC-4 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-5 (English-only):** All code, tests, comments and docs are in English.

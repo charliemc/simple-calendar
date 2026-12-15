@@ -111,7 +111,7 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 - **Responses**:
   - `200 OK` → `{ "token": "<jwt>", "tokenType": "Bearer", "expiresAt": "<ISO-8601 UTC>" }`
   - `400 Bad Request` → validation error format (`details[{ field, message }]`, ADR-017): a missing field or a non-string value, and a password over `MAX_PASSWORD_LENGTH`.
-  - `401 Unauthorized` → `{ "error": "Unauthorized", "message": "Invalid credentials" }`. The response is identical for an unknown email and a wrong password.
+  - `401 Unauthorized` → `{ "error": "Unauthorized", "message": "Invalid credentials" }`, its `error` from `statusText` and its `message` from `InvalidCredentialsError`. The response is identical for an unknown email and a wrong password.
 
 ## 5. Edge Cases
 
@@ -141,7 +141,7 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - an input that is not a valid `Email`.
 - [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (built with `aProfessional`, its hash from the `argon2` adapter):
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
-  - an identical `401 { "error": "Unauthorized", "message": "Invalid credentials" }` for an unknown email and for a wrong password;
+  - a `401` for an unknown email and for a wrong password, checked by shape (`{ error: ReasonPhrases.UNAUTHORIZED, message: expect.any(String) }`) and equal to each other;
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
   - `401` for a malformed email, identical to an unknown one.
 - [ ] **AC-5 (Boundaries):** Only `composition/composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter.
