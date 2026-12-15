@@ -3,6 +3,8 @@ import { StatusCodes } from 'http-status-codes';
 
 import { type BodyParserError, isClientError, isInvalidJson, statusText } from './http-error.js';
 
+const INVALID_JSON_MESSAGE = 'Invalid JSON payload';
+
 export function errorHandler(
   error: BodyParserError,
   _request: Request,
@@ -17,7 +19,7 @@ export function errorHandler(
   if (isInvalidJson(error)) {
     response
       .status(StatusCodes.BAD_REQUEST)
-      .json({ error: statusText(StatusCodes.BAD_REQUEST), message: 'Invalid JSON payload' });
+      .json({ error: statusText(StatusCodes.BAD_REQUEST), message: INVALID_JSON_MESSAGE });
     return;
   }
 
