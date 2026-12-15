@@ -1,5 +1,5 @@
 import { type Express, Router } from 'express';
-import { StatusCodes } from 'http-status-codes';
+import { ReasonPhrases, StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 
@@ -62,7 +62,7 @@ describe('fallback handlers', () => {
     const response = await request(app).get('/unknown');
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
-    expect(response.body).toEqual({ error: 'Not Found' });
+    expect(response.body).toEqual({ error: ReasonPhrases.NOT_FOUND });
   });
 
   it('returns a JSON 400 for a malformed JSON body', async () => {
@@ -72,7 +72,10 @@ describe('fallback handlers', () => {
       .send('{bad');
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
-    expect(response.body).toEqual({ error: 'Bad Request', message: 'Invalid JSON payload' });
+    expect(response.body).toEqual({
+      error: ReasonPhrases.BAD_REQUEST,
+      message: 'Invalid JSON payload',
+    });
   });
 
   it('keeps the status text of an oversized body', async () => {
@@ -81,7 +84,7 @@ describe('fallback handlers', () => {
       .send({ value: 'x'.repeat(200 * 1024) });
 
     expect(response.status).toBe(StatusCodes.REQUEST_TOO_LONG);
-    expect(response.body).toEqual({ error: 'Request Entity Too Large' });
+    expect(response.body).toEqual({ error: ReasonPhrases.REQUEST_TOO_LONG });
   });
 
   it('logs an unexpected error and answers a generic JSON 500', async () => {
@@ -97,7 +100,7 @@ describe('fallback handlers', () => {
     ).get('/boom');
 
     expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
-    expect(response.body).toEqual({ error: 'Internal Server Error' });
+    expect(response.body).toEqual({ error: ReasonPhrases.INTERNAL_SERVER_ERROR });
     expect(log).toHaveBeenCalledWith(failure.stack);
   });
 });
