@@ -8,7 +8,7 @@ Second sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It prepares t
 - **The Express conventions of ADR-015** that apply to existing code: `healthRouterBuilder`, the `BodyParserError` name, and the `{ error, message? }` error body.
 - **Shared HTTP behaviour tested through the app**: the unit tests of `errorHandler` and `http-error.ts` move to `create-app.test.ts`.
 
-The only change a client can observe is the malformed-JSON body. The app otherwise behaves as before.
+The only changes a client can observe are the malformed-JSON body and the `413` status text. The app otherwise behaves as before.
 
 **Depends on:** `fp-02a`.
 
@@ -22,6 +22,7 @@ The only change a client can observe is the malformed-JSON body. The app otherwi
 - `createHealthRouter(database)` renamed to `healthRouterBuilder({ database })`.
 - The body-parser interface in `http-error.ts` renamed from `HttpError` to `BodyParserError`. The `HttpError` class arrives with its first use in `fp-02d`.
 - Malformed JSON answered as `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`.
+- Every status text taken from `statusText(status)`, built on `http-status-codes` (`getReasonPhrase`), with an empty string for an unknown code (agreed in review).
 - `create-app.test.ts` gains the oversized body (`413`) and the generic `500`, and `error-handler.spec.ts` and `http-error.spec.ts` are deleted.
 - The ESLint exception for `src/server.ts` in the identity-internals rule is removed, not moved: `composeApp` imports only `#identity/infrastructure/*` (from `fp-02c`), which the rule allows.
 
@@ -68,7 +69,7 @@ All bodies follow ADR-015: `{ "error": "<status text>", "message"?: "<cause>" }`
 | Case                                                 | Status             | Body                                                                      |
 | :--------------------------------------------------- | :----------------- | :------------------------------------------------------------------------ |
 | Malformed JSON                                       | `400`              | `{ "error": "Bad Request", "message": "Invalid JSON payload" }` (changed) |
-| Other body-parser client error (e.g. oversized body) | its status (`413`) | `{ "error": "Payload Too Large" }` (unchanged)                            |
+| Other body-parser client error (e.g. oversized body) | its status (`413`) | `{ "error": "Request Entity Too Large" }` (changed)                       |
 | Unknown route                                        | `404`              | `{ "error": "Not Found" }` (unchanged)                                    |
 | Unexpected error                                     | `500`              | `{ "error": "Internal Server Error" }`, with the stack logged (unchanged) |
 

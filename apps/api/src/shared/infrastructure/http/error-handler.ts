@@ -17,7 +17,7 @@ export function errorHandler(
   if (isInvalidJson(error)) {
     response
       .status(StatusCodes.BAD_REQUEST)
-      .json({ error: 'Bad Request', message: 'Invalid JSON payload' });
+      .json({ error: statusText(StatusCodes.BAD_REQUEST), message: 'Invalid JSON payload' });
     return;
   }
 
@@ -27,5 +27,7 @@ export function errorHandler(
   }
 
   console.error(error.stack ?? error.message);
-  response.status(StatusCodes.INTERNAL_SERVER_ERROR).json({ error: 'Internal Server Error' });
+  response
+    .status(StatusCodes.INTERNAL_SERVER_ERROR)
+    .json({ error: statusText(StatusCodes.INTERNAL_SERVER_ERROR) });
 }

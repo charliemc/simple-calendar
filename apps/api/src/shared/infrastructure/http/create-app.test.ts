@@ -76,7 +76,7 @@ describe('fallback handlers', () => {
       .send({ value: 'x'.repeat(200 * 1024) });
 
     expect(response.status).toBe(StatusCodes.REQUEST_TOO_LONG);
-    expect(response.body).toEqual({ error: 'Payload Too Large' });
+    expect(response.body).toEqual({ error: 'Request Entity Too Large' });
   });
 
   it('logs an unexpected error and answers a generic JSON 500', async () => {

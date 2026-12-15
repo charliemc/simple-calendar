@@ -171,6 +171,7 @@ How an endpoint is written inside a context's `infrastructure/http/` (ADR-015, f
   - a collection is `{ "data": [...] }`, plus `"meta"` once pagination exists; never a bare top-level array;
   - an error is `{ "error": "<status text>", "message"?: "<cause>", "details"?: [{ "field", "message" }] }`; a validation error is `400` with `"message": "Validation failed"` and one detail per invalid field, never echoing submitted values;
   - stack traces never appear in a response, in any environment; they go to the log.
+  - the status text always comes from `statusText(status)` (`shared/infrastructure/http/http-error.ts`), which wraps `http-status-codes`' `getReasonPhrase` and returns an empty string for an unknown code; production code never writes a status text as a literal, while tests keep literals so a library change fails a test.
 
 ### Composition & Wiring
 
