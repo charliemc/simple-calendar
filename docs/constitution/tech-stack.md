@@ -216,6 +216,8 @@ Vitest globals (`describe`, `it`, `expect`, `vi`, hooks) are enabled and test fi
    - Adapters (`pg`, `argon2`, `jose`) are tested against the real library, never against a double of it.
    - **HTTP layer** (ADR-015): each endpoint is tested only through HTTP, over the real context module and the test database: its success, its mapped errors and its validation format. Behaviour shared by every route (404, malformed JSON, oversized body, generic `500`) is tested once through the app in `create-app.test.ts`; the generic `500` through a dedicated test-only router that throws, since `shared/` cannot mount a context's endpoint. Shared HTTP pieces (`errorHandler`, `parseRequest`, `HttpError`) have no unit tests of their own, and routers are never tested with fake use cases.
 
+**Pending decision — test levels:** whether tests split into adapter integration tests (against real components such as PostgreSQL), HTTP contract tests (one endpoint's request and response) and end-to-end flow tests that chain operations (signup → login → `GET /auth/me`). Until it is settled, an HTTP test checks only its endpoint's contract and never reads back what the endpoint stored. To debate after `fp-02e`, once login gives a flow to chain.
+
 ### Test Doubles
 
 The reasoning, the options considered and the sources are in [ADR-011](../adr/0011-test-doubles.md).

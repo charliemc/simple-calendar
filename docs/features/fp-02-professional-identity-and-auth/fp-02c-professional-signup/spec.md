@@ -25,7 +25,7 @@ A duplicate email is not handled yet: it fails on the database's unique constrai
 - Validation pieces in `shared/`: `InvalidValueError`, `ValidationError` with `FieldIssue`, `validateFields`, `parseRequest`, and the `ValidationError` mapping in `errorHandler`.
 - `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`; `createProfessional` aggregates its fields with `validateFields`.
 - `domain/password.ts` (`createPassword`, `InvalidPasswordError`) and `createProfessionalWithPassword`.
-- `PasswordHasher` moved from `application/ports/` to `domain/`.
+- `PasswordHasher` moved from `application/ports/` to `domain/`; `hash` takes a `Password`, so only a validated password can be hashed, while `verify` keeps taking a plain `string`.
 - `RegisterProfessional` command.
 - `identityModuleBuilder({ database, idGenerator })`, `authRouterBuilder({ registerProfessional })`, the signup controller and its request schema.
 - `composeApp({ database, idGenerator })` builds the identity module and mounts its router; `server.ts` builds `randomUuidIdGenerator`.
@@ -193,7 +193,7 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - success saves a professional with the generated id, the normalized email and a hash that verifies the password, and returns `{ id }`;
   - invalid input throws a `ValidationError`, and nothing is saved; its fields are not inspected here.
 - [ ] **AC-5 (`POST /auth/signup` integration):** through the `test-support/` helper over real PostgreSQL:
-  - `201 { id }` with a UUID, the professional stored with its email normalized, and a client-sent `id` ignored;
+  - `201 { id }` with a UUID other than a client-sent `id`. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization and persistence are covered by AC-2 to AC-4;
   - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error` and `message` expected through `ReasonPhrases.BAD_REQUEST` and `VALIDATION_FAILED_MESSAGE`, and `details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.
