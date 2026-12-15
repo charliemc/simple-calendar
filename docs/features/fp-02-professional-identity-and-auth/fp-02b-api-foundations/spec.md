@@ -46,6 +46,7 @@ apps/api/
         ├── create-app.test.ts                       # + 413, + generic 500 through a test-only router
         ├── error-handler.ts                         # malformed JSON → { error, message }
         ├── health-router.ts                         # createHealthRouter → healthRouterBuilder({ database })
+        ├── not-found-handler.ts                     # notFoundHandler: the 404 fallback, out of createApp
         └── http-error.ts                            # HttpError interface → BodyParserError; predicates, statusText
 ```
 
