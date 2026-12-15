@@ -1,3 +1,5 @@
+import { InvalidValueError } from '#shared/domain/errors/invalid-value-error.js';
+
 import { createEmail } from './email.js';
 import { InvalidEmailError } from './errors/invalid-email-error.js';
 
@@ -46,8 +48,19 @@ describe('createEmail', () => {
     expect(() => createEmail(emailOfLength(255))).toThrow(InvalidEmailError);
   });
 
-  it('does not echo the rejected input', () => {
-    expect(() => createEmail('leaked-value')).toThrow(
+  it('throws an InvalidValueError stating the rule, without the rejected input', () => {
+    function act() {
+      return createEmail('leaked-value');
+    }
+
+    expect(act).toThrow(InvalidValueError);
+    expect(act).toThrow(InvalidEmailError);
+    expect(act).toThrow(
+      expect.objectContaining({
+        message: 'Email must be a valid address of at most 254 characters',
+      }),
+    );
+    expect(act).toThrow(
       expect.objectContaining({ message: expect.not.stringContaining('leaked-value') }),
     );
   });
