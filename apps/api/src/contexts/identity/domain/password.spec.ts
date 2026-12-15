@@ -20,6 +20,10 @@ describe('createPassword', () => {
     expect(() => createPassword('a'.repeat(129))).toThrow(InvalidPasswordError);
   });
 
+  it('keeps spaces and symbols, untrimmed', () => {
+    expect(createPassword('  correct horse !@#$%^&*()~  ')).toBe('  correct horse !@#$%^&*()~  ');
+  });
+
   it.each(['contraseña-larga-1', 'contrasé-larga-12', 'contrasena-😀-123'])('rejects %j', (raw) => {
     expect(() => createPassword(raw)).toThrow(InvalidPasswordError);
   });
