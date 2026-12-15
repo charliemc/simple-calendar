@@ -64,7 +64,7 @@ apps/api/src/contexts/identity/
 - **On success**:
   - It sets `res.locals.professionalId: ProfessionalId`, typed through an `Express.Locals` augmentation, and calls `next()`.
   - It is stateless: no database lookup.
-- **On any failure** it returns `401` with `{ "error": "Unauthorized" }` and the header `WWW-Authenticate: Bearer`. Failures include:
+- **On any failure** it returns `401` with `{ "error": "Unauthorized" }` (from `statusText`) and the header `WWW-Authenticate: Bearer`. Failures include:
   - a missing header;
   - a wrong scheme;
   - an empty token;
@@ -109,7 +109,7 @@ apps/api/src/contexts/identity/
 - [ ] **AC-2 (Query service):** Integration tests cover `findProfileById` (found, and not found), and show that the result has exactly `id`, `email` and `name`.
 - [ ] **AC-3 (`requireAuth` + `GET /auth/me` integration):** Against real PostgreSQL:
   - `200 { id, email, name }` with a token obtained from `POST /auth/login`;
-  - `401 { "error": "Unauthorized" }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3;
+  - `401 { error: ReasonPhrases.UNAUTHORIZED }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3;
   - the same `401` for expired, tampered and deleted-professional tokens;
   - `passwordHash` (and the stored hash value) never appears in any response.
 - [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` middleware the composition root hands to their HTTP adapters (lint rule from `fp-02a`).

@@ -64,7 +64,7 @@ apps/api/
     ├── shared/infrastructure/
     │   ├── system/random-uuid-id-generator.ts       # crypto.randomUUID()
     │   └── http/
-    │       ├── error-handler.ts                     # + ValidationError → 400
+    │       ├── error-handler.ts                     # + ValidationError → 400, VALIDATION_FAILED_MESSAGE
     │       └── parse-request.ts                     # parseRequest
     └── contexts/identity/
         ├── domain/
@@ -104,7 +104,8 @@ apps/api/
 - `parseRequest(schema, data)` (`shared/infrastructure/http/parse-request.ts`):
   - returns the parsed, typed data, or throws `ValidationError` with one issue per Zod issue (`field` = the issue path joined with `.`, `message` = Zod's message, which never contains the value);
   - parses an absent body as `{}`.
-- `errorHandler` maps `ValidationError` to:
+- `errorHandler` takes `error: Error` instead of `BodyParserError`: everything the app and its libraries throw is an `Error`, and Express types the parameter as `any`, so `unknown` would add narrowing without a runtime guarantee. `isInvalidJson` and `isClientError` take an `Error` and narrow it to `BodyParserError`.
+- `errorHandler` maps `ValidationError` to the body below. As agreed in `fp-02b` (`tech-stack.md` §4, HTTP Adapters), `error` is `statusText(StatusCodes.BAD_REQUEST)` and `message` is `VALIDATION_FAILED_MESSAGE`, exported from `error-handler.ts` next to `INVALID_JSON_MESSAGE`; tests expect `ReasonPhrases.BAD_REQUEST` and import the constant.
 
 ```json
 {
@@ -122,7 +123,7 @@ apps/api/
   - its length, counted with `countCodePoints`, is between `MIN_PASSWORD_LENGTH = 15` and `MAX_PASSWORD_LENGTH = 128`;
   - every character is printable ASCII or the space (U+0020–U+007E).
 - The password is not trimmed: spaces are characters like any other.
-- The error message states the rule and never contains the password.
+- The error message states the rule and never contains the password: `Password must have between 15 and 128 printable ASCII characters`.
 
 ### 4.4 `createProfessionalWithPassword`
 
@@ -177,8 +178,9 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
 
 - [ ] **AC-1 (IdGenerator, unit):** the `IdGenerator` contract runs against the fixed fake and the adapter; an adapter-only case shows two calls return distinct ids.
 - [ ] **AC-2 (Domain validation, unit):**
-  - `password.spec.ts` covers the length limits (14, 15, 128, 129), the ASCII range (rejecting `ñ`, `é` and an emoji, accepting spaces and symbols) and an error message without the password;
-  - `professional.spec.ts` shows `createProfessional` reporting `email` and `name` together in one `ValidationError`, and the value-object errors being `InvalidValueError`s;
+  - `password.spec.ts` covers the length limits (14, 15, 128, 129) and the ASCII range (rejecting `ñ`, `é` and an emoji, accepting spaces and symbols);
+  - each value-object spec (`email`, `professional-name`, `password`) asserts its error in full: an `InvalidValueError` subclass with the exact message of this spec or of `fp-02a`, written as a literal, and no submitted value in it (`tech-stack.md` §6, Error Assertions);
+  - `professional.spec.ts` shows `createProfessional` reporting `email` and `name` together in one `ValidationError`, checked by its fields only;
   - `createProfessionalWithPassword` reports the three fields together and, when valid, stores a hash the `PasswordHasher` fake verifies against the password.
 
   `validateFields` is tested through these specs, with no spec of its own. Its "other errors propagate" branch cannot be reached from an entity, and stays an accepted gap (ADR-011).
@@ -189,10 +191,10 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - `*.fake.ts`, `*.contract.ts` and `*.mother.ts` are excluded from the build, and importing one from production code fails lint.
 - [ ] **AC-4 (Command, unit):** with the in-memory fakes and the fixed `IdGenerator`:
   - success saves a professional with the generated id, the normalized email and a hash that verifies the password, and returns `{ id }`;
-  - invalid input throws a `ValidationError` listing every invalid field, and nothing is saved.
+  - invalid input throws a `ValidationError`, and nothing is saved; its fields are not inspected here.
 - [ ] **AC-5 (`POST /auth/signup` integration):** through the `test-support/` helper over real PostgreSQL:
   - `201 { id }` with a UUID, the professional stored with its email normalized, and a client-sent `id` ignored;
-  - `400` with every invalid field for invalid values (Edge Case 2), for wrong types and for a missing body;
+  - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error` and `message` expected through `ReasonPhrases.BAD_REQUEST` and `VALIDATION_FAILED_MESSAGE`, and `details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.
 - [ ] **AC-6 (Seed removal):** `seed-professional.ts`, the `seed:professional` script and its README section are gone.

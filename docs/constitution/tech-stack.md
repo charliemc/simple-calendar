@@ -243,6 +243,11 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 
 **Pending decision — property-based testing:** whether invariant-heavy rules, such as slot generation in `scheduling` (no overlaps, alignment, past and 365-day bounds across DST), add `fast-check` property tests alongside example tests. To debate before that phase's spec.
 
+### Error Assertions
+
+- **Value objects are tested in full:** their spec asserts the error class and its exact message, written as a literal taken from the feature spec, plus that no submitted value appears in it. The message is the value object's contract, an agreed exception to [`statusText` and exported constants](#http-adapters-express) for response strings.
+- **Everywhere else, the error type is enough:** entities, use cases and adapters assert the class they throw (`ValidationError`, `EmailAlreadyRegisteredError`, …) without inspecting messages. HTTP tests check the status, the `error` through `ReasonPhrases`, a fixed HTTP-layer `message` through its exported constant, and the fields in `details` when the spec names them. A `message` taken from a domain error (`HttpError(status, error.message)`) is checked by shape only (`expect.any(String)`), and per-field messages are never inspected.
+
 ### Refactoring
 
 Refactoring is not part of the red → green loop: it comes from the `code-review` findings the user accepts, applied during Validation. The loop and the review step are defined by the `sdd-workflow` skill; the reasoning, the options considered and the sources are in [ADR-016](../adr/0016-refactoring-in-the-tdd-loop.md).
