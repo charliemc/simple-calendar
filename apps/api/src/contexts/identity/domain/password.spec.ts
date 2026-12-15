@@ -9,4 +9,12 @@ describe('createPassword', () => {
   it('accepts a password of 15 characters', () => {
     expect(createPassword('a'.repeat(15))).toBe('a'.repeat(15));
   });
+
+  it('accepts a password of 128 characters', () => {
+    expect(createPassword('a'.repeat(128))).toBe('a'.repeat(128));
+  });
+
+  it('rejects a password of 129 characters', () => {
+    expect(() => createPassword('a'.repeat(129))).toThrow(InvalidPasswordError);
+  });
 });
