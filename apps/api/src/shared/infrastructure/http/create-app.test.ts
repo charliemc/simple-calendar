@@ -12,6 +12,11 @@ import { createApp } from './create-app.js';
 let pool: Pool;
 let app: Express;
 
+function createUnreachablePool(): Pool {
+  // Nothing listens on port 1, so the connection is refused.
+  return createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
+}
+
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
   app = createApp({ database: pgDatabaseBuilder({ pool }), routers: [] });
@@ -35,8 +40,7 @@ describe('GET /health', () => {
 
   it('returns 503 without leaking connection details when the database is down', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
-    // Nothing listens on port 1, so the connection is refused.
-    const unreachablePool = createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
+    const unreachablePool = createUnreachablePool();
 
     const response = await request(
       createApp({ database: pgDatabaseBuilder({ pool: unreachablePool }), routers: [] }),
