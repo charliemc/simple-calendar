@@ -12,6 +12,10 @@ import { createApp } from './create-app.js';
 let pool: Pool;
 let app: Express;
 
+function silenceConsoleError() {
+  return vi.spyOn(console, 'error').mockImplementation(() => {});
+}
+
 function createUnreachablePool(): Pool {
   // Nothing listens on port 1, so the connection is refused.
   return createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
@@ -39,7 +43,7 @@ describe('GET /health', () => {
   });
 
   it('returns 503 without leaking connection details when the database is down', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {});
+    silenceConsoleError();
     const unreachablePool = createUnreachablePool();
 
     const response = await request(
@@ -80,7 +84,7 @@ describe('fallback handlers', () => {
   });
 
   it('logs an unexpected error and answers a generic JSON 500', async () => {
-    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const log = silenceConsoleError();
     const failure = new Error('internal detail');
     const throwingRouter = Router();
     throwingRouter.get('/boom', async () => {
