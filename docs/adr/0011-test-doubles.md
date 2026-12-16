@@ -130,10 +130,10 @@ Under this option, use cases would run against PostgreSQL, `argon2` and `jose`, 
 ## Consequences
 
 - `pool.spec.ts` loses its `withTransaction` doubles, and `pool.test.ts` absorbs what only they covered: the returned value, client release and rethrowing the original error. The failing-`ROLLBACK` path is now an accepted, untested gap.
-- `fp-02b`, the first consumer, will:
-  - add the `tsconfig.build.json` exclusion and the ESLint import restriction for `*.fake.ts` and `*.contract.ts`;
-  - write the first fakes and contracts (`ProfessionalRepository`, `PasswordHasher`);
-  - rewrite AC-3 ("in-memory fakes" plus a spy on the dummy hash) under these rules.
+- `fp-02c`, the first consumer (numbered `fp-02b` when this ADR was written):
+  - added the `tsconfig.build.json` exclusion and the ESLint import restriction for `*.fake.ts` and `*.contract.ts`;
+  - wrote the first fakes and contracts (`ProfessionalRepository`, `PasswordHasher`, `IdGenerator`);
+  - rewrote AC-3 ("in-memory fakes" plus a spy on the dummy hash) under these rules.
 - Specs that rely on database guarantees must state integration acceptance criteria for them. For example, the concurrency check for appointments:
   - N simultaneous bookings of the same slot through `Promise.all`;
   - exactly one `201`, the rest `409`;
