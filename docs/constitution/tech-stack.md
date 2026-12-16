@@ -178,7 +178,7 @@ How an endpoint is written inside a context's `infrastructure/http/` (ADR-015, f
 - **Response bodies are always JSON objects:**
   - a single resource is the plain object;
   - a collection is `{ "data": [...] }`, plus `"meta"` once pagination exists; never a bare top-level array;
-  - an error is the `HttpError` inside an `error` wrapper, `{ "error": { "status": <code>, "message": "<cause>", "details"?: [{ "field", "message" }] } }`; a validation error is `400` with `"message": "Validation failed"` and one detail per invalid field, never echoing submitted values;
+  - an error is the `HttpError` inside an `error` wrapper, `{ "error": { "status": <code>, "message": "<cause>", "details"?: [{ "field", "message" }] } }`; a validation error is `400` with `"message": "Validation failed"` (`VALIDATION_FAILED_MESSAGE`) and one detail per invalid field, never echoing submitted values;
   - stack traces and original errors never appear in a response, in any environment; they go to the log.
 
 ### Composition & Wiring
