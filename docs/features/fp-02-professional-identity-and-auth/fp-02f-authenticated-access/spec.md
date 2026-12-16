@@ -117,4 +117,5 @@ apps/api/src/contexts/identity/
 - [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` middleware the composition root hands to their HTTP adapters (lint rule from `fp-02a`).
 - [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
-- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `POST /auth/signup`, then `POST /auth/login` with the same credentials, then `GET /auth/me` with the token. A request without a token gets `401`.
+
+There is no manual local check (ADR-020). Whether signup → login → `GET /auth/me` also gets a chained flow test is settled by the pending decision on test levels (`tech-stack.md` §6), debated after `fp-02e`.

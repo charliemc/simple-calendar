@@ -228,5 +228,4 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - importing `express` in `identity-module.ts` fails lint;
   - only `composition/composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter (checked in review).
 - [ ] **AC-8 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
-- [ ] **AC-9 (Local end-to-end):** with the API running locally, `POST /auth/signup` with valid data answers `201`, and the row is in the development database.
-- [ ] **AC-10 (English-only):** All code, tests, comments and docs are in English.
+- [ ] **AC-9 (English-only):** All code, tests, comments and docs are in English.
