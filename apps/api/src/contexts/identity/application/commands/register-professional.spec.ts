@@ -30,4 +30,24 @@ describe('RegisterProfessional', () => {
     ).rejects.toThrow(ValidationError);
     expect(await professionalRepository.findByEmail(createEmail('owner@example.com'))).toBeNull();
   });
+
+  it('saves the professional with the generated id and a hashed password, and returns its id', async () => {
+    const { registerProfessional, professionalRepository, passwordHasher } = setUp();
+
+    const result = await registerProfessional({
+      name: 'Ada Lovelace',
+      email: ' Owner@Example.com ',
+      password: PASSWORD,
+    });
+
+    expect(result).toEqual({ id: ID });
+    const saved = await professionalRepository.findByEmail(createEmail('owner@example.com'));
+    expect(saved).toEqual({
+      id: ID,
+      email: 'owner@example.com',
+      name: 'Ada Lovelace',
+      passwordHash: expect.any(String),
+    });
+    expect(await passwordHasher.verify(PASSWORD, saved?.passwordHash ?? '')).toBe(true);
+  });
 });

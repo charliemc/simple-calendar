@@ -25,6 +25,7 @@ export interface RegisterProfessionalDeps {
 }
 
 export function registerProfessionalBuilder({
+  professionalRepository,
   passwordHasher,
   idGenerator,
 }: RegisterProfessionalDeps): RegisterProfessional {
@@ -33,6 +34,7 @@ export function registerProfessionalBuilder({
       { id: idGenerator.generate(), ...input },
       passwordHasher,
     );
+    await professionalRepository.save(professional);
     return { id: professional.id };
   };
 }
