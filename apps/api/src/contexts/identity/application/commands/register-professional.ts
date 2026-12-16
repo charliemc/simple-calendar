@@ -31,7 +31,7 @@ export function registerProfessionalBuilder({
 }: RegisterProfessionalDeps): RegisterProfessional {
   return async function registerProfessional(input) {
     const professional = await createProfessionalWithPassword(
-      { id: idGenerator.generate(), ...input },
+      { ...input, id: idGenerator.generate() },
       passwordHasher,
     );
     await professionalRepository.save(professional);
