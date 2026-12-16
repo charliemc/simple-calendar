@@ -81,13 +81,15 @@ describe('fallback handlers', () => {
     });
   });
 
-  it('keeps the status text of an oversized body', async () => {
+  it('answers an oversized body with its status and the parser message', async () => {
     const response = await request(app)
       .post('/anything')
       .send({ value: 'x'.repeat(200 * 1024) });
 
     expect(response.status).toBe(StatusCodes.REQUEST_TOO_LONG);
-    expect(response.body).toEqual({ error: ReasonPhrases.REQUEST_TOO_LONG });
+    expect(response.body).toEqual({
+      error: { status: StatusCodes.REQUEST_TOO_LONG, message: expect.any(String) },
+    });
   });
 
   it('logs an unexpected error and answers a generic JSON 500', async () => {

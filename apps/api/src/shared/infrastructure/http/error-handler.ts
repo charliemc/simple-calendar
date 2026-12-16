@@ -34,7 +34,7 @@ export function errorHandler(
   }
 
   if (isClientError(error)) {
-    response.status(error.status).json({ error: statusText(error.status) });
+    sendHttpError(response, { status: error.status, message: error.message });
     return;
   }
 
