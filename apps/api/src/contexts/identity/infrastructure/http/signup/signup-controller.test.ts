@@ -1,0 +1,47 @@
+import type { Express } from 'express';
+import { StatusCodes } from 'http-status-codes';
+import type { Pool } from 'pg';
+import request from 'supertest';
+
+import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
+import { createPool } from '#shared/infrastructure/database/pool.js';
+import { composeTestApp } from '#test-support/app.js';
+import { testDatabaseUrl } from '#test-support/test-database.js';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+const VALID_BODY = {
+  name: 'Ada Lovelace',
+  email: 'owner@example.com',
+  password: 'correct horse battery staple',
+};
+
+let pool: Pool;
+let app: Express;
+
+beforeAll(() => {
+  pool = createPool(testDatabaseUrl());
+  app = composeTestApp({ database: pgDatabaseBuilder({ pool }) });
+});
+
+beforeEach(async () => {
+  await pool.query('TRUNCATE professionals');
+});
+
+afterAll(async () => {
+  await pool.end();
+});
+
+describe('POST /auth/signup', () => {
+  it('answers 201 with a generated id, ignoring a client-sent one', async () => {
+    const clientId = '0f8fad5b-d9cb-469f-a165-70867728950e';
+
+    const response = await request(app)
+      .post('/auth/signup')
+      .send({ ...VALID_BODY, id: clientId });
+
+    expect(response.status).toBe(StatusCodes.CREATED);
+    expect(response.body).toEqual({ id: expect.stringMatching(UUID_PATTERN) });
+    expect(response.body.id).not.toBe(clientId);
+  });
+});
