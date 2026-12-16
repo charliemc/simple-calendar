@@ -92,4 +92,29 @@ describe('POST /auth/signup', () => {
       { field: 'password', message: expect.any(String) },
     ]);
   });
+
+  it('answers 400 for a password of 129 characters', async () => {
+    const response = await request(app)
+      .post('/auth/signup')
+      .send({ ...VALID_BODY, password: 'a'.repeat(129) });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body.error.details).toEqual([
+      { field: 'password', message: expect.any(String) },
+    ]);
+  });
+
+  it('never echoes a submitted value in a 400', async () => {
+    const submitted = {
+      name: 'leaked-name'.repeat(10),
+      email: 'leaked-email',
+      password: 'leaked-pass',
+    };
+
+    const response = await request(app).post('/auth/signup').send(submitted);
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body.error.details).toHaveLength(3);
+    expect(response.text).not.toMatch(/leaked-(name|email|pass)/);
+  });
 });
