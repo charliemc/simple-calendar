@@ -9,6 +9,7 @@ import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { createApp } from './create-app.js';
 import { INVALID_JSON_MESSAGE } from './error-handler.js';
+import { ROUTE_NOT_FOUND_MESSAGE } from './not-found-handler.js';
 
 let pool: Pool;
 let app: Express;
@@ -63,7 +64,9 @@ describe('fallback handlers', () => {
     const response = await request(app).get('/unknown');
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
-    expect(response.body).toEqual({ error: ReasonPhrases.NOT_FOUND });
+    expect(response.body).toEqual({
+      error: { status: StatusCodes.NOT_FOUND, message: ROUTE_NOT_FOUND_MESSAGE },
+    });
   });
 
   it('returns a JSON 400 for a malformed JSON body', async () => {

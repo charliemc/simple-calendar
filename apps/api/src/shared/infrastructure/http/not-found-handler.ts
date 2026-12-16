@@ -1,8 +1,9 @@
-import type { Request, Response } from 'express';
-import { StatusCodes } from 'http-status-codes';
+import type { NextFunction, Request, Response } from 'express';
 
-import { statusText } from './http-error.js';
+import { notFound } from './http-error.js';
 
-export function notFoundHandler(_request: Request, response: Response): void {
-  response.status(StatusCodes.NOT_FOUND).json({ error: statusText(StatusCodes.NOT_FOUND) });
+export const ROUTE_NOT_FOUND_MESSAGE = 'Route not found';
+
+export function notFoundHandler(_request: Request, _response: Response, next: NextFunction): void {
+  next(notFound(ROUTE_NOT_FOUND_MESSAGE));
 }

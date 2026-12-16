@@ -2,9 +2,22 @@ import { getReasonPhrase, StatusCodes } from 'http-status-codes';
 
 import { isNil } from '#shared/utils/type-checkers.js';
 
+export interface HttpError {
+  status: number;
+  message: string;
+}
+
 export interface BodyParserError extends Error {
   status?: number;
   type?: string;
+}
+
+export function isHttpError(error: Error | HttpError): error is HttpError {
+  return !(error instanceof Error) && !isNil(error.status) && !isNil(error.message);
+}
+
+export function notFound(message: string): HttpError {
+  return { status: StatusCodes.NOT_FOUND, message };
 }
 
 export function isInvalidJson(error: BodyParserError): boolean {

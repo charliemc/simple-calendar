@@ -81,7 +81,7 @@ Inputs to the debate:
 3. **`HttpError` is a plain interface built by status factories, and one central `errorHandler` sends it** (amended 2026-12-16). `HttpError` (`shared/infrastructure/http/http-error.ts`) is `{ status: number; message: string; details?: FieldIssue[] }`. One factory per status builds it (`badRequest(message, details?)`, `notFound(message)`, `conflict(message)`, `unauthorized(message)`, …), each added when a phase first needs it. `message` is the translated error's own `message`; a fixed message is a constant exported next to its use. `errorHandler` turns whatever reaches it into an `HttpError` and answers with its status and the body `{ "error": <HttpError> }`:
    - an `HttpError` as is;
    - a malformed JSON body as `badRequest(INVALID_JSON_MESSAGE)`, since `JSON.parse` messages quote the body;
-   - another body-parser client error (`BodyParserError`, recognized by its `type`) with its status and the library's message;
+   - another body-parser client error (`BodyParserError`) with its status and the library's message;
    - anything else is logged with its stack and answered `500` with `INTERNAL_SERVER_ERROR_MESSAGE`.
 
    The route fallback `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, so a missing route reads apart from a missing resource (`notFound(error.message)` from a controller). (First written: `HttpError` as `class HttpError extends Error`, and `errorHandler` mapping `ValidationError` itself.)

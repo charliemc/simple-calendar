@@ -168,12 +168,12 @@ export async function createProfessionalWithPassword(
 
 ### 4.8 Error responses (ADR-015, amended 2026-12-16)
 
-- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError` (a numeric `status` and a string `message`). This sub-phase adds the factories it uses: `badRequest(message, details?)` and `notFound(message)`.
+- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError`: a plain object, not an `Error`, with a `status` and a `message`, so a body-parser error, which has both, is never taken for one. This sub-phase adds the factories it uses: `badRequest(message, details?)` and `notFound(message)`.
 - `statusText()` is removed: no body carries a status text any more.
 - `errorHandler` takes `error: Error | HttpError` and answers `response.status(httpError.status).json({ error: httpError })`, with `httpError`:
   - the `HttpError` itself;
-  - `badRequest(INVALID_JSON_MESSAGE)` for a malformed JSON body, since `JSON.parse` messages quote the body. This branch runs first: a body-parser error also has a numeric `status` and a `message`;
-  - for another body-parser client error (`BodyParserError`, which `isClientError` now recognizes by its `type`), its status and the library's message;
+  - `badRequest(INVALID_JSON_MESSAGE)` for a malformed JSON body, since `JSON.parse` messages quote the body;
+  - for another body-parser client error (`BodyParserError`), its status and the library's message;
   - for anything else, `500` with `INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong'`, after logging the stack.
 - `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, with `ROUTE_NOT_FOUND_MESSAGE = 'Route not found'`, so a missing route reads apart from a missing resource.
 - Existing responses keep their status and become:
