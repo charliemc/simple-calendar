@@ -1,4 +1,4 @@
-import { getReasonPhrase, StatusCodes } from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 
 import { isNil } from '#shared/utils/type-checkers.js';
 
@@ -36,12 +36,4 @@ export function isClientError(
     error.status >= StatusCodes.BAD_REQUEST &&
     error.status < StatusCodes.INTERNAL_SERVER_ERROR
   );
-}
-
-export function statusText(status: number): string {
-  try {
-    return getReasonPhrase(status);
-  } catch {
-    return '';
-  }
 }
