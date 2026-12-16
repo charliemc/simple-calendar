@@ -44,7 +44,7 @@ export interface CreateProfessionalWithPasswordProps {
 
 export async function createProfessionalWithPassword(
   { id, email, name, password }: CreateProfessionalWithPasswordProps,
-  _passwordHasher: PasswordHasher,
+  passwordHasher: PasswordHasher,
 ): Promise<Professional> {
   const fields = validateFields({
     email: () => createEmail(email),
@@ -52,5 +52,10 @@ export async function createProfessionalWithPassword(
     password: () => createPassword(password),
   });
 
-  return { id: createId(id), email: fields.email, name: fields.name, passwordHash: '' };
+  return {
+    id: createId(id),
+    email: fields.email,
+    name: fields.name,
+    passwordHash: await passwordHasher.hash(fields.password),
+  };
 }

@@ -72,4 +72,20 @@ describe('createProfessionalWithPassword', () => {
       }),
     );
   });
+
+  it('builds the professional with a hash that verifies the password', async () => {
+    const passwordHasher = inMemoryPasswordHasherBuilder();
+
+    const professional = await createProfessionalWithPassword(PROPS_WITH_PASSWORD, passwordHasher);
+
+    expect(professional).toEqual({
+      id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+      email: 'owner@example.com',
+      name: 'Ada Lovelace',
+      passwordHash: expect.any(String),
+    });
+    expect(
+      await passwordHasher.verify('correct horse battery staple', professional.passwordHash),
+    ).toBe(true);
+  });
 });
