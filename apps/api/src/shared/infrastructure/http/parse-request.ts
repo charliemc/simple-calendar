@@ -6,7 +6,7 @@ export function parseRequest<Schema extends z.ZodType>(
   schema: Schema,
   data: unknown,
 ): z.infer<Schema> {
-  const result = schema.safeParse(data);
+  const result = schema.safeParse(data ?? {});
 
   if (!result.success) {
     throw new ValidationError(

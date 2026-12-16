@@ -81,4 +81,15 @@ describe('POST /auth/signup', () => {
       },
     });
   });
+
+  it('answers 400 with the three fields when the body is missing', async () => {
+    const response = await request(app).post('/auth/signup');
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body.error.details).toEqual([
+      { field: 'name', message: expect.any(String) },
+      { field: 'email', message: expect.any(String) },
+      { field: 'password', message: expect.any(String) },
+    ]);
+  });
 });
