@@ -92,7 +92,7 @@ apps/api/
                 ├── auth-router.ts                   # authRouterBuilder({ registerProfessional })
                 └── signup/
                     ├── signup-controller.ts         # signupControllerBuilder({ registerProfessional })
-                    └── signup-request-schema.ts     # signupRequestSchema + SignupRequest
+                    └── signup-request-schema.ts     # signupRequestSchema
 ```
 
 ## 4. Detailed Flows & Contracts
