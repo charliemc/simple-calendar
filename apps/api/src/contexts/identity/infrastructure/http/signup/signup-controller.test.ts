@@ -63,4 +63,22 @@ describe('POST /auth/signup', () => {
       },
     });
   });
+
+  it('answers 400 with a detail per field of the wrong type', async () => {
+    const response = await request(app)
+      .post('/auth/signup')
+      .send({ name: 42, password: VALID_BODY.password });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body).toEqual({
+      error: {
+        status: StatusCodes.BAD_REQUEST,
+        message: expect.any(String),
+        details: [
+          { field: 'name', message: expect.any(String) },
+          { field: 'email', message: expect.any(String) },
+        ],
+      },
+    });
+  });
 });
