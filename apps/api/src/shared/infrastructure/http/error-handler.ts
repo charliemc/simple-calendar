@@ -7,10 +7,10 @@ import {
   isClientError,
   isHttpError,
   isInvalidJson,
-  statusText,
 } from './http-error.js';
 
 export const INVALID_JSON_MESSAGE = 'Invalid JSON payload';
+export const INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong';
 
 export function errorHandler(
   error: Error | HttpError,
@@ -39,9 +39,10 @@ export function errorHandler(
   }
 
   console.error(error.stack ?? error.message);
-  response
-    .status(StatusCodes.INTERNAL_SERVER_ERROR)
-    .json({ error: statusText(StatusCodes.INTERNAL_SERVER_ERROR) });
+  sendHttpError(response, {
+    status: StatusCodes.INTERNAL_SERVER_ERROR,
+    message: INTERNAL_SERVER_ERROR_MESSAGE,
+  });
 }
 
 function sendHttpError(response: Response, httpError: HttpError): void {

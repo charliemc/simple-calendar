@@ -1,5 +1,5 @@
 import { type Express, Router } from 'express';
-import { ReasonPhrases, StatusCodes } from 'http-status-codes';
+import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 
@@ -8,7 +8,7 @@ import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { createApp } from './create-app.js';
-import { INVALID_JSON_MESSAGE } from './error-handler.js';
+import { INTERNAL_SERVER_ERROR_MESSAGE, INVALID_JSON_MESSAGE } from './error-handler.js';
 import { ROUTE_NOT_FOUND_MESSAGE } from './not-found-handler.js';
 
 let pool: Pool;
@@ -105,7 +105,12 @@ describe('fallback handlers', () => {
     ).get('/boom');
 
     expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
-    expect(response.body).toEqual({ error: ReasonPhrases.INTERNAL_SERVER_ERROR });
+    expect(response.body).toEqual({
+      error: {
+        status: StatusCodes.INTERNAL_SERVER_ERROR,
+        message: INTERNAL_SERVER_ERROR_MESSAGE,
+      },
+    });
     expect(log).toHaveBeenCalledWith(failure.stack);
   });
 });
