@@ -1,7 +1,6 @@
 import { InvalidIdError } from '#shared/domain/errors/invalid-id-error.js';
+import { ValidationError } from '#shared/domain/errors/validation-error.js';
 
-import { InvalidEmailError } from './errors/invalid-email-error.js';
-import { InvalidProfessionalNameError } from './errors/invalid-professional-name-error.js';
 import { createProfessional, type CreateProfessionalProps } from './professional.js';
 
 const PROPS: CreateProfessionalProps = {
@@ -25,13 +24,19 @@ describe('createProfessional', () => {
     expect(() => createProfessional({ ...PROPS, id: 'not-a-uuid' })).toThrow(InvalidIdError);
   });
 
-  it('rejects an invalid email', () => {
-    expect(() => createProfessional({ ...PROPS, email: 'not-an-email' })).toThrow(
-      InvalidEmailError,
-    );
-  });
+  it('reports an invalid email and name together in one ValidationError', () => {
+    function act() {
+      return createProfessional({ ...PROPS, email: 'not-an-email', name: ' ' });
+    }
 
-  it('rejects an invalid name', () => {
-    expect(() => createProfessional({ ...PROPS, name: ' ' })).toThrow(InvalidProfessionalNameError);
+    expect(act).toThrow(ValidationError);
+    expect(act).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({ field: 'email' }),
+          expect.objectContaining({ field: 'name' }),
+        ],
+      }),
+    );
   });
 });

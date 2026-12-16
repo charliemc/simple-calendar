@@ -1,5 +1,6 @@
 import { createId } from '#shared/domain/id.js';
 import type { ProfessionalId } from '#shared/domain/professional-id.js';
+import { validateFields } from '#shared/domain/validate-fields.js';
 
 import { createEmail, type Email } from './email.js';
 import { createProfessionalName, type ProfessionalName } from './professional-name.js';
@@ -24,10 +25,10 @@ export function createProfessional({
   name,
   passwordHash,
 }: CreateProfessionalProps): Professional {
-  return {
-    id: createId(id),
-    email: createEmail(email),
-    name: createProfessionalName(name),
-    passwordHash,
-  };
+  const fields = validateFields({
+    email: () => createEmail(email),
+    name: () => createProfessionalName(name),
+  });
+
+  return { id: createId(id), ...fields, passwordHash };
 }
