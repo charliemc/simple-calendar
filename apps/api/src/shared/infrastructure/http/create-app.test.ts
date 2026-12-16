@@ -77,8 +77,7 @@ describe('fallback handlers', () => {
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body).toEqual({
-      error: ReasonPhrases.BAD_REQUEST,
-      message: INVALID_JSON_MESSAGE,
+      error: { status: StatusCodes.BAD_REQUEST, message: INVALID_JSON_MESSAGE },
     });
   });
 

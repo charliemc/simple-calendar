@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
 import {
+  badRequest,
   type HttpError,
   isClientError,
   isHttpError,
@@ -23,14 +24,12 @@ export function errorHandler(
   }
 
   if (isHttpError(error)) {
-    response.status(error.status).json({ error });
+    sendHttpError(response, error);
     return;
   }
 
   if (isInvalidJson(error)) {
-    response
-      .status(StatusCodes.BAD_REQUEST)
-      .json({ error: statusText(StatusCodes.BAD_REQUEST), message: INVALID_JSON_MESSAGE });
+    sendHttpError(response, badRequest(INVALID_JSON_MESSAGE));
     return;
   }
 
@@ -43,4 +42,8 @@ export function errorHandler(
   response
     .status(StatusCodes.INTERNAL_SERVER_ERROR)
     .json({ error: statusText(StatusCodes.INTERNAL_SERVER_ERROR) });
+}
+
+function sendHttpError(response: Response, httpError: HttpError): void {
+  response.status(httpError.status).json({ error: httpError });
 }

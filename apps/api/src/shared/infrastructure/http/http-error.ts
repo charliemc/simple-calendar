@@ -16,6 +16,10 @@ export function isHttpError(error: Error | HttpError): error is HttpError {
   return !(error instanceof Error) && !isNil(error.status) && !isNil(error.message);
 }
 
+export function badRequest(message: string): HttpError {
+  return { status: StatusCodes.BAD_REQUEST, message };
+}
+
 export function notFound(message: string): HttpError {
   return { status: StatusCodes.NOT_FOUND, message };
 }
