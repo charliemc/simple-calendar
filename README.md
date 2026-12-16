@@ -28,6 +28,14 @@ The API listens on port 3000 by default:
 curl http://localhost:3000/health
 ```
 
+Sign up a professional (passwords need 15 to 128 printable ASCII characters); the response is `201` with the new id:
+
+```bash
+curl -X POST http://localhost:3000/auth/signup \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "Ada Lovelace", "email": "ada@example.com", "password": "correct horse battery" }'
+```
+
 ## Scripts
 
 | Command                    | Description                                        |
