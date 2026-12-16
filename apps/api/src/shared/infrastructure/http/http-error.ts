@@ -7,13 +7,13 @@ export interface HttpError {
   message: string;
 }
 
-export interface BodyParserError extends Error {
-  status?: number;
-  type?: string;
-}
-
 export function isHttpError(error: Error | HttpError): error is HttpError {
   return !(error instanceof Error) && !isNil(error.status) && !isNil(error.message);
+}
+
+/** For a status decided outside our code, such as a library's error; otherwise use a named factory. */
+export function httpError(status: number, message: string): HttpError {
+  return { status, message };
 }
 
 export function badRequest(message: string): HttpError {
@@ -22,18 +22,4 @@ export function badRequest(message: string): HttpError {
 
 export function notFound(message: string): HttpError {
   return { status: StatusCodes.NOT_FOUND, message };
-}
-
-export function isInvalidJson(error: BodyParserError): boolean {
-  return error.type === 'entity.parse.failed';
-}
-
-export function isClientError(
-  error: BodyParserError,
-): error is BodyParserError & { status: number } {
-  return (
-    !isNil(error.status) &&
-    error.status >= StatusCodes.BAD_REQUEST &&
-    error.status < StatusCodes.INTERNAL_SERVER_ERROR
-  );
 }

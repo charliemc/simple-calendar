@@ -2,6 +2,7 @@ import express, { type Express, type Router } from 'express';
 
 import type { Database } from '#shared/infrastructure/database/database.js';
 
+import { bodyParserErrorHandler } from './body-parser-error-handler.js';
 import { errorHandler } from './error-handler.js';
 import { healthRouterBuilder } from './health-router.js';
 import { notFoundHandler } from './not-found-handler.js';
@@ -17,6 +18,7 @@ export function createApp({
 
   app.disable('x-powered-by');
   app.use(express.json());
+  app.use(bodyParserErrorHandler);
   app.use(healthRouterBuilder({ database }));
   routers.forEach((router) => app.use(router));
   app.use(notFoundHandler);

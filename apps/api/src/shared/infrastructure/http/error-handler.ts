@@ -1,15 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
-import {
-  badRequest,
-  type HttpError,
-  isClientError,
-  isHttpError,
-  isInvalidJson,
-} from './http-error.js';
+import { type HttpError, httpError, isHttpError } from './http-error.js';
 
-export const INVALID_JSON_MESSAGE = 'Invalid JSON payload';
 export const INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong';
 
 export function errorHandler(
@@ -24,27 +17,12 @@ export function errorHandler(
   }
 
   if (isHttpError(error)) {
-    sendHttpError(response, error);
-    return;
-  }
-
-  if (isInvalidJson(error)) {
-    sendHttpError(response, badRequest(INVALID_JSON_MESSAGE));
-    return;
-  }
-
-  if (isClientError(error)) {
-    sendHttpError(response, { status: error.status, message: error.message });
+    response.status(error.status).json({ error });
     return;
   }
 
   console.error(error.stack ?? error.message);
-  sendHttpError(response, {
-    status: StatusCodes.INTERNAL_SERVER_ERROR,
-    message: INTERNAL_SERVER_ERROR_MESSAGE,
+  response.status(StatusCodes.INTERNAL_SERVER_ERROR).json({
+    error: httpError(StatusCodes.INTERNAL_SERVER_ERROR, INTERNAL_SERVER_ERROR_MESSAGE),
   });
-}
-
-function sendHttpError(response: Response, httpError: HttpError): void {
-  response.status(httpError.status).json({ error: httpError });
 }

@@ -78,11 +78,10 @@ Inputs to the debate:
 
    There are no shared mapping helpers or tables: when signup and login both map `ValidationError`, both say so. (First written: controllers mapped business errors only, with `throw new HttpError(status, message)`, and never called `next`.)
 
-3. **`HttpError` is a plain interface built by status factories, and one central `errorHandler` sends it** (amended 2026-12-16). `HttpError` (`shared/infrastructure/http/http-error.ts`) is `{ status: number; message: string; details?: FieldIssue[] }`. One factory per status builds it (`badRequest(message, details?)`, `notFound(message)`, `conflict(message)`, `unauthorized(message)`, …), each added when a phase first needs it. `message` is the translated error's own `message`; a fixed message is a constant exported next to its use. `errorHandler` turns whatever reaches it into an `HttpError` and answers with its status and the body `{ "error": <HttpError> }`:
-   - an `HttpError` as is;
-   - a malformed JSON body as `badRequest(INVALID_JSON_MESSAGE)`, since `JSON.parse` messages quote the body;
-   - another body-parser client error (`BodyParserError`) with its status and the library's message;
-   - anything else is logged with its stack and answered `500` with `INTERNAL_SERVER_ERROR_MESSAGE`.
+3. **`HttpError` is a plain interface built by status factories, and one central `errorHandler` sends it** (amended 2026-12-16). `HttpError` (`shared/infrastructure/http/http-error.ts`) is `{ status: number; message: string; details?: FieldIssue[] }`. One factory per status builds it (`badRequest(message, details?)`, `notFound(message)`, `conflict(message)`, `unauthorized(message)`, …), each added when a phase first needs it. `message` is the translated error's own `message`; a fixed message is a constant exported next to its use. Errors are translated into an `HttpError` where they are known, and `errorHandler` only sends them, with their status and the body `{ "error": <HttpError> }`:
+   - controllers translate the domain errors they know (decision 2);
+   - `bodyParserErrorHandler`, mounted right after `express.json()` so it sees only the parser's errors, translates a malformed JSON body as `badRequest(INVALID_JSON_MESSAGE)`, since `JSON.parse` messages quote the body, and another client error (`BodyParserError`) as `httpError(status, message)` with the library's status and message. `httpError` is only for a status decided outside our code;
+   - `errorHandler` sends an `HttpError` as is, and logs anything else with its stack and answers `500` with `INTERNAL_SERVER_ERROR_MESSAGE`.
 
    The route fallback `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, so a missing route reads apart from a missing resource (`notFound(error.message)` from a controller). (First written: `HttpError` as `class HttpError extends Error`, and `errorHandler` mapping `ValidationError` itself.)
 
@@ -206,7 +205,8 @@ Implementing `fp-02c` showed that the agreed error handling was not the one the 
 
 - **Adopted:** `HttpError` as a plain interface built by status factories; controllers that `try/catch` and pass `next(badRequest(error.message))` for each error they know and `next(error)` for the rest; one body shape for every error, carrying its status code.
 - **Changed from the earlier backend:** the body is wrapped in `{ "error": … }` and drops the status text, the factories are camelCase, the original error never reaches a response (in any environment), and `details` carries the per-field issues of ADR-017.
-- **Not adopted yet:** the chain of error middlewares (`serverErrorHandler`, `errorStatusHandler`, a logger middleware); one `errorHandler` still does that work. Its Joi validation middleware does not apply: `parseRequest` runs in the controller (decision 4).
+- **Adopted in review:** translating library errors in their own middleware, like the earlier backend's `joiErrorHandler`: `bodyParserErrorHandler` translates the body-parser's errors, so `errorHandler` only sends an `HttpError` or the generic `500`.
+- **Not adopted yet:** the rest of the chain of error middlewares (`serverErrorHandler`, `errorStatusHandler`, a logger middleware); `errorHandler` still does that work. Its Joi validation middleware does not apply: `parseRequest` runs in the controller (decision 4).
 - **Dropped:** `statusText()` and the `ReasonPhrases` expectations in tests (`fp-02b`), since no body carries a status text any more.
 
 ## Consequences

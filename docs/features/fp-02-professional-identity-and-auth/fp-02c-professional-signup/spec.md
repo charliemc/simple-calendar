@@ -24,7 +24,7 @@ A duplicate email is not handled yet: it fails on the database's unique constrai
 
 - `IdGenerator`: port, `randomUuidIdGenerator` adapter, `fixed-id-generator.fake.ts` and `id-generator.contract.ts`.
 - Validation pieces in `shared/`: `InvalidValueError`, `ValidationError` with `FieldIssue`, `validateFields` and `parseRequest`.
-- Error responses in `shared/infrastructure/http/` (4.8): the `HttpError` interface with `isHttpError`, `badRequest` and `notFound`; `errorHandler` and `notFoundHandler` answering the new body; `statusText()` removed.
+- Error responses in `shared/infrastructure/http/` (4.8): the `HttpError` interface with `isHttpError`, `badRequest` and `notFound`; `bodyParserErrorHandler`, `errorHandler` and `notFoundHandler` answering the new body; `statusText()` removed.
 - `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`; `createProfessional` aggregates its fields with `validateFields`.
 - `domain/password.ts` (`createPassword`, `InvalidPasswordError`) and `createProfessionalWithPassword`.
 - `PasswordHasher` moved from `application/ports/` to `domain/`; `hash` takes a `Password`, so only a validated password can be hashed, while `verify` keeps taking a plain `string`.
@@ -168,13 +168,13 @@ export async function createProfessionalWithPassword(
 
 ### 4.8 Error responses (ADR-015, amended 2026-12-16)
 
-- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError`: a plain object, not an `Error`, with a `status` and a `message`, so a body-parser error, which has both, is never taken for one. This sub-phase adds the factories it uses: `badRequest(message, details?)` and `notFound(message)`.
+- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError`: a plain object, not an `Error`, with a `status` and a `message`, so a body-parser error, which has both, is never taken for one. This sub-phase adds the factories it uses: `badRequest(message, details?)`, `notFound(message)`, and `httpError(status, message)` for a status decided outside our code.
 - `statusText()` is removed: no body carries a status text any more.
-- `errorHandler` takes `error: Error | HttpError` and answers `response.status(httpError.status).json({ error: httpError })`, with `httpError`:
-  - the `HttpError` itself;
+- `bodyParserErrorHandler`, mounted right after `express.json()` so it sees only the parser's errors, passes on:
   - `badRequest(INVALID_JSON_MESSAGE)` for a malformed JSON body, since `JSON.parse` messages quote the body;
-  - for another body-parser client error (`BodyParserError`), its status and the library's message;
-  - for anything else, `500` with `INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong'`, after logging the stack.
+  - `httpError(status, message)` for another body-parser client error (`BodyParserError`), with the library's status and message;
+  - any other error as is.
+- `errorHandler` takes `error: Error | HttpError` and answers `{ "error": <HttpError> }` with its status: the `HttpError` as is, and for anything else `500` with `INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong'`, after logging the stack.
 - `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, with `ROUTE_NOT_FOUND_MESSAGE = 'Route not found'`, so a missing route reads apart from a missing resource.
 - Existing responses keep their status and become:
 

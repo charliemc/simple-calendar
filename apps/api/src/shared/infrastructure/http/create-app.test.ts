@@ -7,8 +7,9 @@ import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.j
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
+import { INVALID_JSON_MESSAGE } from './body-parser-error-handler.js';
 import { createApp } from './create-app.js';
-import { INTERNAL_SERVER_ERROR_MESSAGE, INVALID_JSON_MESSAGE } from './error-handler.js';
+import { INTERNAL_SERVER_ERROR_MESSAGE } from './error-handler.js';
 import { ROUTE_NOT_FOUND_MESSAGE } from './not-found-handler.js';
 
 let pool: Pool;
