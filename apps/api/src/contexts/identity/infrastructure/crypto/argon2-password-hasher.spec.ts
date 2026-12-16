@@ -1,7 +1,9 @@
+import { createPassword } from '#identity/domain/password.js';
+
 import { argon2PasswordHasherBuilder } from './argon2-password-hasher.js';
 
 const hasher = argon2PasswordHasherBuilder();
-const PASSWORD = 'correct horse battery staple';
+const PASSWORD = createPassword('correct horse battery staple');
 
 describe('Argon2PasswordHasher', () => {
   it('verifies a password against its own hash', async () => {
