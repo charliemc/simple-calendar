@@ -1,6 +1,6 @@
 # ADR-017: Validation — shape at the boundary, rules aggregated in the domain
 
-- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only; validation errors are mapped centrally).
+- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day).
 - **Rules:** [`tech-stack.md` §4, Ports & Code Style, Validation Separation Rule and HTTP Adapters](../constitution/tech-stack.md#4-architecture--validation-boundaries-appsapi)
 
 ## Context
@@ -82,20 +82,22 @@ Inputs to the debate:
 
    `PasswordHasher` moves to `domain/password-hasher.ts`, the innermost layer that consumes it, with its fake and contract. The synchronous `createProfessional` stays for rebuilding an entity from a stored hash (row mapper, mother).
 
-5. **One error, one format, mapped centrally.** `parseRequest` throws the same `ValidationError` when Zod rejects a type, with `field` set to the issue's path joined with `.` and Zod's message, which does not echo the value. `RequestValidationError` is not created. `errorHandler` maps `ValidationError` to:
+5. **One error, one format, mapped by each controller** (amended 2026-12-16). `parseRequest` throws the same `ValidationError` when Zod rejects a type, with `field` set to the issue's path joined with `.` and Zod's message, which does not echo the value. `RequestValidationError` is not created. `ValidationError` carries its own message, `Validation failed`, and each controller maps it like any other error it knows, with `next(badRequest(error.message, error.issues))` (ADR-015 decision 2). The response is:
 
    ```json
    {
-     "error": "Bad Request",
-     "message": "Validation failed",
-     "details": [
-       { "field": "email", "message": "Email must be a valid address of at most 254 characters" },
-       { "field": "name", "message": "Professional name must have between 1 and 100 characters" }
-     ]
+     "error": {
+       "status": 400,
+       "message": "Validation failed",
+       "details": [
+         { "field": "email", "message": "Email must be a valid address of at most 254 characters" },
+         { "field": "name", "message": "Professional name must have between 1 and 100 characters" }
+       ]
+     }
    }
    ```
 
-   Controllers do not map validation errors. They map business errors only (`EmailAlreadyRegisteredError` → `409`, ADR-018), as ADR-015 decision 2 requires.
+   (First written: `errorHandler` mapped `ValidationError` centrally to `{ "error": "Bad Request", "message": "Validation failed", "details": [...] }`, and controllers mapped business errors only.)
 
 6. **Password policy** (`domain/password.ts`, `createPassword`):
    - between `MIN_PASSWORD_LENGTH = 15` and `MAX_PASSWORD_LENGTH = 128` characters, counted with `countCodePoints`;
@@ -151,7 +153,7 @@ const professional = createProfessional({ id, email, name, passwordHash });
 - **Pro:** literal ADR-015: every error an endpoint answers is visible in its controller.
 - **Con:** the mapping is identical in every endpoint and decides nothing endpoint-specific, like the Zod errors `errorHandler` already handles.
 
-**Rejected.** Controllers keep the explicit mapping of business errors, where each endpoint does decide.
+**Rejected** at first, in favour of a central mapping. **Adopted on 2026-12-16**, when the user chose the error handling of their earlier backend (ADR-015, amendment of that date): every error a controller knows is mapped the same way, so a controller reads as the full list of errors its endpoint answers.
 
 ### Unicode passwords counted in code points, or in graphemes
 
@@ -163,7 +165,7 @@ const professional = createProfessional({ id, email, name, passwordHash });
 
 ## Consequences
 
-- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the `errorHandler` mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`. `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects.
+- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`. `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects.
 - `fp-02e` (login): its schema checks types only; the command rejects a password over `MAX_PASSWORD_LENGTH` before verifying, without applying the minimum.
 - Every later command that builds several value objects outside an entity uses `validateFields` too, and every request schema checks shape only.
 - A request with a wrong type is answered by Zod before the domain runs, so a client can see type errors first and rule errors on the next submission. The domain cannot validate a number as an email.

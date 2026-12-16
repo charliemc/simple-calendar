@@ -8,7 +8,8 @@ The tracer bullet runs through the whole chain: HTTP → Zod (shape) → `Regist
 
 `POST /auth/signup` is the project's first real endpoint, so this sub-phase also creates the pieces every later endpoint reuses:
 
-- **Validation** (ADR-017): Zod checks shape only, entities report every invalid field at once through `ValidationError`, and `errorHandler` maps it centrally.
+- **Validation** (ADR-017): Zod checks shape only, entities report every invalid field at once through `ValidationError`, and the controller maps it to `400`.
+- **Error responses** (ADR-015, amended 2026-12-16): the `HttpError` interface and its status factories, controllers that map every error they know with `next`, and one error body, `{ "error": { status, message, details? } }`, which every existing error response adopts.
 - **Entity ids** (ADR-019): the `IdGenerator` port and its UUID v4 adapter.
 - **The first context module and HTTP adapter** (ADR-014, ADR-015), wired by `composeApp`.
 - **The first fakes, contracts and mother** (ADR-011, ADR-013), and the build and lint rules that keep them out of production code.
@@ -22,7 +23,8 @@ A duplicate email is not handled yet: it fails on the database's unique constrai
 ### In Scope
 
 - `IdGenerator`: port, `randomUuidIdGenerator` adapter, `fixed-id-generator.fake.ts` and `id-generator.contract.ts`.
-- Validation pieces in `shared/`: `InvalidValueError`, `ValidationError` with `FieldIssue`, `validateFields`, `parseRequest`, and the `ValidationError` mapping in `errorHandler`.
+- Validation pieces in `shared/`: `InvalidValueError`, `ValidationError` with `FieldIssue`, `validateFields` and `parseRequest`.
+- Error responses in `shared/infrastructure/http/` (4.8): the `HttpError` interface with `isHttpError`, `badRequest` and `notFound`; `errorHandler` and `notFoundHandler` answering the new body; `statusText()` removed.
 - `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`; `createProfessional` aggregates its fields with `validateFields`.
 - `domain/password.ts` (`createPassword`, `InvalidPasswordError`) and `createProfessionalWithPassword`.
 - `PasswordHasher` moved from `application/ports/` to `domain/`; `hash` takes a `Password`, so only a validated password can be hashed, while `verify` keeps taking a plain `string`.
@@ -64,7 +66,9 @@ apps/api/
     ├── shared/infrastructure/
     │   ├── system/random-uuid-id-generator.ts       # crypto.randomUUID()
     │   └── http/
-    │       ├── error-handler.ts                     # + ValidationError → 400, VALIDATION_FAILED_MESSAGE
+    │       ├── http-error.ts                        # HttpError, isHttpError, badRequest, notFound; − statusText
+    │       ├── error-handler.ts                     # everything as { error: HttpError }, INTERNAL_SERVER_ERROR_MESSAGE
+    │       ├── not-found-handler.ts                 # next(notFound(ROUTE_NOT_FOUND_MESSAGE))
     │       └── parse-request.ts                     # parseRequest
     └── contexts/identity/
         ├── domain/
@@ -104,16 +108,17 @@ apps/api/
 - `parseRequest(schema, data)` (`shared/infrastructure/http/parse-request.ts`):
   - returns the parsed, typed data, or throws `ValidationError` with one issue per Zod issue (`field` = the issue path joined with `.`, `message` = Zod's message, which never contains the value);
   - parses an absent body as `{}`.
-- `errorHandler` takes `error: Error` instead of `BodyParserError`: everything the app and its libraries throw is an `Error`, and Express types the parameter as `any`, so `unknown` would add narrowing without a runtime guarantee. `isInvalidJson` and `isClientError` take an `Error` and narrow it to `BodyParserError`.
-- `errorHandler` maps `ValidationError` to the body below. As agreed in `fp-02b` (`tech-stack.md` §4, HTTP Adapters), `error` is `statusText(StatusCodes.BAD_REQUEST)` and `message` is `VALIDATION_FAILED_MESSAGE`, exported from `error-handler.ts` next to `INVALID_JSON_MESSAGE`; tests expect `ReasonPhrases.BAD_REQUEST` and import the constant.
+- `ValidationError(issues)` carries the message `Validation failed` and its `issues: FieldIssue[]`. The signup controller maps it (4.7), so the response reads:
 
 ```json
 {
-  "error": "Bad Request",
-  "message": "Validation failed",
-  "details": [
-    { "field": "email", "message": "Email must be a valid address of at most 254 characters" }
-  ]
+  "error": {
+    "status": 400,
+    "message": "Validation failed",
+    "details": [
+      { "field": "email", "message": "Email must be a valid address of at most 254 characters" }
+    ]
+  }
 }
 ```
 
@@ -156,10 +161,29 @@ export async function createProfessionalWithPassword(
 ### 4.7 `POST /auth/signup`
 
 - **Request schema (Zod, shape only):** `z.object({ name: z.string(), email: z.string(), password: z.string() })`. Unknown keys, including any `id`, are stripped.
-- **Controller:** `parseRequest` on its first line, then `registerProfessional`, then `201`. It maps no error in this sub-phase: `ValidationError` is mapped centrally.
+- **Controller:** one `try/catch` (ADR-015, amended 2026-12-16). Inside, `parseRequest` on its first line, then `registerProfessional`, then `201`. It maps `ValidationError` with `next(badRequest(error.message, error.issues))` and passes anything else on with `next(error)`.
 - **Responses:**
   - `201 Created` → `{ "id": "<uuid>" }`.
   - `400 Bad Request` → the validation format (4.2), from Zod (wrong or missing types) or from the domain (every invalid field).
+
+### 4.8 Error responses (ADR-015, amended 2026-12-16)
+
+- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError` (a numeric `status` and a string `message`). This sub-phase adds the factories it uses: `badRequest(message, details?)` and `notFound(message)`.
+- `statusText()` is removed: no body carries a status text any more.
+- `errorHandler` takes `error: Error | HttpError` and answers `response.status(httpError.status).json({ error: httpError })`, with `httpError`:
+  - the `HttpError` itself;
+  - `badRequest(INVALID_JSON_MESSAGE)` for a malformed JSON body, since `JSON.parse` messages quote the body. This branch runs first: a body-parser error also has a numeric `status` and a `message`;
+  - for another body-parser client error (`BodyParserError`, which `isClientError` now recognizes by its `type`), its status and the library's message;
+  - for anything else, `500` with `INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong'`, after logging the stack.
+- `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, with `ROUTE_NOT_FOUND_MESSAGE = 'Route not found'`, so a missing route reads apart from a missing resource.
+- Existing responses keep their status and become:
+
+| Case                | Body                                                                    |
+| :------------------ | :---------------------------------------------------------------------- |
+| Unknown route       | `{ "error": { "status": 404, "message": "Route not found" } }`          |
+| Malformed JSON body | `{ "error": { "status": 400, "message": "Invalid JSON payload" } }`     |
+| Oversized body      | `{ "error": { "status": 413, "message": "request entity too large" } }` |
+| Unexpected error    | `{ "error": { "status": 500, "message": "Something went wrong" } }`     |
 
 ## 5. Edge Cases
 
@@ -194,9 +218,10 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - invalid input throws a `ValidationError`, and nothing is saved; its fields are not inspected here.
 - [ ] **AC-5 (`POST /auth/signup` integration):** through the `test-support/` helper over real PostgreSQL:
   - `201 { id }` with a UUID other than a client-sent `id`. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization and persistence are covered by AC-2 to AC-4;
-  - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error` and `message` expected through `ReasonPhrases.BAD_REQUEST` and `VALIDATION_FAILED_MESSAGE`, and `details` checked by the fields that failed, not by their messages;
+  - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error.status` expected through `StatusCodes.BAD_REQUEST`, `error.message` by shape (it is the `ValidationError`'s), and `error.details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.
+- [ ] **AC-5a (Error responses, integration):** `create-app.test.ts` shows the bodies of 4.8 for an unknown route, a malformed JSON body, an oversized body and an unexpected error: `status` through `StatusCodes`, fixed messages through `ROUTE_NOT_FOUND_MESSAGE`, `INVALID_JSON_MESSAGE` and `INTERNAL_SERVER_ERROR_MESSAGE`, and the oversized body's message by shape.
 - [ ] **AC-6 (Seed removal):** `seed-professional.ts`, the `seed:professional` script and its README section are gone.
 - [ ] **AC-7 (Boundaries):**
   - `shared/**` imports nothing from `contexts/**`;

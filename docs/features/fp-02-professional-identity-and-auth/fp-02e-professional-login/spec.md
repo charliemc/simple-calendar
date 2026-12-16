@@ -8,7 +8,7 @@ Fifth sub-phase of `fp-02` (see [`overview.md`](../overview.md)). A signed-up `P
 
 The tracer bullet runs through the whole chain: HTTP → Zod validation → `AuthenticateProfessional` command → repository → `argon2id` → token issuance.
 
-It reuses what `fp-02b`–`fp-02d` established: `composeApp`, `createApp({ database, routers })`, the identity module, `ValidationError` and its format (ADR-017), `HttpError`, and the `ProfessionalRepository` and `PasswordHasher` fakes and contracts.
+It reuses what `fp-02b`–`fp-02d` established: `composeApp`, `createApp({ database, routers })`, the identity module, `ValidationError` and its format (ADR-017), `HttpError` and its factories (ADR-015), and the `ProfessionalRepository` and `PasswordHasher` fakes and contracts.
 
 **Depends on:** `fp-02d`.
 
@@ -111,7 +111,7 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 - **Responses**:
   - `200 OK` → `{ "token": "<jwt>", "tokenType": "Bearer", "expiresAt": "<ISO-8601 UTC>" }`
   - `400 Bad Request` → validation error format (`details[{ field, message }]`, ADR-017): a missing field or a non-string value, and a password over `MAX_PASSWORD_LENGTH`.
-  - `401 Unauthorized` → `{ "error": "Unauthorized", "message": "Invalid credentials" }`, its `error` from `statusText` and its `message` from `InvalidCredentialsError`. The response is identical for an unknown email and a wrong password.
+  - `401 Unauthorized` → `{ "error": { "status": 401, "message": "Invalid credentials" } }`, built by a new `unauthorized(message)` factory with the message of `InvalidCredentialsError` (`next(unauthorized(error.message))`). The response is identical for an unknown email and a wrong password.
 
 ## 5. Edge Cases
 
@@ -141,7 +141,7 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - an input that is not a valid `Email`.
 - [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, with a professional saved through `PgProfessionalRepository` (built with `aProfessional`, its hash from the `argon2` adapter):
   - `200` with `{ token, tokenType: "Bearer", expiresAt }` for valid credentials, including a mixed-case email;
-  - a `401` for an unknown email and for a wrong password, checked by shape (`{ error: ReasonPhrases.UNAUTHORIZED, message: expect.any(String) }`) and equal to each other;
+  - a `401` for an unknown email and for a wrong password, checked by shape (`{ error: { status: StatusCodes.UNAUTHORIZED, message: expect.any(String) } }`) and equal to each other;
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
   - `401` for a malformed email, identical to an unknown one.
 - [ ] **AC-5 (Boundaries):** Only `composition/composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter.
