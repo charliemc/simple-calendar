@@ -3,6 +3,8 @@ import type { ProfessionalId } from '#shared/domain/professional-id.js';
 import { validateFields } from '#shared/domain/validate-fields.js';
 
 import { createEmail, type Email } from './email.js';
+import { createPassword } from './password.js';
+import type { PasswordHasher } from './password-hasher.js';
 import { createProfessionalName, type ProfessionalName } from './professional-name.js';
 
 export interface Professional {
@@ -31,4 +33,24 @@ export function createProfessional({
   });
 
   return { id: createId(id), ...fields, passwordHash };
+}
+
+export interface CreateProfessionalWithPasswordProps {
+  id: string;
+  email: string;
+  name: string;
+  password: string;
+}
+
+export async function createProfessionalWithPassword(
+  { id, email, name, password }: CreateProfessionalWithPasswordProps,
+  _passwordHasher: PasswordHasher,
+): Promise<Professional> {
+  const fields = validateFields({
+    email: () => createEmail(email),
+    name: () => createProfessionalName(name),
+    password: () => createPassword(password),
+  });
+
+  return { id: createId(id), email: fields.email, name: fields.name, passwordHash: '' };
 }
