@@ -248,7 +248,7 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 - **Defaults are fixed literals; no faker.** Randomness, if ever needed, comes through property-based testing in its own debate.
 - **A test never relies on a default:** a value it asserts on or depends on is passed explicitly or read from the created object (`professional.email`).
 - **No mothers for value objects**, except composite ones that are costly to build. **No `createMany`** until a test needs it; the differences between items stay visible in the test.
-- **Naming and placement:** `domain/<entity>.mother.ts` next to the entity (`domain/professional.mother.ts`). Like `*.fake.ts`, it is excluded from the build and only test files, fakes and contracts import it.
+- **Naming and placement:** `domain/<entity>.mother.ts` next to the entity (`domain/professional.mother.ts`). Like `*.fake.ts`, it is excluded from the build and only test files, fakes, contracts and other mothers import it.
 - Mothers are written when a test first needs them. An entity's own spec keeps literal props, since there every value is relevant.
 
 **Pending decision — property-based testing:** whether invariant-heavy rules, such as slot generation in `scheduling` (no overlaps, alignment, past and 365-day bounds across DST), add `fast-check` property tests alongside example tests. To debate before that phase's spec.
