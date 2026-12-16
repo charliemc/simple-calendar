@@ -44,4 +44,23 @@ describe('POST /auth/signup', () => {
     expect(response.body).toEqual({ id: expect.stringMatching(UUID_PATTERN) });
     expect(response.body.id).not.toBe(clientId);
   });
+
+  it('answers 400 with every invalid value in details', async () => {
+    const response = await request(app)
+      .post('/auth/signup')
+      .send({ name: '   ', email: 'bad', password: 'short' });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body).toEqual({
+      error: {
+        status: StatusCodes.BAD_REQUEST,
+        message: expect.any(String),
+        details: [
+          { field: 'email', message: expect.any(String) },
+          { field: 'name', message: expect.any(String) },
+          { field: 'password', message: expect.any(String) },
+        ],
+      },
+    });
+  });
 });
