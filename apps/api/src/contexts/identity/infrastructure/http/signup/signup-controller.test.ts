@@ -3,12 +3,11 @@ import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 
+import { createId } from '#shared/domain/id.js';
 import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { composeTestApp } from '#test-support/app.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const VALID_BODY = {
   name: 'Ada Lovelace',
@@ -41,7 +40,8 @@ describe('POST /auth/signup', () => {
       .send({ ...VALID_BODY, id: clientId });
 
     expect(response.status).toBe(StatusCodes.CREATED);
-    expect(response.body).toEqual({ id: expect.stringMatching(UUID_PATTERN) });
+    expect(response.body).toEqual({ id: expect.any(String) });
+    expect(() => createId(response.body.id)).not.toThrow();
     expect(response.body.id).not.toBe(clientId);
   });
 
