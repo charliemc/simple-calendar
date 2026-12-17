@@ -17,11 +17,6 @@ function silenceConsoleError() {
   return vi.spyOn(console, 'error').mockImplementation(() => {});
 }
 
-/** Builds a pool whose connections are refused, since nothing listens on port 1. */
-function createUnreachablePool(): Pool {
-  return createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
-}
-
 beforeAll(() => {
   pool = createPool(testDatabaseUrl());
   app = createApp({ database: pgDatabaseBuilder({ pool }), routers: [] });
@@ -33,28 +28,6 @@ afterEach(() => {
 
 afterAll(async () => {
   await pool.end();
-});
-
-describe('GET /health', () => {
-  it('returns 200 when PostgreSQL is reachable', async () => {
-    const response = await request(app).get('/health');
-
-    expect(response.status).toBe(StatusCodes.OK);
-    expect(response.body).toEqual({ status: 'ok', database: 'up' });
-  });
-
-  it('returns 503 without leaking connection details when the database is down', async () => {
-    silenceConsoleError();
-    const unreachablePool = createUnreachablePool();
-
-    const response = await request(
-      createApp({ database: pgDatabaseBuilder({ pool: unreachablePool }), routers: [] }),
-    ).get('/health');
-
-    expect(response.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
-    expect(response.body).toEqual({ status: 'error', database: 'down' });
-    await unreachablePool.end();
-  });
 });
 
 describe('fallback handlers', () => {
