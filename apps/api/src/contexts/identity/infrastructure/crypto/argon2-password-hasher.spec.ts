@@ -4,10 +4,11 @@ import { passwordHasherContract } from '#identity/domain/password-hasher.contrac
 import { argon2PasswordHasherBuilder } from './argon2-password-hasher.js';
 
 describe('Argon2PasswordHasher', () => {
-  passwordHasherContract(() => argon2PasswordHasherBuilder());
+  const hasher = argon2PasswordHasherBuilder();
+
+  passwordHasherContract(() => hasher);
 
   describe('argon2 only', () => {
-    const hasher = argon2PasswordHasherBuilder();
     const password = createPassword('correct horse battery staple');
 
     it('salts every hash randomly', async () => {
