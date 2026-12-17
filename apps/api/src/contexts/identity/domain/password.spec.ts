@@ -1,11 +1,10 @@
 import { InvalidValueError } from '#shared/domain/errors/invalid-value-error.js';
 
-import { InvalidPasswordError } from './errors/invalid-password-error.js';
 import { createPassword } from './password.js';
 
 describe('createPassword', () => {
   it('rejects a password of 14 characters', () => {
-    expect(() => createPassword('a'.repeat(14))).toThrow(InvalidPasswordError);
+    expect(() => createPassword('a'.repeat(14))).toThrow(InvalidValueError);
   });
 
   it('accepts a password of 15 characters', () => {
@@ -17,7 +16,7 @@ describe('createPassword', () => {
   });
 
   it('rejects a password of 129 characters', () => {
-    expect(() => createPassword('a'.repeat(129))).toThrow(InvalidPasswordError);
+    expect(() => createPassword('a'.repeat(129))).toThrow(InvalidValueError);
   });
 
   it('keeps spaces and symbols, untrimmed', () => {
@@ -25,7 +24,7 @@ describe('createPassword', () => {
   });
 
   it.each(['contraseña-larga-1', 'contrasé-larga-12', 'contrasena-😀-123'])('rejects %j', (raw) => {
-    expect(() => createPassword(raw)).toThrow(InvalidPasswordError);
+    expect(() => createPassword(raw)).toThrow(InvalidValueError);
   });
 
   it('throws an InvalidValueError stating the rule, without the rejected input', () => {
@@ -34,7 +33,6 @@ describe('createPassword', () => {
     }
 
     expect(act).toThrow(InvalidValueError);
-    expect(act).toThrow(InvalidPasswordError);
     expect(act).toThrow(
       expect.objectContaining({
         message: 'Password must have between 15 and 128 printable ASCII characters',

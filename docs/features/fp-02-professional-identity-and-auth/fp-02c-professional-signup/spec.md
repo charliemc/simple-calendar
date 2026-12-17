@@ -25,8 +25,8 @@ A duplicate email is not handled yet: it fails on the database's unique constrai
 - `IdGenerator`: port, `randomUuidIdGenerator` adapter, `fixed-id-generator.fake.ts` and `id-generator.contract.ts`.
 - Validation pieces in `shared/`: `InvalidValueError`, `ValidationError` with `FieldIssue`, `validateFields` and `parseRequest`.
 - Error responses in `shared/infrastructure/http/` (4.8): the `HttpError` interface with `isHttpError` and its factories; `bodyParserErrorHandler`, `notFoundHandler`, `errorLogger`, `serverErrorHandler` and `errorHandler` answering the new body; `statusText()` removed.
-- `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`; `createProfessional` aggregates its fields with `validateFields`.
-- `domain/password.ts` (`createPassword`, `InvalidPasswordError`) and `createProfessionalWithPassword`.
+- `createEmail` and `createProfessionalName` throw `InvalidValueError`; `createProfessional` aggregates its fields with `validateFields`.
+- `domain/password.ts` (`createPassword`) and `createProfessionalWithPassword`.
 - `PasswordHasher` moved from `application/ports/` to `domain/`; `hash` takes a `Password`, so only a validated password can be hashed, while `verify` keeps taking a plain `string`.
 - `RegisterProfessional` command.
 - `identityModuleBuilder({ database, idGenerator })`, `authRouterBuilder({ registerProfessional })`, the signup controller and its request schema.
@@ -77,7 +77,6 @@ apps/api/
     └── contexts/identity/
         ├── domain/
         │   ├── password.ts                          # createPassword, MIN_/MAX_PASSWORD_LENGTH
-        │   ├── errors/invalid-password-error.ts
         │   ├── password-hasher.ts                   # moved from application/ports/
         │   ├── password-hasher.contract.ts
         │   ├── in-memory-password-hasher.fake.ts
@@ -106,7 +105,7 @@ apps/api/
 
 ### 4.2 Validation (ADR-017)
 
-- `InvalidValueError` is the base class of every value-object error. Value objects keep throwing their own error and do not know the field they fill.
+- Every value object throws `InvalidValueError(message)`, whose message states the rule. Value objects do not know the field they fill.
 - `validateFields(builders)` takes an object of field name → builder function. It runs every builder and collects each `InvalidValueError` as `{ field, message }`. If any failed, it throws one `ValidationError(issues)`; otherwise it returns the built values, typed per field. Any other error propagates unchanged.
 - `createProfessional({ id, email, name, passwordHash })` builds `email` and `name` with one `validateFields` call. `createId` stays outside: an invalid id is a bug, not user input.
 - `parseRequest(schema, data)` (`shared/infrastructure/http/parse-request.ts`):
@@ -128,7 +127,7 @@ apps/api/
 
 ### 4.3 Password (`domain/password.ts`)
 
-- `createPassword(raw)` returns a branded `Password`, or throws `InvalidPasswordError` (extends `InvalidValueError`) unless:
+- `createPassword(raw)` returns a branded `Password`, or throws `InvalidValueError` unless:
   - its length, counted with `countCodePoints`, is between `MIN_PASSWORD_LENGTH = 15` and `MAX_PASSWORD_LENGTH = 128`;
   - every character is printable ASCII or the space (U+0020–U+007E).
 - The password is not trimmed: spaces are characters like any other.
@@ -210,7 +209,7 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
 - [x] **AC-1 (IdGenerator, unit):** the `IdGenerator` contract runs against the fixed fake and the adapter; an adapter-only case shows two calls return distinct ids.
 - [x] **AC-2 (Domain validation, unit):**
   - `password.spec.ts` covers the length limits (14, 15, 128, 129) and the ASCII range (rejecting `ñ`, `é` and an emoji, accepting spaces and symbols);
-  - each value-object spec (`email`, `professional-name`, `password`) asserts its error in full: an `InvalidValueError` subclass with the exact message of this spec or of `fp-02a`, written as a literal, and no submitted value in it (`tech-stack.md` §6, Error Assertions);
+  - each value-object spec (`email`, `professional-name`, `password`) asserts its error in full: an `InvalidValueError` with the exact message of this spec or of `fp-02a`, written as a literal, and no submitted value in it (`tech-stack.md` §6, Error Assertions);
   - `professional.spec.ts` shows `createProfessional` reporting `email` and `name` together in one `ValidationError`, checked by its fields only;
   - `createProfessionalWithPassword` reports the three fields together and, when valid, stores a hash the `PasswordHasher` fake verifies against the password.
 

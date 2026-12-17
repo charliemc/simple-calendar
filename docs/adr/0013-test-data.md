@@ -146,7 +146,7 @@ An example test fixes one input and one output:
 expect(createEmail(' Owner@Example.COM ')).toBe('owner@example.com');
 ```
 
-A property test declares a rule that holds for every input and lets the library hunt for a counterexample. For instance, on today's `createEmail`: whatever string comes in, it is either rejected with `InvalidEmailError` or normalized into a value that `createEmail` accepts unchanged.
+A property test declares a rule that holds for every input and lets the library hunt for a counterexample. For instance, on today's `createEmail`: whatever string comes in, it is either rejected with `InvalidValueError` or normalized into a value that `createEmail` accepts unchanged.
 
 ```ts
 import fc from 'fast-check';
@@ -158,7 +158,7 @@ it('either rejects an input or normalizes it to a fixed point', () => {
       try {
         email = createEmail(raw);
       } catch (error) {
-        expect(error).toBeInstanceOf(InvalidEmailError);
+        expect(error).toBeInstanceOf(InvalidValueError);
         return;
       }
       expect(createEmail(email)).toBe(email);
