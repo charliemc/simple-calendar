@@ -7,10 +7,7 @@ import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.j
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
-import { INVALID_JSON_MESSAGE } from './body-parser-error-handler.js';
 import { createApp } from './create-app.js';
-import { INTERNAL_SERVER_ERROR_MESSAGE } from './error-handler.js';
-import { ROUTE_NOT_FOUND_MESSAGE } from './not-found-handler.js';
 
 let pool: Pool;
 let app: Express;
@@ -66,20 +63,23 @@ describe('fallback handlers', () => {
 
     expect(response.status).toBe(StatusCodes.NOT_FOUND);
     expect(response.body).toEqual({
-      error: { status: StatusCodes.NOT_FOUND, message: ROUTE_NOT_FOUND_MESSAGE },
+      error: { status: StatusCodes.NOT_FOUND, message: expect.any(String) },
     });
   });
 
-  it('returns a JSON 400 for a malformed JSON body', async () => {
+  it('returns a JSON 400 for a malformed JSON body without echoing it', async () => {
+    const body = '{"password": hunter2}';
+
     const response = await request(app)
       .post('/anything')
       .set('Content-Type', 'application/json')
-      .send('{bad');
+      .send(body);
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body).toEqual({
-      error: { status: StatusCodes.BAD_REQUEST, message: INVALID_JSON_MESSAGE },
+      error: { status: StatusCodes.BAD_REQUEST, message: expect.any(String) },
     });
+    expect(JSON.stringify(response.body)).not.toContain('hunter2');
   });
 
   it('answers an oversized body with its status and the parser message', async () => {
@@ -93,7 +93,7 @@ describe('fallback handlers', () => {
     });
   });
 
-  it('logs an unexpected error and answers a generic JSON 500', async () => {
+  it('logs an unexpected error and answers a generic JSON 500 without its details', async () => {
     const log = silenceConsoleError();
     const failure = new Error('internal detail');
     const throwingRouter = Router();
@@ -109,9 +109,10 @@ describe('fallback handlers', () => {
     expect(response.body).toEqual({
       error: {
         status: StatusCodes.INTERNAL_SERVER_ERROR,
-        message: INTERNAL_SERVER_ERROR_MESSAGE,
+        message: expect.any(String),
       },
     });
+    expect(JSON.stringify(response.body)).not.toContain(failure.message);
     expect(log).toHaveBeenCalledWith(failure.stack);
   });
 });

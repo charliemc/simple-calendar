@@ -23,3 +23,7 @@ export function badRequest(message: string): HttpError {
 export function notFound(message: string): HttpError {
   return { status: StatusCodes.NOT_FOUND, message };
 }
+
+export function internalServerError(): HttpError {
+  return { status: StatusCodes.INTERNAL_SERVER_ERROR, message: 'Something went wrong' };
+}
