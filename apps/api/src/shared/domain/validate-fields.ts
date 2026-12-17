@@ -1,3 +1,5 @@
+import { isEmpty } from '#shared/utils/array.js';
+
 import { InvalidValueError } from './errors/invalid-value-error.js';
 import { type FieldIssue, ValidationError } from './errors/validation-error.js';
 
@@ -24,7 +26,7 @@ export function validateFields<Builders extends FieldBuilders>(
     }
   }
 
-  if (issues.length > 0) {
+  if (!isEmpty(issues)) {
     throw new ValidationError(issues);
   }
 
