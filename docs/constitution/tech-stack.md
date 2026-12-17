@@ -224,7 +224,7 @@ Vitest globals (`describe`, `it`, `expect`, `vi`, hooks) are enabled and test fi
 
 **No manual local checks** (ADR-020): a phase is validated by its automated tests, and nobody boots the API by hand to try an endpoint. Each endpoint is covered by its HTTP contract test; flows that chain endpoints wait for the decision below.
 
-**Pending decision — test levels:** whether tests split into adapter integration tests (against real components such as PostgreSQL), HTTP contract tests (one endpoint's request and response) and end-to-end flow tests that chain operations (signup → login → `GET /auth/me`). Until it is settled, an HTTP test checks only its endpoint's contract and never reads back what the endpoint stored. To debate after `fp-02e`, once login gives a flow to chain.
+**Pending decision — test levels:** whether tests split into adapter integration tests (against real components such as PostgreSQL), HTTP contract tests (one endpoint's request and response) and end-to-end flow tests that chain operations (signup → login → `GET /auth/me`). Until it is settled, an HTTP test checks only its endpoint's contract and never reads back what the endpoint stored. It also settles where a command's state change is verified: until then, a command's unit test checks input → output only (`registerProfessional` returns `{ id }` or throws `ValidationError`), so nothing verifies that a registration is saved. Khorikov places such orchestrating code in integration tests that check the database's final state. To debate after `fp-02e`, once login gives a flow to chain.
 
 ### Test Doubles
 

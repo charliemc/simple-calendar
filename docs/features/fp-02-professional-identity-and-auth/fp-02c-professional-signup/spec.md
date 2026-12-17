@@ -220,10 +220,13 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - the `ProfessionalRepository` contract (save then find by email; `null` when absent) runs against the in-memory fake (unit) and `PgProfessionalRepository` (integration); its PostgreSQL-only cases (update by id, unique violation) stay in their own block until `fp-02d`;
   - `*.fake.ts`, `*.contract.ts` and `*.mother.ts` are excluded from the build, and importing one from production code fails lint.
 - [x] **AC-4 (Command, unit):** with the in-memory fakes and the fixed `IdGenerator`:
-  - success saves a professional with the generated id, the normalized email and a hash that verifies the password, and returns `{ id }`;
-  - invalid input throws a `ValidationError`, and nothing is saved; its fields are not inspected here.
+  - valid input returns `{ id }` with the generated id;
+  - invalid input throws a `ValidationError`; its fields are not inspected here.
+
+  The test checks input → output only. That the registration is saved is not verified until the pending decision on test levels (`tech-stack.md` §6) settles where a command's state change is checked.
+
 - [x] **AC-5 (`POST /auth/signup` integration):** through the `test-support/` helper over real PostgreSQL:
-  - `201 { id }`, checked by status and response shape only. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization and persistence are covered by AC-2 to AC-4;
+  - `201 { id }`, checked by status and response shape only. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization is covered by AC-2, and persistence waits for that decision (AC-4);
   - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error.status` expected through `StatusCodes.BAD_REQUEST`, `error.message` by shape (it is the `ValidationError`'s), and `error.details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.
