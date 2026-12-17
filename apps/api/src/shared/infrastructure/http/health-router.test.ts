@@ -4,16 +4,12 @@ import request from 'supertest';
 
 import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
+import { silenceConsoleError } from '#test-support/console.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { createApp } from './create-app.js';
 
 let pool: Pool;
-
-/** Mutes `console.error` during an expected log and returns the spy to assert on. */
-function silenceConsoleError() {
-  return vi.spyOn(console, 'error').mockImplementation(() => {});
-}
 
 /** Builds a pool whose connections are refused, since nothing listens on port 1. */
 function createUnreachablePool(): Pool {

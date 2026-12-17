@@ -209,7 +209,7 @@ Pure DI, with no container, decorators or module-level construction (ADR-014, fu
 
 Test files live next to the source file they test, and the suffix sets their type: `*.spec.ts` for unit tests and `*.test.ts` for integration tests. Shared integration setup lives in `apps/api/test-support/`. Test files are excluded from the build.
 
-Vitest globals (`describe`, `it`, `expect`, `vi`, hooks) are enabled and test files do not import them, a deliberate exception to the explicitness principle (Section 1) that keeps tests short. Only test files may use them: ESLint `no-restricted-globals` rejects them elsewhere, and `tsconfig.build.json` leaves out their types, so production code using one fails to compile.
+Vitest globals (`describe`, `it`, `expect`, `vi`, hooks) are enabled and test files do not import them, a deliberate exception to the explicitness principle (Section 1) that keeps tests short. Only test code may use them, that is test files, contracts and `test-support/`: ESLint `no-restricted-globals` rejects them elsewhere, and `tsconfig.build.json` leaves out their types, so production code using one fails to compile.
 
 1. **Unit Tests (`domain/` & pure `application/`):**
    - Fast, in-memory, deterministic (injected clock `now` for time-sensitive rules).

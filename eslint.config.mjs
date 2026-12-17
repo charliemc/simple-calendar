@@ -37,7 +37,8 @@ const VITEST_GLOBALS = [
   'onTestFinished',
 ].map((name) => ({
   name,
-  message: 'Vitest globals are only for *.spec.ts, *.test.ts and *.contract.ts files.',
+  message:
+    'Vitest globals are only for *.spec.ts, *.test.ts and *.contract.ts files and test-support/.',
 }));
 
 const TEST_ONLY_MODULE = '/\\.(fake|contract|mother)(\\.js)?$/';
@@ -146,10 +147,10 @@ export default tseslint.config(
       ],
     },
   },
-  // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test files may use them.
+  // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test code may use them.
   {
     files: ['apps/api/**/*.ts'],
-    ignores: ['apps/api/**/*.{spec,test,contract}.ts'],
+    ignores: ['apps/api/**/*.{spec,test,contract}.ts', 'apps/api/test-support/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', ...VITEST_GLOBALS],
     },
