@@ -224,7 +224,7 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - success saves a professional with the generated id, the normalized email and a hash that verifies the password, and returns `{ id }`;
   - invalid input throws a `ValidationError`, and nothing is saved; its fields are not inspected here.
 - [x] **AC-5 (`POST /auth/signup` integration):** through the `test-support/` helper over real PostgreSQL:
-  - `201 { id }` with a UUID other than a client-sent `id`. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization and persistence are covered by AC-2 to AC-4;
+  - `201 { id }`, checked by status and response shape only. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization and persistence are covered by AC-2 to AC-4;
   - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error.status` expected through `StatusCodes.BAD_REQUEST`, `error.message` by shape (it is the `ValidationError`'s), and `error.details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.

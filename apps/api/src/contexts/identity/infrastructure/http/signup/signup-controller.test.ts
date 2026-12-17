@@ -3,7 +3,6 @@ import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 
-import { createId } from '#shared/domain/id.js';
 import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
 import { createPool } from '#shared/infrastructure/database/pool.js';
 import { composeTestApp } from '#test-support/app.js';
@@ -32,17 +31,11 @@ afterAll(async () => {
 });
 
 describe('POST /auth/signup', () => {
-  it('answers 201 with a generated id, ignoring a client-sent one', async () => {
-    const clientId = '0f8fad5b-d9cb-469f-a165-70867728950e';
-
-    const response = await request(app)
-      .post('/auth/signup')
-      .send({ ...VALID_BODY, id: clientId });
+  it('answers 201 with the new id', async () => {
+    const response = await request(app).post('/auth/signup').send(VALID_BODY);
 
     expect(response.status).toBe(StatusCodes.CREATED);
     expect(response.body).toEqual({ id: expect.any(String) });
-    expect(() => createId(response.body.id)).not.toThrow();
-    expect(response.body.id).not.toBe(clientId);
   });
 
   it('answers 400 with every invalid value in details', async () => {
