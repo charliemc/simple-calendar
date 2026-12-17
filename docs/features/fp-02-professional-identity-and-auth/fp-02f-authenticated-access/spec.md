@@ -64,7 +64,7 @@ apps/api/src/contexts/identity/
 - **On success**:
   - It sets `res.locals.professionalId: ProfessionalId`, typed through an `Express.Locals` augmentation, and calls `next()`.
   - It is stateless: no database lookup.
-- **On any failure** it returns `401` with `{ "error": "Unauthorized" }` (from `statusText`) and the header `WWW-Authenticate: Bearer`. Failures include:
+- **On any failure** it sets the header `WWW-Authenticate: Bearer` and passes on `next(unauthorized(<message>))`, answered as `{ "error": { "status": 401, "message": "<message>" } }` (ADR-015). Failures include:
   - a missing header;
   - a wrong scheme;
   - an empty token;
@@ -72,6 +72,8 @@ apps/api/src/contexts/identity/
   - an invalid or expired token.
 - `requireAuthBuilder` (`http/require-auth.ts`) builds it from the token check that `IdentityModule` exposes (ADR-014). The identity module holds no Express objects.
 - The composition root hands the middleware to other contexts' HTTP adapters (`fp-03`+), never to their modules.
+
+**Open decision — the `401` message:** `HttpError` requires a `message` (ADR-015, amended 2026-12-16). Agree the text for a missing or invalid token and for a deleted professional, and whether both share one exported constant.
 
 **Open decision — the token check exposed by the module:** a dedicated application query (for example `verifyAccessToken(token) → ProfessionalId`) or `TokenService.verify` exposed as is.
 
@@ -88,7 +90,7 @@ apps/api/src/contexts/identity/
 - Runs `requireAuth`, then `findProfileById(res.locals.professionalId)`.
 - **Responses**:
   - `200 OK` → `{ "id": "<uuid>", "email": "<normalized email>" }`
-  - `401 Unauthorized` → `{ "error": "Unauthorized" }` with `WWW-Authenticate: Bearer`, when the token is valid but the professional no longer exists.
+  - `401 Unauthorized` → `{ "error": { "status": 401, "message": "<message>" } }` with `WWW-Authenticate: Bearer`, when the token is valid but the professional no longer exists.
 
 ## 5. Edge Cases
 
@@ -109,10 +111,11 @@ apps/api/src/contexts/identity/
 - [ ] **AC-2 (Query service):** Integration tests cover `findProfileById` (found, and not found), and show that the result has exactly `id`, `email` and `name`.
 - [ ] **AC-3 (`requireAuth` + `GET /auth/me` integration):** Against real PostgreSQL:
   - `200 { id, email, name }` with a token obtained from `POST /auth/login`;
-  - `401 { error: ReasonPhrases.UNAUTHORIZED }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3;
+  - `401 { error: { status: StatusCodes.UNAUTHORIZED, message } }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3, the message checked as agreed in 4.2;
   - the same `401` for expired, tampered and deleted-professional tokens;
   - `passwordHash` (and the stored hash value) never appears in any response.
 - [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` middleware the composition root hands to their HTTP adapters (lint rule from `fp-02a`).
 - [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
-- [ ] **AC-7 (Local end-to-end):** Locally, the following works: `POST /auth/signup`, then `POST /auth/login` with the same credentials, then `GET /auth/me` with the token. A request without a token gets `401`.
+
+There is no manual local check (ADR-020). Whether signup → login → `GET /auth/me` also gets a chained flow test is settled by the pending decision on test levels (`tech-stack.md` §6), debated after `fp-02e`.

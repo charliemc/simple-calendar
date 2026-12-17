@@ -1,6 +1,6 @@
 # ADR-015: Express API conventions — one controller per endpoint, explicit error mapping, typed validation
 
-- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint. Amended (2026-12-15): Consequences follow the split of the signup into `fp-02b`–`fp-02d`, which moves login and `/me` to `fp-02e` and `fp-02f`.
+- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint. Amended (2026-12-15): Consequences follow the split of the signup into `fp-02b`–`fp-02d`, which moves login and `/me` to `fp-02e` and `fp-02f`. Amended (2026-12-16, `fp-02c`): decisions 2, 3 and 5 adopt the error handling of the user's earlier backend (see [Amendment 2026-12-16](#amendment-2026-12-16-error-handling-from-the-earlier-backend)). Amended (2026-12-17, review of #22): decision 3 gives each error middleware one job, creates every `HttpError` through a factory and writes fixed messages where they are used.
 - **Rules:** [`tech-stack.md` §4, HTTP Adapters](../constitution/tech-stack.md#http-adapters-express) and [§6, Testing Strategy](../constitution/tech-stack.md#6-testing-strategy-tdd)
 
 ## Context
@@ -51,38 +51,49 @@ Inputs to the debate:
 
    Routers, controllers and guards close over their dependencies, so they are builders: `…RouterBuilder`, `…ControllerBuilder`, `requireAuthBuilder`. `createHealthRouter(database)` becomes `healthRouterBuilder({ database })`.
 
-2. **Each controller maps its own domain errors, explicitly, even when the mapping repeats.** The controller calls its use case, shapes the response and translates every domain error its use case can throw with `throw new HttpError(status, message)`:
+2. **Each controller maps every error it knows, explicitly, even when the mapping repeats** (amended 2026-12-16). The controller wraps its body in `try/catch`. It translates `ValidationError` (from `parseRequest` or the domain, ADR-017) and every business error its use case can throw into an `HttpError` built by a status factory, and passes it on with `next`; any other error goes on unchanged with `next(error)`:
 
    ```ts
    // signup/signup-controller.ts
    export function signupControllerBuilder({
      registerProfessional,
    }: SignupControllerDeps): RequestHandler {
-     return async function signupController(request, response) {
-       const input = parseRequest(signupRequestSchema, request.body);
+     return async function signupController(request, response, next) {
        try {
+         const input = parseRequest(signupRequestSchema, request.body);
          const { id } = await registerProfessional(input);
          response.status(StatusCodes.CREATED).json({ id });
        } catch (error) {
-         if (error instanceof EmailAlreadyRegisteredError) {
-           throw new HttpError(StatusCodes.CONFLICT, error.message);
+         if (error instanceof ValidationError) {
+           next(badRequest(error.message, error.issues));
+         } else if (error instanceof EmailAlreadyRegisteredError) {
+           next(conflict(error.message));
+         } else {
+           next(error);
          }
-         throw error;
        }
      };
    }
    ```
 
-   There are no shared mapping helpers or tables: when signup and login both map `InvalidEmailError`, both say so. Express 5 forwards the thrown error, so controllers never call `next`.
+   There are no shared mapping helpers or tables: when signup and login both map `ValidationError`, both say so. (First written: controllers mapped business errors only, with `throw new HttpError(status, message)`, and never called `next`.)
 
-3. **One central `errorHandler` for everything a controller does not map.** It answers `HttpError` with its status and message, `ValidationError` with the validation format (ADR-017; first written as `RequestValidationError`), body-parser failures with their status, and logs anything else with its stack before a generic `500`. `HttpError` becomes one class, `class HttpError extends Error { constructor(readonly status: StatusCodes, message: string) }`; the existing body-parser interface is renamed `BodyParserError`.
+3. **`HttpError` is a plain interface built by status factories, and a chain of single-purpose error middlewares delivers it** (amended 2026-12-16 and 2026-12-17). `HttpError` (`shared/infrastructure/http/http-error.ts`) is `{ status: number; message: string; details?: FieldIssue[] }`. One factory per status builds it (`badRequest(message, details?)`, `notFound(message)`, `conflict(message)`, `unauthorized(message)`, …), each added when a phase first needs it. Every `HttpError` is created through a factory. `message` is the translated error's own `message`; a fixed message is written where it is used, and `internalServerError()` holds its own. Errors are translated into an `HttpError` where they are known and reach the end of the chain as `next(<factory>(...))`:
+   - controllers translate the domain errors they know (decision 2);
+   - `bodyParserErrorHandler`, mounted right after `express.json()` so it sees only the parser's errors, translates a malformed JSON body as `badRequest('Invalid JSON payload')`, since `JSON.parse` messages quote the body, and another client error (`BodyParserError`) as `httpError(status, message)` with the library's status and message. `httpError` is only for a status decided outside our code;
+   - the route fallback `notFoundHandler` passes on `notFound('Route not found')`, so a missing route reads apart from a missing resource (`notFound(error.message)` from a controller);
+   - `errorLogger` only logs the stack of an error that is not an `HttpError`;
+   - `serverErrorHandler` only turns an error that is not an `HttpError` into `internalServerError()`;
+   - `errorHandler` only sends the `HttpError` with its status and the body `{ "error": <HttpError> }`.
+
+   (First written: `HttpError` as `class HttpError extends Error`, and `errorHandler` mapping `ValidationError` itself.)
 
 4. **Validation is typed and happens on the controller's first line.** `parseRequest(schema, request.body)` returns the parsed, typed data or throws `ValidationError` (ADR-017), so the use case is never reached with an invalid request and the compiler sees the parsed type. There is no validation middleware. Each schema lives in its own file inside the endpoint folder. _Amended by ADR-017:_ a schema checks only the request's structure and primitive types; lengths, formats and transformations belong to the domain. (First written: "takes its limits from the value objects (exported constants, never repeated literals) and measures text as the domain does (`.refine` with `countCodePoints`)".)
 
 5. **Response bodies are always JSON objects.**
    - A single resource is the plain object.
    - A collection is `{ "data": [...] }`, extended to `{ "data": [...], "meta": { … } }` when a phase adds pagination. A bare array is never returned at the top level.
-   - An error is `{ "error": "<status text>", "message"?: "<what happened>", "details"?: [...] }`: `error` is the HTTP status text (`"Conflict"`), `message` the human-readable cause, `details` the per-field validation issues.
+   - An error is `{ "error": { "status": <code>, "message": "<what happened>", "details"?: [...] } }` (amended 2026-12-16): the `error` wrapper tells an error apart from a success at one key, `status` repeats the status line so the body stands on its own, `message` is the human-readable cause and `details` the per-field validation issues. (First written: `{ "error": "<status text>", "message"?, "details"? }`, whose `error` held the status text.)
    - A stack trace never appears in a response, in any environment. It goes to the log only.
 
 6. **Endpoints are tested only through HTTP with the real module.** Each endpoint has integration tests over the real context module and the test database, covering its success, its mapped errors and its validation format. Behaviour shared by every route (404, malformed JSON, oversized body, generic 500) is tested once through the app in `create-app.test.ts`; the generic 500 through a dedicated test-only router that throws (amended 2026-12-14). The shared HTTP pieces (`errorHandler`, `parseRequest`, `HttpError`) get no unit tests of their own, and routers are never tested with fake use cases.
@@ -167,13 +178,13 @@ const input = request.body as SignupRequest;
 
 - **Con:** `statusCode` repeats the HTTP status line, and `error` serialized as `{}` unless handled by hand.
 
-**Rejected,** keeping its intent (a fixed shape with minimal information) in decision 5.
+**Rejected,** keeping its intent (a fixed shape with minimal information) in decision 5. Partly adopted on 2026-12-16: the body now carries the status code, inside an `error` wrapper, without the status text or the original error.
 
 ### Stack traces in non-production responses
 
 - **Pro:** the trace is at hand in the response while developing.
 - **Con:** RFC 9457 §5 and OWASP advise against exposing stack dumps through HTTP, and a check on `NODE_ENV !== 'production'` leaks traces whenever a deployment forgets the variable (Express's own default handler has this behaviour).
-- **Con:** the `errorHandler` already logs the stack.
+- **Con:** the `errorLogger` already logs the stack.
 
 **Rejected.**
 
@@ -191,12 +202,23 @@ const input = request.body as SignupRequest;
 
 **Rejected.**
 
+## Amendment 2026-12-16: error handling from the earlier backend
+
+Implementing `fp-02c` showed that the agreed error handling was not the one the user had in mind. The user decided to follow the model of their earlier backend, which they find simple and pragmatic, at the level of detail this project already has and without its extra pieces:
+
+- **Adopted:** `HttpError` as a plain interface built by status factories; controllers that `try/catch` and pass `next(badRequest(error.message))` for each error they know and `next(error)` for the rest; one body shape for every error, carrying its status code.
+- **Changed from the earlier backend:** the body is wrapped in `{ "error": … }` and drops the status text, the factories are camelCase, the original error never reaches a response (in any environment), and `details` carries the per-field issues of ADR-017.
+- **Adopted in review:** translating library errors in their own middleware, like the earlier backend's `joiErrorHandler`: `bodyParserErrorHandler` translates the body-parser's errors, so `errorHandler` only sends an `HttpError` or the generic `500`.
+- **Adopted in review (2026-12-17):** the rest of the chain, with one job per middleware: `errorLogger` logs unexpected errors, `serverErrorHandler` turns them into `internalServerError()`, and `errorHandler` only sends. Every `HttpError` is created through a factory, `internalServerError()` holds its own message like the earlier backend's `InternalServerError`, and other fixed messages are written where they are used. HTTP tests check a `message` by shape, plus that a malformed JSON body and a `500`'s original error are never echoed.
+- **Not adopted:** `errorStatusHandler`, since `errorHandler` sets the status as it sends; and carrying the original error inside the `HttpError`, since it never reaches a response here. Its Joi validation middleware does not apply: `parseRequest` runs in the controller (decision 4).
+- **Dropped:** `statusText()` and the `ReasonPhrases` expectations in tests (`fp-02b`), since no body carries a status text any more.
+
 ## Consequences
 
 - `fp-02b` renames `createHealthRouter` to `healthRouterBuilder({ database })` and the body-parser interface to `BodyParserError`, extends the error body with `message` (malformed JSON becomes `400 { "error": "Bad Request", "message": "Invalid JSON payload" }`), and replaces `error-handler.spec.ts` and `http-error.spec.ts` with cases in `create-app.test.ts` (oversized body, generic 500).
-- `fp-02c` writes `http/signup/signup-controller.ts` and `http/signup/signup-request-schema.ts`, and `auth-router.ts` only mounts. Its schema checks shape only (ADR-017), so the value objects' limits stay unexported, and validation errors answer `{ "error": "Bad Request", "message": "Validation failed", "details": [...] }`.
-- `fp-02d` adds the `HttpError` class, mapped by `errorHandler`, and its first use: the signup controller maps `EmailAlreadyRegisteredError` to `409`.
-- `fp-02e` adds `http/login/`, and its `401` becomes `{ "error": "Unauthorized", "message": "Invalid credentials" }`. `fp-02f` adds `http/me/`; `requireAuthBuilder` stays a guard file in `http/`.
+- `fp-02c` writes `http/signup/signup-controller.ts` and `http/signup/signup-request-schema.ts`, and `auth-router.ts` only mounts. Its schema checks shape only (ADR-017), so the value objects' limits stay unexported, and validation errors answer `{ "error": { "status": 400, "message": "Validation failed", "details": [...] } }`. It also adds `HttpError` with `badRequest` and `notFound`, and moves every existing error response to the new body.
+- `fp-02d` adds `conflict`: the signup controller maps `EmailAlreadyRegisteredError` to `409`.
+- `fp-02e` adds `unauthorized` and `http/login/`, whose `401` becomes `{ "error": { "status": 401, "message": "Invalid credentials" } }`. `fp-02f` adds `http/me/`; `requireAuthBuilder` stays a guard file in `http/`.
 - `scheduling` endpoints (`fp-03`+) follow the same layout; the first collection endpoint returns `{ data }`, and the first paginated one defines `meta`.
 - The password's maximum length is the domain constant `MAX_PASSWORD_LENGTH` (ADR-017).
 

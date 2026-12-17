@@ -63,7 +63,7 @@
 
 #### `fp-02d-unique-professional-email`
 
-- **Goal:** Enforce one account per email with an explicit check in `RegisterProfessional` and the database constraint as backstop (ADR-018), add the `HttpError` class, and answer `409`.
+- **Goal:** Enforce one account per email with an explicit check in `RegisterProfessional` and the database constraint as backstop (ADR-018), add the `conflict` error factory, and answer `409`.
 - **Outcome:** A registered email, even under concurrent signups, gets `409` instead of `500`.
 
 #### `fp-02e-professional-login`

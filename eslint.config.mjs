@@ -35,7 +35,15 @@ const VITEST_GLOBALS = [
   'aroundAll',
   'onTestFailed',
   'onTestFinished',
-].map((name) => ({ name, message: 'Vitest globals are only for *.spec.ts and *.test.ts files.' }));
+].map((name) => ({
+  name,
+  message:
+    'Vitest globals are only for *.spec.ts, *.test.ts and *.contract.ts files and test-support/.',
+}));
+
+const TEST_ONLY_MODULE = '/\\.(fake|contract|mother)(\\.js)?$/';
+const TEST_ONLY_MODULE_MESSAGE =
+  'Fakes, contracts and mothers are only for test files, fakes, contracts and mothers.';
 
 export default tseslint.config(
   {
@@ -80,6 +88,24 @@ export default tseslint.config(
     },
   },
   {
+    files: ['apps/api/src/contexts/*/infrastructure/*-module.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            PARENT_RELATIVE,
+            {
+              regex: '^express(/|$)',
+              message:
+                'Context modules are framework-free; Express belongs in infrastructure/http/.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/api/src/contexts/identity/domain/**/*.ts'],
     rules: {
       'no-restricted-imports': [
@@ -121,12 +147,31 @@ export default tseslint.config(
       ],
     },
   },
-  // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test files may use them.
+  // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test code may use them.
   {
     files: ['apps/api/**/*.ts'],
-    ignores: ['apps/api/**/*.spec.ts', 'apps/api/**/*.test.ts'],
+    ignores: ['apps/api/**/*.{spec,test,contract}.ts', 'apps/api/test-support/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', ...VITEST_GLOBALS],
+    },
+  },
+  // no-restricted-syntax rather than no-restricted-imports, which the boundary blocks above override.
+  {
+    files: ['apps/api/**/*.ts'],
+    ignores: ['apps/api/**/*.{spec,test,fake,contract,mother}.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          'ImportDeclaration',
+          'ExportNamedDeclaration',
+          'ExportAllDeclaration',
+          'ImportExpression',
+        ].map((node) => ({
+          selector: `${node}[source.value=${TEST_ONLY_MODULE}]`,
+          message: TEST_ONLY_MODULE_MESSAGE,
+        })),
+      ],
     },
   },
   prettierConfig,

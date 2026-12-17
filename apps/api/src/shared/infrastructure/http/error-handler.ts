@@ -1,12 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
-import { StatusCodes } from 'http-status-codes';
 
-import { type BodyParserError, isClientError, isInvalidJson, statusText } from './http-error.js';
-
-export const INVALID_JSON_MESSAGE = 'Invalid JSON payload';
+import type { HttpError } from './http-error.js';
 
 export function errorHandler(
-  error: BodyParserError,
+  error: HttpError,
   _request: Request,
   response: Response,
   next: NextFunction,
@@ -16,20 +13,5 @@ export function errorHandler(
     return;
   }
 
-  if (isInvalidJson(error)) {
-    response
-      .status(StatusCodes.BAD_REQUEST)
-      .json({ error: statusText(StatusCodes.BAD_REQUEST), message: INVALID_JSON_MESSAGE });
-    return;
-  }
-
-  if (isClientError(error)) {
-    response.status(error.status).json({ error: statusText(error.status) });
-    return;
-  }
-
-  console.error(error.stack ?? error.message);
-  response
-    .status(StatusCodes.INTERNAL_SERVER_ERROR)
-    .json({ error: statusText(StatusCodes.INTERNAL_SERVER_ERROR) });
+  response.status(error.status).json({ error });
 }
