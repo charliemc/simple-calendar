@@ -2,7 +2,7 @@
 
 A lightweight appointment scheduling app for a single professional: clients book available time slots without creating an account.
 
-**Status:** early development. The API foundation and a seeded test professional are in place; login and scheduling features come next. See the [roadmap](docs/constitution/roadmap.md).
+**Status:** early development. The API foundation and professional signup are in place; login and scheduling features come next. See the [roadmap](docs/constitution/roadmap.md).
 
 ## Requirements
 
@@ -28,10 +28,12 @@ The API listens on port 3000 by default:
 curl http://localhost:3000/health
 ```
 
-Store the test professional (`test@example.com` / `test-password`, name `Test Professional`) after `npm run build`. Re-running it updates the same row:
+Sign up a professional (passwords need 15 to 128 printable ASCII characters); the response is `201` with the new id:
 
 ```bash
-npm run seed:professional -w @simple-calendar/api
+curl -X POST http://localhost:3000/auth/signup \
+  -H 'Content-Type: application/json' \
+  -d '{ "name": "Ada Lovelace", "email": "ada@example.com", "password": "correct horse battery" }'
 ```
 
 ## Scripts

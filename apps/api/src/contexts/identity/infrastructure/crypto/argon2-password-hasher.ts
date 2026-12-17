@@ -1,11 +1,11 @@
 import argon2 from 'argon2';
 
-import type { PasswordHasher } from '#identity/application/ports/password-hasher.js';
+import type { PasswordHasher } from '#identity/domain/password-hasher.js';
 
 export function argon2PasswordHasherBuilder(): PasswordHasher {
   return {
-    hash(plain) {
-      return argon2.hash(plain);
+    hash(password) {
+      return argon2.hash(password);
     },
 
     async verify(plain, storedHash) {

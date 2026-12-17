@@ -146,7 +146,7 @@ An example test fixes one input and one output:
 expect(createEmail(' Owner@Example.COM ')).toBe('owner@example.com');
 ```
 
-A property test declares a rule that holds for every input and lets the library hunt for a counterexample. For instance, on today's `createEmail`: whatever string comes in, it is either rejected with `InvalidEmailError` or normalized into a value that `createEmail` accepts unchanged.
+A property test declares a rule that holds for every input and lets the library hunt for a counterexample. For instance, on today's `createEmail`: whatever string comes in, it is either rejected with `InvalidValueError` or normalized into a value that `createEmail` accepts unchanged.
 
 ```ts
 import fc from 'fast-check';
@@ -158,7 +158,7 @@ it('either rejects an input or normalizes it to a fixed point', () => {
       try {
         email = createEmail(raw);
       } catch (error) {
-        expect(error).toBeInstanceOf(InvalidEmailError);
+        expect(error).toBeInstanceOf(InvalidValueError);
         return;
       }
       expect(createEmail(email)).toBe(email);
@@ -198,12 +198,11 @@ Example tests still cover the concrete cases each spec names (the `10:35` active
 
 ## Consequences
 
-- `fp-02b`, the first consumer, will:
-  - add `*.mother.ts` to the `tsconfig.build.json` exclusion and the ESLint import restriction it already adds for `*.fake.ts` and `*.contract.ts`;
-  - write `domain/professional.mother.ts` when its first test needs it;
-  - migrate `pg-professional-repository.test.ts` (or the contract suite it becomes under ADR-011) to `aProfessional`, with explicit overrides where two professionals must differ.
+- `fp-02c`, the first consumer (numbered `fp-02b` when this ADR was written):
+  - added `*.mother.ts` to the `tsconfig.build.json` exclusion and the ESLint import restriction it also added for `*.fake.ts` and `*.contract.ts`;
+  - wrote `domain/professional.mother.ts` when its first test needed it;
+  - migrated `pg-professional-repository.test.ts` and the `ProfessionalRepository` contract suite it became under ADR-011 to `aProfessional`, with explicit overrides where two professionals must differ.
 - `professional.spec.ts` keeps its literal `PROPS`, and `professionals-schema.test.ts` keeps its raw SQL rows: both test below or at the level the mother builds on.
-- `seed-professional.ts` is a CLI, not a test, and keeps its own literals.
 - In `scheduling`, state helpers (`aCancelledAppointment()`) appear only when a second file needs the same state, built with domain transitions.
 - A mother that grows a method per state, or overrides typed as the entity, is the signal to revisit this ADR.
 - Property-based testing with `fast-check` is left as a pending decision in `tech-stack.md` §6, to debate before the slot generation spec.

@@ -1,0 +1,18 @@
+import type { Professional } from './professional.js';
+import type { ProfessionalRepository } from './professional-repository.js';
+
+export function inMemoryProfessionalRepositoryBuilder(): ProfessionalRepository {
+  const professionals = new Map<string, Professional>();
+
+  return {
+    async findByEmail(email) {
+      return (
+        [...professionals.values()].find((professional) => professional.email === email) ?? null
+      );
+    },
+
+    async save(professional) {
+      professionals.set(professional.id, professional);
+    },
+  };
+}

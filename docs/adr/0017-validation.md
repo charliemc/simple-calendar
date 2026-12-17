@@ -1,6 +1,6 @@
 # ADR-017: Validation — shape at the boundary, rules aggregated in the domain
 
-- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day).
+- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day). Amended (2026-12-17, review of #21): decision 2, value objects throw one shared `InvalidValueError(message)` instead of a subclass each.
 - **Rules:** [`tech-stack.md` §4, Ports & Code Style, Validation Separation Rule and HTTP Adapters](../constitution/tech-stack.md#4-architecture--validation-boundaries-appsapi)
 
 ## Context
@@ -38,7 +38,7 @@ Inputs to the debate:
 
    No lengths, regexes, `.email()`, `.trim()`, enums or ranges. Unknown keys are stripped (Zod's default), so a client-sent `id` is ignored.
 
-2. **Value-object errors share a base.** `InvalidValueError` (`shared/domain/errors/invalid-value-error.ts`) is the base class of every value-object error (`InvalidEmailError`, `InvalidProfessionalNameError`, `InvalidPasswordError`, …). A value object does not know the field it fills: an `Email` could be `contactEmail` elsewhere.
+2. **Value objects throw one shared error** (amended 2026-12-17). Every value object throws `InvalidValueError(message)` (`shared/domain/errors/invalid-value-error.ts`), whose message states the rule. A value object gets its own subclass only when some code must tell its error apart; nothing does yet. A value object does not know the field it fills: an `Email` could be `contactEmail` elsewhere. (First written: `InvalidValueError` as the base class of one error per value object, `InvalidEmailError`, `InvalidProfessionalNameError`, `InvalidPasswordError`, which only their own specs ever told apart.)
 
 3. **Entities aggregate their field errors in one call.** `validateFields` (`shared/domain/validate-fields.ts`) runs every builder, collects only `InvalidValueError`s as `{ field, message }`, and throws one `ValidationError(issues)` (`shared/domain/errors/validation-error.ts`) if any failed. Otherwise it returns the typed values:
 
@@ -103,7 +103,7 @@ Inputs to the debate:
    - between `MIN_PASSWORD_LENGTH = 15` and `MAX_PASSWORD_LENGTH = 128` characters, counted with `countCodePoints`;
    - printable ASCII and the space only (U+0020–U+007E), so every symbol a password manager generates is accepted, and a character, a code point and a byte are the same thing (no Unicode normalization needed);
    - no composition rules (no "one digit, one symbol");
-   - `InvalidPasswordError` never contains the password;
+   - the password's `InvalidValueError` never contains the password;
    - the maximum is checked before hashing, so it also bounds `argon2id` cost. Login (`fp-02e`) checks only the maximum, so an older password policy never locks anyone out.
 
    A blocklist of breached passwords is left out of scope (`fp-02` overview).
@@ -165,7 +165,7 @@ const professional = createProfessional({ id, email, name, passwordHash });
 
 ## Consequences
 
-- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`. `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects.
+- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `createEmail` and `createProfessionalName` throw `InvalidValueError` (decision 2, amended). `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects.
 - `fp-02e` (login): its schema checks types only; the command rejects a password over `MAX_PASSWORD_LENGTH` before verifying, without applying the minimum.
 - Every later command that builds several value objects outside an entity uses `validateFields` too, and every request schema checks shape only.
 - A request with a wrong type is answered by Zod before the domain runs, so a client can see type errors first and rule errors on the next submission. The domain cannot validate a number as an email.

@@ -97,7 +97,7 @@ apps/api/src/
 ├── shared/
 │   ├── domain/              # Shared kernel: Id<Entity>, ProfessionalId, validation (ValidationError, validateFields), cross-context ports (Clock, IdGenerator)
 │   ├── infrastructure/      # Express bootstrap, pg pool/tx, validation & error mapping, system clock/id adapters
-│   └── utils/               # Pure, dependency-free helpers grouped by family (type-checkers, strings, dates, arrays)
+│   └── utils/               # Pure, dependency-free helpers grouped by family (type-checkers, string, date, array)
 ├── composition/
 │   └── composition-root.ts  # composeApp(deps): context modules, their HTTP adapters and the app, from built resources
 └── server.ts                # Process lifecycle: configuration, pool, shared ports, composeApp, listen, shutdown
@@ -130,12 +130,12 @@ apps/api/src/
   - cross-context ports (`Clock`, `IdGenerator`) live in `shared/domain/`.
 - **Repositories are minimal and domain-oriented**: `findBy…` for what commands need, plus `save(entity)`. Data needed only for display goes through query services instead.
 - **Functional style** (ADR-010):
-  - value objects are branded types built by `createX(raw)`, which validates and throws a domain error extending `InvalidValueError` (`shared/domain/errors/`). A value object does not know the field it fills (ADR-017);
+  - value objects are branded types built by `createX(raw)`, which validates and throws one shared `InvalidValueError(message)` (`shared/domain/errors/`) stating the rule; a value object gets its own error class only when some code must tell it apart. A value object does not know the field it fills (ADR-017);
   - entity ids share one value object: `type FooId = Id<'Foo'>`, a UUID built with `createId(raw)` (`shared/domain/id.ts`), which infers the entity from the target type (`{ id: createId(raw) }` in a `Foo`). There is no per-entity validator or error, and ids of different entities still cannot be swapped;
   - entities are immutable `interface`s with pure functions; `createX(props)` takes raw primitive values and builds the entity's value objects itself, so the entity encapsulates its own validation. It builds them in one `validateFields({ field: () => createY(raw) })` call (`shared/domain/validate-fields.ts`), which collects every `InvalidValueError` and throws one `ValidationError` listing `{ field, message }` for each invalid field. Ids are not aggregated: the application generates them, so an invalid id is a bug (ADR-017);
   - a domain function that needs a port receives it directly as an argument, never holds it or looks it up: `createProfessionalWithPassword(props, passwordHasher)` validates every field, including the password, and hashes it (double dispatch, ADR-017). Such a function may be `async`;
   - use cases and adapters (services) are built by functions that close over their dependencies and are named with a `Builder` suffix (`pgProfessionalRepositoryBuilder({ database })`, `authenticateProfessionalBuilder(deps)`). A builder with dependencies always takes a single destructured `deps` object typed by its own `XDeps` interface, even for one dependency, never positional parameters. Express routers, controllers and guards close over their dependencies too, so they are builders (`authRouterBuilder`, `signupControllerBuilder`, `healthRouterBuilder`; Section 4, HTTP Adapters). `createX` is reserved for entities and value objects (`createEmail`, `createProfessional`) and for plain factories of framework or infrastructure objects (`createApp`, `createPool`);
-  - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `domain/errors/invalid-email-error.ts`), so every defined error is visible at a glance;
+  - domain errors are classes, one per file in the layer's `errors/` folder (e.g. `shared/domain/errors/validation-error.ts`), so every defined error is visible at a glance;
   - test fakes follow Section 6, Test Doubles;
   - named functions are `function` declarations, returned closures included (`return async function authenticateProfessional(…)`); arrow functions are for callbacks only. ESLint `func-style` enforces the assignment case.
 - **Naming:** a dependency is named after its role, not its contents: `professionalRepository`, not `professionals` (which reads as a collection).
@@ -143,7 +143,7 @@ apps/api/src/
 - **Persistence rows:** a repository's row type and its row ↔ entity mappers live in their own file next to the adapter (`persistence/professional-row.ts`).
 - **Database access:** everything that runs queries (repositories, the health check) receives a `Database` (`shared/infrastructure/database/database.ts`), a single `query<T>(sql, values?)` that returns the rows, for reads and writes alike. It is built with `pgDatabaseBuilder({ pool })` over the one pool. Only the code that creates the pool (`server.ts`, CLIs) knows `Pool`.
 - `interface` is preferred over `type` wherever the language allows it.
-- **Shared utilities over inline checks**: recurring checks and helpers live in `shared/utils/`, one file per family (`type-checkers.ts`, `nullable.ts`, `strings.ts`, and `dates.ts`, `arrays.ts` when needed). Text lengths are counted with `countCodePoints` from `strings.ts`, never with `String#length` or an inline `[...value].length`. Types that may be absent are written `Nullable<T>` rather than `T | null`. Code calls them instead of repeating explicit comparisons (e.g. `!isNil(value)` rather than `value !== undefined` or `value === null`). Utilities are pure and dependency-free, so any layer, `domain/` included, may import them. They move to `packages/shared` once `apps/web` needs them.
+- **Shared utilities over inline checks**: recurring checks and helpers live in `shared/utils/`, one file per family (`type-checkers.ts`, `nullable.ts`, `string.ts`, `array.ts`, and `date.ts` when needed), named in the singular. Text lengths are counted with `countCodePoints` from `string.ts`, never with `String#length` or an inline `[...value].length`. Types that may be absent are written `Nullable<T>` rather than `T | null`. Code calls them instead of repeating explicit comparisons (e.g. `!isNil(value)` rather than `value !== undefined` or `value === null`). Utilities are pure and dependency-free, so any layer, `domain/` included, may import them. They move to `packages/shared` once `apps/web` needs them.
 - **Comments only for the non-obvious**: no file headers and no comments that restate the code, its names or the spec. A comment is written only when it adds information the implementation cannot show (a library quirk, a non-obvious constraint, a port contract).
 - **Non-deterministic sources are injected**: current time (`Clock`) and new ids (`IdGenerator`) enter the domain and use cases only through ports.
 - **Entity ids** are UUID v4, generated by the application through `IdGenerator` (`randomUuidIdGenerator`, `crypto.randomUUID()`) before the entity is built; never by the client or by database defaults. A creation request never carries an id (ADR-019, full record in [`docs/adr/0019-entity-ids.md`](../adr/0019-entity-ids.md)).
@@ -224,7 +224,7 @@ Vitest globals (`describe`, `it`, `expect`, `vi`, hooks) are enabled and test fi
 
 **No manual local checks** (ADR-020): a phase is validated by its automated tests, and nobody boots the API by hand to try an endpoint. Each endpoint is covered by its HTTP contract test; flows that chain endpoints wait for the decision below.
 
-**Pending decision — test levels:** whether tests split into adapter integration tests (against real components such as PostgreSQL), HTTP contract tests (one endpoint's request and response) and end-to-end flow tests that chain operations (signup → login → `GET /auth/me`). Until it is settled, an HTTP test checks only its endpoint's contract and never reads back what the endpoint stored. To debate after `fp-02e`, once login gives a flow to chain.
+**Pending decision — test levels:** whether tests split into adapter integration tests (against real components such as PostgreSQL), HTTP contract tests (one endpoint's request and response) and end-to-end flow tests that chain operations (signup → login → `GET /auth/me`). Until it is settled, an HTTP test checks only its endpoint's contract and never reads back what the endpoint stored. It also settles where a command's state change is verified: until then, a command's unit test checks input → output only (`registerProfessional` returns `{ id }` or throws `ValidationError`), so nothing verifies that a registration is saved. Khorikov places such orchestrating code in integration tests that check the database's final state. To debate after `fp-02e`, once login gives a flow to chain.
 
 ### Test Doubles
 
@@ -248,7 +248,7 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 - **Defaults are fixed literals; no faker.** Randomness, if ever needed, comes through property-based testing in its own debate.
 - **A test never relies on a default:** a value it asserts on or depends on is passed explicitly or read from the created object (`professional.email`).
 - **No mothers for value objects**, except composite ones that are costly to build. **No `createMany`** until a test needs it; the differences between items stay visible in the test.
-- **Naming and placement:** `domain/<entity>.mother.ts` next to the entity (`domain/professional.mother.ts`). Like `*.fake.ts`, it is excluded from the build and only test files, fakes and contracts import it.
+- **Naming and placement:** `domain/<entity>.mother.ts` next to the entity (`domain/professional.mother.ts`). Like `*.fake.ts`, it is excluded from the build and only test files, fakes, contracts and other mothers import it.
 - Mothers are written when a test first needs them. An entity's own spec keeps literal props, since there every value is relevant.
 
 **Pending decision — property-based testing:** whether invariant-heavy rules, such as slot generation in `scheduling` (no overlaps, alignment, past and 365-day bounds across DST), add `fast-check` property tests alongside example tests. To debate before that phase's spec.

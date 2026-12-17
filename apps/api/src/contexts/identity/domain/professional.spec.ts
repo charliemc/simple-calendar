@@ -1,14 +1,26 @@
 import { InvalidIdError } from '#shared/domain/errors/invalid-id-error.js';
+import { ValidationError } from '#shared/domain/errors/validation-error.js';
 
-import { InvalidEmailError } from './errors/invalid-email-error.js';
-import { InvalidProfessionalNameError } from './errors/invalid-professional-name-error.js';
-import { createProfessional, type CreateProfessionalProps } from './professional.js';
+import { inMemoryPasswordHasherBuilder } from './in-memory-password-hasher.fake.js';
+import {
+  createProfessional,
+  type CreateProfessionalProps,
+  createProfessionalWithPassword,
+  type CreateProfessionalWithPasswordProps,
+} from './professional.js';
 
 const PROPS: CreateProfessionalProps = {
   id: '0F8FAD5B-D9CB-469F-A165-70867728950E',
   email: ' Owner@Example.com ',
   name: ' Ada Lovelace ',
   passwordHash: 'hash-1',
+};
+
+const PROPS_WITH_PASSWORD: CreateProfessionalWithPasswordProps = {
+  id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+  email: ' Owner@Example.com ',
+  name: ' Ada Lovelace ',
+  password: 'correct horse battery staple',
 };
 
 describe('createProfessional', () => {
@@ -25,13 +37,55 @@ describe('createProfessional', () => {
     expect(() => createProfessional({ ...PROPS, id: 'not-a-uuid' })).toThrow(InvalidIdError);
   });
 
-  it('rejects an invalid email', () => {
-    expect(() => createProfessional({ ...PROPS, email: 'not-an-email' })).toThrow(
-      InvalidEmailError,
+  it('reports an invalid email and name together in one ValidationError', () => {
+    function act() {
+      return createProfessional({ ...PROPS, email: 'not-an-email', name: ' ' });
+    }
+
+    expect(act).toThrow(ValidationError);
+    expect(act).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({ field: 'email' }),
+          expect.objectContaining({ field: 'name' }),
+        ],
+      }),
+    );
+  });
+});
+
+describe('createProfessionalWithPassword', () => {
+  it('reports an invalid email, name and password together in one ValidationError', async () => {
+    const creation = createProfessionalWithPassword(
+      { ...PROPS_WITH_PASSWORD, email: 'not-an-email', name: ' ', password: 'short' },
+      inMemoryPasswordHasherBuilder(),
+    );
+
+    await expect(creation).rejects.toThrow(ValidationError);
+    await expect(creation).rejects.toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({ field: 'email' }),
+          expect.objectContaining({ field: 'name' }),
+          expect.objectContaining({ field: 'password' }),
+        ],
+      }),
     );
   });
 
-  it('rejects an invalid name', () => {
-    expect(() => createProfessional({ ...PROPS, name: ' ' })).toThrow(InvalidProfessionalNameError);
+  it('builds the professional with a hash that verifies the password', async () => {
+    const passwordHasher = inMemoryPasswordHasherBuilder();
+
+    const professional = await createProfessionalWithPassword(PROPS_WITH_PASSWORD, passwordHasher);
+
+    expect(professional).toEqual({
+      id: '0f8fad5b-d9cb-469f-a165-70867728950e',
+      email: 'owner@example.com',
+      name: 'Ada Lovelace',
+      passwordHash: expect.any(String),
+    });
+    expect(
+      await passwordHasher.verify('correct horse battery staple', professional.passwordHash),
+    ).toBe(true);
   });
 });

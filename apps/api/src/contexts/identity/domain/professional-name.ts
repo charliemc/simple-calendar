@@ -1,6 +1,5 @@
-import { countCodePoints } from '#shared/utils/strings.js';
-
-import { InvalidProfessionalNameError } from './errors/invalid-professional-name-error.js';
+import { InvalidValueError } from '#shared/domain/errors/invalid-value-error.js';
+import { countCodePoints } from '#shared/utils/string.js';
 
 const MAX_NAME_LENGTH = 100;
 
@@ -11,7 +10,9 @@ export function createProfessionalName(raw: string): ProfessionalName {
   const length = countCodePoints(trimmed);
 
   if (length === 0 || length > MAX_NAME_LENGTH) {
-    throw new InvalidProfessionalNameError(MAX_NAME_LENGTH);
+    throw new InvalidValueError(
+      `Professional name must have between 1 and ${MAX_NAME_LENGTH} characters`,
+    );
   }
 
   return trimmed as ProfessionalName;

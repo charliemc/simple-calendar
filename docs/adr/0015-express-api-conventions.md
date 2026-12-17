@@ -37,7 +37,7 @@ Inputs to the debate:
    ├── auth-router.ts                   # authRouterBuilder({ registerProfessional }): mounts routes only
    └── signup/
        ├── signup-controller.ts         # signupControllerBuilder({ registerProfessional })
-       └── signup-request-schema.ts     # signupRequestSchema + SignupRequest
+       └── signup-request-schema.ts     # signupRequestSchema
    ```
 
    ```ts
