@@ -1,4 +1,4 @@
-import { countCodePoints } from './strings.js';
+import { countCodePoints } from './string.js';
 
 describe('countCodePoints', () => {
   it('counts plain characters', () => {

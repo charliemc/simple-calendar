@@ -1,4 +1,4 @@
-import { countCodePoints } from '#shared/utils/strings.js';
+import { countCodePoints } from '#shared/utils/string.js';
 
 import { InvalidPasswordError } from './errors/invalid-password-error.js';
 

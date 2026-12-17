@@ -1,4 +1,4 @@
-import { countCodePoints } from '#shared/utils/strings.js';
+import { countCodePoints } from '#shared/utils/string.js';
 
 import { InvalidProfessionalNameError } from './errors/invalid-professional-name-error.js';
 
