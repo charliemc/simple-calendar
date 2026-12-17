@@ -1,6 +1,6 @@
 # ADR-015: Express API conventions — one controller per endpoint, explicit error mapping, typed validation
 
-- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint. Amended (2026-12-15): Consequences follow the split of the signup into `fp-02b`–`fp-02d`, which moves login and `/me` to `fp-02e` and `fp-02f`. Amended (2026-12-16, `fp-02c`): decisions 2, 3 and 5 adopt the error handling of the user's earlier backend (see [Amendment 2026-12-16](#amendment-2026-12-16-error-handling-from-the-earlier-backend)).
+- **Status:** Accepted (2026-12-12). Amended (2026-12-14) by ADR-017: decision 4 (schemas check shape and primitive types only) and decision 3 (one `ValidationError`, thrown by `parseRequest` and the domain, replaces `RequestValidationError`); and decision 6: the generic 500 is tested through a test-only router in `create-app.test.ts`, since `/health` answers its own failures with a 503 and `shared/` cannot mount a context's endpoint. Amended (2026-12-15): Consequences follow the split of the signup into `fp-02b`–`fp-02d`, which moves login and `/me` to `fp-02e` and `fp-02f`. Amended (2026-12-16, `fp-02c`): decisions 2, 3 and 5 adopt the error handling of the user's earlier backend (see [Amendment 2026-12-16](#amendment-2026-12-16-error-handling-from-the-earlier-backend)). Amended (2026-12-17, review of #22): decision 3 gives each error middleware one job, creates every `HttpError` through a factory and writes fixed messages where they are used.
 - **Rules:** [`tech-stack.md` §4, HTTP Adapters](../constitution/tech-stack.md#http-adapters-express) and [§6, Testing Strategy](../constitution/tech-stack.md#6-testing-strategy-tdd)
 
 ## Context
@@ -78,12 +78,15 @@ Inputs to the debate:
 
    There are no shared mapping helpers or tables: when signup and login both map `ValidationError`, both say so. (First written: controllers mapped business errors only, with `throw new HttpError(status, message)`, and never called `next`.)
 
-3. **`HttpError` is a plain interface built by status factories, and one central `errorHandler` sends it** (amended 2026-12-16). `HttpError` (`shared/infrastructure/http/http-error.ts`) is `{ status: number; message: string; details?: FieldIssue[] }`. One factory per status builds it (`badRequest(message, details?)`, `notFound(message)`, `conflict(message)`, `unauthorized(message)`, …), each added when a phase first needs it. `message` is the translated error's own `message`; a fixed message is a constant exported next to its use. Errors are translated into an `HttpError` where they are known, and `errorHandler` only sends them, with their status and the body `{ "error": <HttpError> }`:
+3. **`HttpError` is a plain interface built by status factories, and a chain of single-purpose error middlewares delivers it** (amended 2026-12-16 and 2026-12-17). `HttpError` (`shared/infrastructure/http/http-error.ts`) is `{ status: number; message: string; details?: FieldIssue[] }`. One factory per status builds it (`badRequest(message, details?)`, `notFound(message)`, `conflict(message)`, `unauthorized(message)`, …), each added when a phase first needs it. Every `HttpError` is created through a factory. `message` is the translated error's own `message`; a fixed message is written where it is used, and `internalServerError()` holds its own. Errors are translated into an `HttpError` where they are known and reach the end of the chain as `next(<factory>(...))`:
    - controllers translate the domain errors they know (decision 2);
-   - `bodyParserErrorHandler`, mounted right after `express.json()` so it sees only the parser's errors, translates a malformed JSON body as `badRequest(INVALID_JSON_MESSAGE)`, since `JSON.parse` messages quote the body, and another client error (`BodyParserError`) as `httpError(status, message)` with the library's status and message. `httpError` is only for a status decided outside our code;
-   - `errorHandler` sends an `HttpError` as is, and logs anything else with its stack and answers `500` with `INTERNAL_SERVER_ERROR_MESSAGE`.
+   - `bodyParserErrorHandler`, mounted right after `express.json()` so it sees only the parser's errors, translates a malformed JSON body as `badRequest('Invalid JSON payload')`, since `JSON.parse` messages quote the body, and another client error (`BodyParserError`) as `httpError(status, message)` with the library's status and message. `httpError` is only for a status decided outside our code;
+   - the route fallback `notFoundHandler` passes on `notFound('Route not found')`, so a missing route reads apart from a missing resource (`notFound(error.message)` from a controller);
+   - `errorLogger` only logs the stack of an error that is not an `HttpError`;
+   - `serverErrorHandler` only turns an error that is not an `HttpError` into `internalServerError()`;
+   - `errorHandler` only sends the `HttpError` with its status and the body `{ "error": <HttpError> }`.
 
-   The route fallback `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, so a missing route reads apart from a missing resource (`notFound(error.message)` from a controller). (First written: `HttpError` as `class HttpError extends Error`, and `errorHandler` mapping `ValidationError` itself.)
+   (First written: `HttpError` as `class HttpError extends Error`, and `errorHandler` mapping `ValidationError` itself.)
 
 4. **Validation is typed and happens on the controller's first line.** `parseRequest(schema, request.body)` returns the parsed, typed data or throws `ValidationError` (ADR-017), so the use case is never reached with an invalid request and the compiler sees the parsed type. There is no validation middleware. Each schema lives in its own file inside the endpoint folder. _Amended by ADR-017:_ a schema checks only the request's structure and primitive types; lengths, formats and transformations belong to the domain. (First written: "takes its limits from the value objects (exported constants, never repeated literals) and measures text as the domain does (`.refine` with `countCodePoints`)".)
 
@@ -181,7 +184,7 @@ const input = request.body as SignupRequest;
 
 - **Pro:** the trace is at hand in the response while developing.
 - **Con:** RFC 9457 §5 and OWASP advise against exposing stack dumps through HTTP, and a check on `NODE_ENV !== 'production'` leaks traces whenever a deployment forgets the variable (Express's own default handler has this behaviour).
-- **Con:** the `errorHandler` already logs the stack.
+- **Con:** the `errorLogger` already logs the stack.
 
 **Rejected.**
 
@@ -206,7 +209,8 @@ Implementing `fp-02c` showed that the agreed error handling was not the one the 
 - **Adopted:** `HttpError` as a plain interface built by status factories; controllers that `try/catch` and pass `next(badRequest(error.message))` for each error they know and `next(error)` for the rest; one body shape for every error, carrying its status code.
 - **Changed from the earlier backend:** the body is wrapped in `{ "error": … }` and drops the status text, the factories are camelCase, the original error never reaches a response (in any environment), and `details` carries the per-field issues of ADR-017.
 - **Adopted in review:** translating library errors in their own middleware, like the earlier backend's `joiErrorHandler`: `bodyParserErrorHandler` translates the body-parser's errors, so `errorHandler` only sends an `HttpError` or the generic `500`.
-- **Not adopted yet:** the rest of the chain of error middlewares (`serverErrorHandler`, `errorStatusHandler`, a logger middleware); `errorHandler` still does that work. Its Joi validation middleware does not apply: `parseRequest` runs in the controller (decision 4).
+- **Adopted in review (2026-12-17):** the rest of the chain, with one job per middleware: `errorLogger` logs unexpected errors, `serverErrorHandler` turns them into `internalServerError()`, and `errorHandler` only sends. Every `HttpError` is created through a factory, `internalServerError()` holds its own message like the earlier backend's `InternalServerError`, and other fixed messages are written where they are used. HTTP tests check a `message` by shape, plus that a malformed JSON body and a `500`'s original error are never echoed.
+- **Not adopted:** `errorStatusHandler`, since `errorHandler` sets the status as it sends; and carrying the original error inside the `HttpError`, since it never reaches a response here. Its Joi validation middleware does not apply: `parseRequest` runs in the controller (decision 4).
 - **Dropped:** `statusText()` and the `ReasonPhrases` expectations in tests (`fp-02b`), since no body carries a status text any more.
 
 ## Consequences

@@ -24,7 +24,7 @@ A duplicate email is not handled yet: it fails on the database's unique constrai
 
 - `IdGenerator`: port, `randomUuidIdGenerator` adapter, `fixed-id-generator.fake.ts` and `id-generator.contract.ts`.
 - Validation pieces in `shared/`: `InvalidValueError`, `ValidationError` with `FieldIssue`, `validateFields` and `parseRequest`.
-- Error responses in `shared/infrastructure/http/` (4.8): the `HttpError` interface with `isHttpError`, `badRequest` and `notFound`; `bodyParserErrorHandler`, `errorHandler` and `notFoundHandler` answering the new body; `statusText()` removed.
+- Error responses in `shared/infrastructure/http/` (4.8): the `HttpError` interface with `isHttpError` and its factories; `bodyParserErrorHandler`, `notFoundHandler`, `errorLogger`, `serverErrorHandler` and `errorHandler` answering the new body; `statusText()` removed.
 - `InvalidEmailError` and `InvalidProfessionalNameError` extend `InvalidValueError`; `createProfessional` aggregates its fields with `validateFields`.
 - `domain/password.ts` (`createPassword`, `InvalidPasswordError`) and `createProfessionalWithPassword`.
 - `PasswordHasher` moved from `application/ports/` to `domain/`; `hash` takes a `Password`, so only a validated password can be hashed, while `verify` keeps taking a plain `string`.
@@ -66,9 +66,13 @@ apps/api/
     ├── shared/infrastructure/
     │   ├── system/random-uuid-id-generator.ts       # crypto.randomUUID()
     │   └── http/
-    │       ├── http-error.ts                        # HttpError, isHttpError, badRequest, notFound; − statusText
-    │       ├── error-handler.ts                     # everything as { error: HttpError }, INTERNAL_SERVER_ERROR_MESSAGE
-    │       ├── not-found-handler.ts                 # next(notFound(ROUTE_NOT_FOUND_MESSAGE))
+    │       ├── http-error.ts                        # HttpError, isHttpError, factories; − statusText
+    │       ├── body-parser-error.ts                 # BodyParserError, isInvalidJson, isClientError
+    │       ├── body-parser-error-handler.ts         # parser errors → badRequest / httpError
+    │       ├── not-found-handler.ts                 # next(notFound('Route not found'))
+    │       ├── error-logger.ts                      # logs unexpected errors only
+    │       ├── server-error-handler.ts              # unexpected → internalServerError()
+    │       ├── error-handler.ts                     # sends { error: HttpError }
     │       └── parse-request.ts                     # parseRequest
     └── contexts/identity/
         ├── domain/
@@ -168,14 +172,17 @@ export async function createProfessionalWithPassword(
 
 ### 4.8 Error responses (ADR-015, amended 2026-12-16)
 
-- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError`: a plain object, not an `Error`, with a `status` and a `message`, so a body-parser error, which has both, is never taken for one. This sub-phase adds the factories it uses: `badRequest(message, details?)`, `notFound(message)`, and `httpError(status, message)` for a status decided outside our code.
+- `HttpError` (`shared/infrastructure/http/http-error.ts`) is `interface HttpError { status: number; message: string; details?: FieldIssue[] }`, recognized by `isHttpError`: a plain object, not an `Error`, with a `status` and a `message`, so a body-parser error, which has both, is never taken for one. Every `HttpError` is created through a factory. This sub-phase adds the factories it uses: `badRequest(message, details?)`, `notFound(message)`, `internalServerError()` with its own message `'Something went wrong'`, and `httpError(status, message)` for a status decided outside our code.
 - `statusText()` is removed: no body carries a status text any more.
+- Each error middleware has one job, and every error reaches the end of the chain as `next(<factory>(...))`. Fixed messages are written where they are used.
 - `bodyParserErrorHandler`, mounted right after `express.json()` so it sees only the parser's errors, passes on:
-  - `badRequest(INVALID_JSON_MESSAGE)` for a malformed JSON body, since `JSON.parse` messages quote the body;
+  - `badRequest('Invalid JSON payload')` for a malformed JSON body, since `JSON.parse` messages quote the body;
   - `httpError(status, message)` for another body-parser client error (`BodyParserError`), with the library's status and message;
   - any other error as is.
-- `errorHandler` takes `error: Error | HttpError` and answers `{ "error": <HttpError> }` with its status: the `HttpError` as is, and for anything else `500` with `INTERNAL_SERVER_ERROR_MESSAGE = 'Something went wrong'`, after logging the stack.
-- `notFoundHandler` passes on `notFound(ROUTE_NOT_FOUND_MESSAGE)`, with `ROUTE_NOT_FOUND_MESSAGE = 'Route not found'`, so a missing route reads apart from a missing resource.
+- `notFoundHandler` passes on `notFound('Route not found')`, so a missing route reads apart from a missing resource.
+- `errorLogger` logs the stack of an error that is not an `HttpError`, and passes every error on.
+- `serverErrorHandler` turns an error that is not an `HttpError` into `internalServerError()`.
+- `errorHandler` takes an `HttpError` and answers `{ "error": <HttpError> }` with its status.
 - Existing responses keep their status and become:
 
 | Case                | Body                                                                    |
@@ -221,7 +228,7 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error.status` expected through `StatusCodes.BAD_REQUEST`, `error.message` by shape (it is the `ValidationError`'s), and `error.details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.
-- [ ] **AC-5a (Error responses, integration):** `create-app.test.ts` shows the bodies of 4.8 for an unknown route, a malformed JSON body, an oversized body and an unexpected error: `status` through `StatusCodes`, fixed messages through `ROUTE_NOT_FOUND_MESSAGE`, `INVALID_JSON_MESSAGE` and `INTERNAL_SERVER_ERROR_MESSAGE`, and the oversized body's message by shape.
+- [ ] **AC-5a (Error responses, integration):** `create-app.test.ts` shows the bodies of 4.8 for an unknown route, a malformed JSON body, an oversized body and an unexpected error: `status` through `StatusCodes` and every `message` by shape; the malformed JSON body does not appear in its response, and the `500` does not carry the original error's message.
 - [ ] **AC-6 (Seed removal):** `seed-professional.ts`, the `seed:professional` script and its README section are gone.
 - [ ] **AC-7 (Boundaries):**
   - `shared/**` imports nothing from `contexts/**`;
