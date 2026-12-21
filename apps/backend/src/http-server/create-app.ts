@@ -2,12 +2,12 @@ import express, { type Express, type Router } from 'express';
 
 import type { Database } from '#shared/database/database.js';
 
-import { bodyParserErrorHandler } from './body-parser-error-handler.js';
-import { errorHandler } from './error-handler.js';
-import { errorLogger } from './error-logger.js';
-import { healthRouterBuilder } from './health-router.js';
-import { notFoundHandler } from './not-found-handler.js';
-import { serverErrorHandler } from './server-error-handler.js';
+import { healthRouterBuilder } from './health/health-router.js';
+import { bodyParserErrorHandler } from './middlewares/body-parser-error-handler.js';
+import { errorHandler } from './middlewares/error-handler.js';
+import { errorLogger } from './middlewares/error-logger.js';
+import { notFoundHandler } from './middlewares/not-found-handler.js';
+import { serverErrorHandler } from './middlewares/server-error-handler.js';
 
 export function createApp({
   database,

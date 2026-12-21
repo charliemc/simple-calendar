@@ -1,8 +1,9 @@
-import { composeApp } from './composition/composition-root.js';
-import { randomUuidIdGenerator } from './modules/shared/infrastructure/system/random-uuid-id-generator.js';
-import { loadEnv } from './shared/config/env.js';
-import { pgDatabaseBuilder } from './shared/database/pg-database.js';
-import { createPool } from './shared/database/pool.js';
+import { randomUuidIdGenerator } from '#modules/shared/infrastructure/system/random-uuid-id-generator.js';
+import { loadEnv } from '#shared/config/env.js';
+import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
+import { createPool } from '#shared/database/pool.js';
+
+import { composeApp } from './compose-app.js';
 
 const env = loadEnv(process.env);
 const pool = createPool(env.DATABASE_URL);

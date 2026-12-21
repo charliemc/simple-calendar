@@ -12,7 +12,7 @@ const IDENTITY_INTERNALS = {
 const PARENT_RELATIVE = {
   regex: '^\\.\\./',
   message:
-    'Use a subpath alias (#modules/*, #shared/*, #composition/*, #test-support/*) instead of ../ imports.',
+    'Use a subpath alias (#modules/*, #http-server/*, #shared/*, #test-support/*) instead of ../ imports.',
 };
 
 const VITEST_GLOBALS = [

@@ -2,12 +2,11 @@ import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 
+import { createApp } from '#http-server/create-app.js';
 import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
 import { createPool } from '#shared/database/pool.js';
 import { silenceConsoleError } from '#test-support/console.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
-
-import { createApp } from './create-app.js';
 
 let pool: Pool;
 

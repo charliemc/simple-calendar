@@ -12,16 +12,16 @@
       "development": "./src/modules/*",
       "default": "./dist/modules/*"
     },
-    "#composition/*": {
-      "development": "./src/composition/*",
-      "default": "./dist/composition/*"
+    "#http-server/*": {
+      "development": "./src/http-server/*",
+      "default": "./dist/http-server/*"
     },
     "#test-support/*": "./test-support/*"
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "start": "node --env-file-if-exists=.env dist/server.js",
+    "start": "node --env-file-if-exists=.env dist/http-server/server.js",
     "test": "vitest run",
     "test:unit": "vitest run --project unit",
     "test:unit:changed": "vitest run --project unit --changed origin/main --passWithNoTests",
