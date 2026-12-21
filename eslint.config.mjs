@@ -82,13 +82,13 @@ export default tseslint.config(
   // Bounded-context import boundaries (tech-stack.md Section 4). A later config object replaces
   // the same rule from an earlier one, so files matched by several objects repeat every pattern.
   {
-    files: ['apps/api/**/*.ts'],
+    files: ['apps/backend/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE] }],
     },
   },
   {
-    files: ['apps/api/src/contexts/*/infrastructure/*-module.ts'],
+    files: ['apps/backend/src/contexts/*/infrastructure/*-module.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -106,7 +106,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/src/contexts/identity/domain/**/*.ts'],
+    files: ['apps/backend/src/contexts/identity/domain/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -123,14 +123,14 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/contexts/identity/**'],
+    files: ['apps/backend/src/**/*.ts'],
+    ignores: ['apps/backend/src/contexts/identity/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
     },
   },
   {
-    files: ['apps/api/src/shared/**/*.ts'],
+    files: ['apps/backend/src/shared/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -149,16 +149,16 @@ export default tseslint.config(
   },
   // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test code may use them.
   {
-    files: ['apps/api/**/*.ts'],
-    ignores: ['apps/api/**/*.{spec,test,contract}.ts', 'apps/api/test-support/**/*.ts'],
+    files: ['apps/backend/**/*.ts'],
+    ignores: ['apps/backend/**/*.{spec,test,contract}.ts', 'apps/backend/test-support/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', ...VITEST_GLOBALS],
     },
   },
   // no-restricted-syntax rather than no-restricted-imports, which the boundary blocks above override.
   {
-    files: ['apps/api/**/*.ts'],
-    ignores: ['apps/api/**/*.{spec,test,fake,contract,mother}.ts'],
+    files: ['apps/backend/**/*.ts'],
+    ignores: ['apps/backend/**/*.{spec,test,fake,contract,mother}.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

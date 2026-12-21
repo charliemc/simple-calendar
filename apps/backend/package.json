@@ -1,5 +1,5 @@
 {
-  "name": "@simple-calendar/api",
+  "name": "@simple-calendar/backend",
   "version": "0.1.0",
   "private": true,
   "type": "module",
