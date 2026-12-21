@@ -1,4 +1,4 @@
-import { randomUuidIdGenerator } from '#modules/shared/infrastructure/system/random-uuid-id-generator.js';
+import { composeModules } from '#modules/compose-modules.js';
 import { loadEnv } from '#shared/config/env.js';
 import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
 import { createPool } from '#shared/database/pool.js';
@@ -7,10 +7,8 @@ import { composeApp } from './compose-app.js';
 
 const env = loadEnv(process.env);
 const pool = createPool(env.DATABASE_URL);
-const app = composeApp({
-  database: pgDatabaseBuilder({ pool }),
-  idGenerator: randomUuidIdGenerator,
-});
+const database = pgDatabaseBuilder({ pool });
+const app = composeApp({ database, modules: composeModules({ database }) });
 
 const server = app.listen(env.PORT, (error) => {
   if (error) throw error;
