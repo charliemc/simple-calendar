@@ -14,9 +14,7 @@ export interface ModulesDeps {
 }
 
 export function composeModules({ database }: ModulesDeps): Modules {
-  const idGenerator = randomUuidIdGenerator;
-
   return {
-    identity: identityModuleBuilder({ database, idGenerator }),
+    identity: identityModuleBuilder({ database, idGenerator: randomUuidIdGenerator }),
   };
 }
