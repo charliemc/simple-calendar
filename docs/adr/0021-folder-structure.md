@@ -43,7 +43,7 @@ Inputs to the debate:
    - One folder per entrypoint: `http-server/` holds `server.ts`, `compose-app.ts`, `create-app.ts`, `middlewares/` and `health/`. A future WebSocket server is its sibling; there is no `apps/` container.
    - `shared/`: imported from anywhere in `src`, grouped by topic: `config/` (environment), `database/` (`Database` port, pg adapter, pool), `http/` (`HttpError` and its factories), `utils/`.
 2. **A `shared/` folder is imported only by its siblings and their descendants,** never from above or outside: `modules/shared/` only inside `modules/`, `src/shared/` from anywhere in `src`.
-3. **Dependencies point one way:** an entrypoint imports `modules/` and `shared/`, `modules/` imports `shared/`, and `shared/` imports neither. Nothing in `modules/` or `shared/` imports an entrypoint, tests included. ESLint enforces it.
+3. **Dependencies point one way:** an entrypoint imports `modules/` and `src/shared/`, `modules/` imports `src/shared/`, and `src/shared/` imports neither. Nothing in `modules/` or `src/shared/` imports an entrypoint, tests included. ESLint enforces it.
 4. **`HttpError` has its own detail type,** `HttpErrorDetail { field; message }`, the response body's contract. `src/shared/` cannot import the domain's `FieldIssue`; structural typing keeps `badRequest(error.message, error.issues)` compiling.
 5. **Wiring:**
    - `modules/compose-modules.ts` exports `composeModules({ database })`, which builds the shared ports (`randomUuidIdGenerator`) and every module once per process;

@@ -18,7 +18,7 @@ It applies ADR-018 for the first time: the use case checks the rule explicitly, 
   - becomes a plain `INSERT` (the upsert by id existed only for the seed);
   - documents with `@throws` that it rejects with `EmailAlreadyRegisteredError` when another professional has the email;
   - the PostgreSQL adapter translates the violation of `professionals_email_unique` (`23505`), and the in-memory fake rejects the same way.
-- The `conflict(message)` factory in `shared/http/http-error.ts` (ADR-015).
+- The `conflict(message)` factory in `src/shared/http/http-error.ts` (ADR-015).
 - The signup controller mapping `EmailAlreadyRegisteredError` to `409`.
 
 ### Out of Scope
