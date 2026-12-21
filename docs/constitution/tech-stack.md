@@ -300,7 +300,7 @@ The reasoning, the options considered and the sources are in [ADR-013](../adr/00
 
 ### Error Assertions
 
-- **Value objects are tested in full:** their spec asserts the error class and its exact message, written as a literal taken from the feature spec, plus that no submitted value appears in it. The message is the value object's contract, an agreed exception to [exported constants](#http-adapters-express) for response strings.
+- **Value objects are tested in full:** their spec asserts the error class and its exact message, written as a literal taken from the feature spec, plus that no submitted value appears in it. The message is the value object's contract, unlike a response's `message`, which is checked by shape only.
 - **Everywhere else, the error type is enough:** entities, use cases and adapters assert the class they throw (`ValidationError`, `EmailAlreadyRegisteredError`, …) without inspecting messages. HTTP tests check the status, then the body's `error`: its `status` through `StatusCodes`, its `message` by shape only (`expect.any(String)`), since the message is for people and clients act on the status, and the fields in `details` when the spec names them; per-field messages are never inspected. Where a message exists to hide something, the test asserts that it stays hidden: a malformed JSON body is not echoed, and a `500` does not carry the original error's message.
 
 ### Refactoring
