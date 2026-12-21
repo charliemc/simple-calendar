@@ -6,13 +6,28 @@ import tseslint from 'typescript-eslint';
 
 const IDENTITY_INTERNALS = {
   regex: '(^|/|#)identity/(domain|application)(/|$)',
-  message: 'Only the identity context may import its domain or application.',
+  message: 'Only the identity module may import its domain or application.',
 };
 
 const PARENT_RELATIVE = {
   regex: '^\\.\\./',
   message:
     'Use a subpath alias (#modules/*, #http-server/*, #shared/*, #test-support/*) instead of ../ imports.',
+};
+
+const NO_ENTRYPOINT = {
+  regex: '^#http-server/',
+  message: 'Entrypoints depend on modules and shared code, never the reverse.',
+};
+
+const NO_MODULES_SHARED = {
+  regex: '^#modules/shared/',
+  message: 'modules/shared/ is imported only inside modules/.',
+};
+
+const NO_MODULES = {
+  regex: '^#modules/',
+  message: 'shared/ must not depend on modules.',
 };
 
 const VITEST_GLOBALS = [
@@ -79,12 +94,28 @@ export default tseslint.config(
       ],
     },
   },
-  // Bounded-context import boundaries (tech-stack.md Section 4). A later config object replaces
-  // the same rule from an earlier one, so files matched by several objects repeat every pattern.
+  // Folder and module import boundaries (tech-stack.md Section 4, ADR-021). A later config object
+  // replaces the same rule from an earlier one, so files matched by several objects repeat every pattern.
   {
     files: ['apps/backend/**/*.ts'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE] }],
+    },
+  },
+  {
+    files: ['apps/backend/src/modules/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, NO_ENTRYPOINT] }],
+    },
+  },
+  {
+    files: ['apps/backend/src/modules/**/*.ts'],
+    ignores: ['apps/backend/src/modules/identity/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [PARENT_RELATIVE, NO_ENTRYPOINT, IDENTITY_INTERNALS] },
+      ],
     },
   },
   {
@@ -95,6 +126,7 @@ export default tseslint.config(
         {
           patterns: [
             PARENT_RELATIVE,
+            NO_ENTRYPOINT,
             {
               regex: '^express(/|$)',
               message: 'Modules are framework-free; Express belongs in infrastructure/http/.',
@@ -112,6 +144,7 @@ export default tseslint.config(
         {
           patterns: [
             PARENT_RELATIVE,
+            NO_ENTRYPOINT,
             {
               regex: '^(express|zod|pg|jose)(/|$)',
               message: 'The identity domain must not depend on frameworks or infrastructure.',
@@ -122,10 +155,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/backend/src/**/*.ts'],
-    ignores: ['apps/backend/src/modules/identity/**'],
+    files: ['apps/backend/src/http-server/**/*.ts', 'apps/backend/test-support/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS, NO_MODULES_SHARED] },
+      ],
     },
   },
   {
@@ -133,16 +168,7 @@ export default tseslint.config(
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            PARENT_RELATIVE,
-            IDENTITY_INTERNALS,
-            {
-              regex: '^#modules/(?!shared/)',
-              message: 'shared/ must not depend on modules.',
-            },
-          ],
-        },
+        { patterns: [PARENT_RELATIVE, NO_MODULES, NO_ENTRYPOINT] },
       ],
     },
   },
