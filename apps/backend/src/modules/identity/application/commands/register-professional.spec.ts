@@ -1,7 +1,7 @@
-import { inMemoryPasswordHasherBuilder } from '#modules/identity/domain/in-memory-password-hasher.fake.js';
-import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/domain/in-memory-professional-repository.fake.js';
+import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/in-memory-password-hasher/in-memory-password-hasher.fake.js';
+import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/infrastructure/persistence/in-memory-professional-repository/in-memory-professional-repository.fake.js';
 import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
-import { fixedIdGenerator } from '#modules/shared/domain/fixed-id-generator.fake.js';
+import { fixedIdGenerator } from '#modules/shared/infrastructure/system/fixed-id-generator/fixed-id-generator.fake.js';
 
 import { registerProfessionalBuilder } from './register-professional.js';
 

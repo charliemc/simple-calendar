@@ -5,8 +5,8 @@ import {
 import type { IdGenerator } from '#modules/shared/domain/id-generator.js';
 import type { Database } from '#shared/database/database.js';
 
-import { argon2PasswordHasherBuilder } from './crypto/argon2-password-hasher.js';
-import { pgProfessionalRepositoryBuilder } from './persistence/pg-professional-repository.js';
+import { argon2PasswordHasherBuilder } from './crypto/argon2-password-hasher/argon2-password-hasher.js';
+import { pgProfessionalRepositoryBuilder } from './persistence/pg-professional-repository/pg-professional-repository.js';
 
 export interface IdentityModule {
   registerProfessional: RegisterProfessional;

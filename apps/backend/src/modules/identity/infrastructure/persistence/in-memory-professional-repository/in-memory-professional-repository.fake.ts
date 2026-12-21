@@ -1,5 +1,5 @@
-import type { Professional } from './professional.js';
-import type { ProfessionalRepository } from './professional-repository.js';
+import type { Professional } from '#modules/identity/domain/professional.js';
+import type { ProfessionalRepository } from '#modules/identity/domain/professional-repository.js';
 
 export function inMemoryProfessionalRepositoryBuilder(): ProfessionalRepository {
   const professionals = new Map<string, Professional>();

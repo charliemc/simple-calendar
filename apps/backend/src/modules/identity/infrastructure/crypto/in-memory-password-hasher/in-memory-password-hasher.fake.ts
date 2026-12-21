@@ -1,4 +1,4 @@
-import type { PasswordHasher } from './password-hasher.js';
+import type { PasswordHasher } from '#modules/identity/domain/password-hasher.js';
 
 const HASH_PREFIX = 'in-memory-hash:';
 

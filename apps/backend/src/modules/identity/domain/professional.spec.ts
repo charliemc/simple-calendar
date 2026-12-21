@@ -1,7 +1,7 @@
+import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/in-memory-password-hasher/in-memory-password-hasher.fake.js';
 import { InvalidIdError } from '#modules/shared/domain/errors/invalid-id-error.js';
 import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
 
-import { inMemoryPasswordHasherBuilder } from './in-memory-password-hasher.fake.js';
 import {
   createProfessional,
   type CreateProfessionalProps,
