@@ -1,6 +1,6 @@
 import { StatusCodes } from 'http-status-codes';
 
-import type { FieldIssue } from '#shared/domain/errors/validation-error.js';
+import type { FieldIssue } from '#modules/shared/domain/errors/validation-error.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
 export interface HttpError {

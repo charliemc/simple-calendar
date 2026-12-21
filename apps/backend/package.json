@@ -8,9 +8,9 @@
       "development": "./src/shared/*",
       "default": "./dist/shared/*"
     },
-    "#identity/*": {
-      "development": "./src/contexts/identity/*",
-      "default": "./dist/contexts/identity/*"
+    "#modules/*": {
+      "development": "./src/modules/*",
+      "default": "./dist/modules/*"
     },
     "#composition/*": {
       "development": "./src/composition/*",

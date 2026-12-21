@@ -12,7 +12,7 @@ const IDENTITY_INTERNALS = {
 const PARENT_RELATIVE = {
   regex: '^\\.\\./',
   message:
-    'Use a subpath alias (#shared/*, #identity/*, #composition/*, #test-support/*) instead of ../ imports.',
+    'Use a subpath alias (#modules/*, #shared/*, #composition/*, #test-support/*) instead of ../ imports.',
 };
 
 const VITEST_GLOBALS = [
@@ -88,7 +88,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/backend/src/contexts/*/infrastructure/*-module.ts'],
+    files: ['apps/backend/src/modules/*/infrastructure/*-module.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -97,8 +97,7 @@ export default tseslint.config(
             PARENT_RELATIVE,
             {
               regex: '^express(/|$)',
-              message:
-                'Context modules are framework-free; Express belongs in infrastructure/http/.',
+              message: 'Modules are framework-free; Express belongs in infrastructure/http/.',
             },
           ],
         },
@@ -106,7 +105,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/backend/src/contexts/identity/domain/**/*.ts'],
+    files: ['apps/backend/src/modules/identity/domain/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -124,7 +123,7 @@ export default tseslint.config(
   },
   {
     files: ['apps/backend/src/**/*.ts'],
-    ignores: ['apps/backend/src/contexts/identity/**'],
+    ignores: ['apps/backend/src/modules/identity/**'],
     rules: {
       'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
     },
@@ -139,8 +138,8 @@ export default tseslint.config(
             PARENT_RELATIVE,
             IDENTITY_INTERNALS,
             {
-              regex: '(^|/)contexts/|^#identity/',
-              message: 'shared/ must not depend on bounded contexts.',
+              regex: '^#modules/(?!shared/)',
+              message: 'shared/ must not depend on modules.',
             },
           ],
         },
