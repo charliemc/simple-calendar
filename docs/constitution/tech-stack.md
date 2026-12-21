@@ -120,7 +120,7 @@ apps/backend/src/
 
 ### Layer Responsibilities
 
-- **`domain/` (per module)**: Zero dependencies on Express, Zod, or `pg`. Owns the context's entities, value objects, domain errors, and business invariants (e.g., in `scheduling`: slot generation, `scheduled` → `cancelled` transition, `slot.startAt > now`, 365-day horizon, overlap invariants).
+- **`domain/` (per module)**: Zero dependencies on Express, Zod, `pg` or `jose`, which ESLint rejects in every `modules/*/domain/`. Owns the module's entities, value objects, domain errors, and business invariants (e.g., in `scheduling`: slot generation, `scheduled` → `cancelled` transition, `slot.startAt > now`, 365-day horizon, overlap invariants).
 - **`application/` (per module)**: Orchestrates use cases following a pragmatic CQS split (ADR-008):
   - `commands/`: operations that need the aggregate to enforce rules (`CreateAppointment`, `CancelAppointment`, `CreateBlockedPeriod`, `AuthenticateProfessional`, etc.). They load and save through domain repositories and own explicit transaction boundaries when more than one write must be atomic.
   - `queries/`: read ports returning DTOs shaped for a use (`GetAvailableSlots`, agenda listings, `findProfileById`, etc.).

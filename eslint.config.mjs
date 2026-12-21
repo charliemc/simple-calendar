@@ -30,6 +30,11 @@ const NO_MODULES = {
   message: 'shared/ must not depend on modules.',
 };
 
+const NO_TEST_APP = {
+  regex: '^#test-support/app(\\.js)?$',
+  message: 'shared/ must not reach an entrypoint, not even through test-support/app.ts.',
+};
+
 const VITEST_GLOBALS = [
   'suite',
   'test',
@@ -94,18 +99,25 @@ export default tseslint.config(
       ],
     },
   },
-  // Folder and module import boundaries (tech-stack.md Section 4, ADR-021). A later config object
-  // replaces the same rule from an earlier one, so files matched by several objects repeat every pattern.
+  // Folder import boundaries (tech-stack.md Section 4, ADR-021): one config object per folder, since a
+  // later config object replaces the same rule from an earlier one.
   {
     files: ['apps/backend/**/*.ts'],
+    ignores: ['apps/backend/src/modules/**', 'apps/backend/src/shared/**'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS, NO_MODULES_SHARED] },
+      ],
     },
   },
   {
-    files: ['apps/backend/src/modules/**/*.ts'],
+    files: ['apps/backend/src/shared/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, NO_ENTRYPOINT] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [PARENT_RELATIVE, NO_MODULES, NO_ENTRYPOINT, NO_TEST_APP] },
+      ],
     },
   },
   {
@@ -119,56 +131,42 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/backend/src/modules/*/infrastructure/*-module.ts'],
+    files: ['apps/backend/src/modules/identity/**/*.ts'],
     rules: {
-      'no-restricted-imports': [
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, NO_ENTRYPOINT] }],
+    },
+  },
+  // Framework bans by layer use the typescript-eslint copy of the rule, so they never replace the
+  // folder boundaries above.
+  {
+    files: ['apps/backend/src/modules/*/domain/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           patterns: [
-            PARENT_RELATIVE,
-            NO_ENTRYPOINT,
+            {
+              regex: '^(express|zod|pg|jose)(/|$)',
+              message: 'A module domain must not depend on frameworks or infrastructure.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/backend/src/modules/*/infrastructure/*-module.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          patterns: [
             {
               regex: '^express(/|$)',
               message: 'Modules are framework-free; Express belongs in infrastructure/http/.',
             },
           ],
         },
-      ],
-    },
-  },
-  {
-    files: ['apps/backend/src/modules/identity/domain/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          patterns: [
-            PARENT_RELATIVE,
-            NO_ENTRYPOINT,
-            {
-              regex: '^(express|zod|pg|jose)(/|$)',
-              message: 'The identity domain must not depend on frameworks or infrastructure.',
-            },
-          ],
-        },
-      ],
-    },
-  },
-  {
-    files: ['apps/backend/src/http-server/**/*.ts', 'apps/backend/test-support/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS, NO_MODULES_SHARED] },
-      ],
-    },
-  },
-  {
-    files: ['apps/backend/src/shared/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        { patterns: [PARENT_RELATIVE, NO_MODULES, NO_ENTRYPOINT] },
       ],
     },
   },
