@@ -1,6 +1,6 @@
 # ADR-014: Wiring and composition root — framework-free context modules assembled per process
 
-- **Status:** Accepted (2026-12-12). Supersedes ADR-009. Amended (2026-12-12): the REST composition root splits into `server.ts` (process lifecycle) and `composition-root.ts` (the app graph), rule 1. Amended (2026-12-14): `composition-root.ts` lives in `src/composition/`, imported through `#composition/*`, and HTTP integration tests pass the real `IdGenerator` (ADR-019), rule 1.
+- **Status:** Accepted (2026-12-12). Supersedes ADR-009. Amended (2026-12-12): the REST composition root splits into `server.ts` (process lifecycle) and `composition-root.ts` (the app graph), rule 1. Amended (2026-12-14): `composition-root.ts` lives in `src/composition/`, imported through `#composition/*`, and HTTP integration tests pass the real `IdGenerator` (ADR-019), rule 1. Amended (2026-12-21) by [ADR-021](0021-folder-structure.md), rules 1 and 5: `composeModules({ database })` (`modules/compose-modules.ts`) builds the shared ports and every module once per process, `composeApp({ database, modules })` (`http-server/compose-app.ts`) builds only the HTTP side, and module tests reach the app only through `test-support/app.ts`. The paths below predate ADR-021.
 - **Rules:** [`tech-stack.md` §4, Composition & Wiring](../constitution/tech-stack.md#composition--wiring)
 
 ## Context

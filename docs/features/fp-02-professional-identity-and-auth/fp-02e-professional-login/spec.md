@@ -22,7 +22,7 @@ It reuses what `fp-02b`–`fp-02d` established: `composeApp`, `createApp({ datab
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
 - `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
 - `POST /auth/login` in `authRouterBuilder`.
-- Wiring in `server.ts` and `composition/composition-root.ts`, and `JWT_SECRET` in CI.
+- Wiring in `http-server/server.ts` and `modules/compose-modules.ts`, and `JWT_SECRET` in CI.
 
 ### Out of Scope
 
@@ -32,26 +32,29 @@ It reuses what `fp-02b`–`fp-02d` established: `composeApp`, `createApp({ datab
 ## 3. Architecture & File Layout
 
 ```text
-apps/api/src/
-├── composition/composition-root.ts                  # + clock and JWT config in composeApp, passed to the identity module
-├── server.ts                                       # + systemClock and JWT config from loadEnv into composeApp
-├── shared/domain/clock.ts                          # Clock port
-├── shared/infrastructure/
-│   ├── system/system-clock.ts                      # systemClock
-│   └── config/env.ts                               # + JWT_SECRET, JWT_EXPIRES_IN
-└── contexts/identity/
-    ├── domain/errors/invalid-credentials-error.ts  # InvalidCredentialsError
-    ├── application/
-    │   ├── ports/token-service.ts                  # TokenService port (issue)
-    │   └── commands/authenticate-professional.ts
-    └── infrastructure/
-        ├── crypto/jose-token-service.ts
-        ├── http/auth-router.ts                     # + mounts POST /auth/login
-        ├── http/login/                             # login-controller.ts + login-request-schema.ts (ADR-015)
-        └── identity-module.ts                      # + clock and JWT config; builds the token service; exposes authenticateProfessional
+apps/backend/src/
+├── http-server/server.ts                               # + JWT config from loadEnv into composeModules
+├── shared/config/env.ts                                # + JWT_SECRET, JWT_EXPIRES_IN
+└── modules/
+    ├── compose-modules.ts                              # + builds systemClock; passes it and the JWT config to the identity module
+    ├── shared/
+    │   ├── domain/clock.ts                             # Clock port
+    │   └── infrastructure/system/system-clock.ts       # systemClock
+    └── identity/
+        ├── domain/errors/invalid-credentials-error.ts  # InvalidCredentialsError
+        ├── application/
+        │   ├── ports/token-service.ts                  # TokenService port (issue)
+        │   └── commands/authenticate-professional.ts
+        └── infrastructure/
+            ├── crypto/jose-token-service.ts
+            ├── http/auth-router.ts                     # + mounts POST /auth/login
+            ├── http/login/                             # login-controller.ts + login-request-schema.ts (ADR-015)
+            └── identity-module.ts                      # + clock and JWT config; builds the token service; exposes authenticateProfessional
 ```
 
-The `test-support/` app helper from `fp-02c` gains a fixed `Clock` and a test secret.
+The `test-support/` app helper from `fp-02c` gains a test secret.
+
+**Open decision — fixing the `Clock` in HTTP tests:** `composeModules` builds `systemClock` itself (ADR-021), so `composeTestApp` cannot pass a fixed one yet. This spec settles the pending decision in `tech-stack.md` §4, Composition & Wiring.
 
 ## 4. Detailed Flows & Contracts
 
@@ -101,9 +104,9 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
 
 - `identityModuleBuilder` gains `clock` and the JWT configuration (`JWT_SECRET`, `JWT_EXPIRES_IN`) in its deps. It builds `joseTokenServiceBuilder` itself and adds `authenticateProfessional` to `IdentityModule`.
 - `authRouterBuilder` gains `authenticateProfessional` and `POST /auth/login`.
-- `server.ts` builds `systemClock` and passes it, with the JWT configuration from `loadEnv`, to `composeApp`, which passes both to `identityModuleBuilder`.
+- `server.ts` passes the JWT configuration from `loadEnv` to `composeModules`, which builds `systemClock` and passes both to `identityModuleBuilder` (ADR-021).
 
-**Open decision — who supplies `DUMMY_PASSWORD_HASH`:** under ADR-014 the identity module already builds the `argon2` adapter, so it can import the constant from it and pass it to the command; or the composition root passes it into the module. Recommended: the module, since the composition root no longer knows identity's adapters.
+**Open decision — who supplies `DUMMY_PASSWORD_HASH`:** under ADR-014 the identity module already builds the `argon2` adapter, so it can import the constant from it and pass it to the command; or `composeModules` passes it into the module. Recommended: the module, since `composeModules` does not know identity's adapters.
 
 ### 4.5 `POST /auth/login`
 
@@ -144,6 +147,6 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014).
   - a `401` for an unknown email and for a wrong password, checked by shape (`{ error: { status: StatusCodes.UNAUTHORIZED, message: expect.any(String) } }`) and equal to each other;
   - `400` validation format for an invalid body and for a password over 128 characters, with no submitted values echoed;
   - `401` for a malformed email, identical to an unknown one.
-- [ ] **AC-5 (Boundaries):** Only `composition/composition-root.ts` and `test-support/` assemble the identity module and its HTTP adapter.
+- [ ] **AC-5 (Boundaries):** Only `modules/compose-modules.ts` assembles the identity module, and only `http-server/compose-app.ts` its HTTP adapter; `test-support/` reuses both.
 - [ ] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass. CI provides `JWT_SECRET`.
 - [ ] **AC-7 (English-only):** All code, tests, comments and docs are in English.
