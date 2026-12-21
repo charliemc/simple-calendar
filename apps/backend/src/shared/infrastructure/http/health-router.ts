@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
-import type { Database } from '#shared/infrastructure/database/database.js';
+import type { Database } from '#shared/database/database.js';
 
 export interface HealthRouterDeps {
   database: Database;

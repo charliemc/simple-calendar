@@ -3,8 +3,8 @@ import { StatusCodes } from 'http-status-codes';
 import type { Pool } from 'pg';
 import request from 'supertest';
 
-import { pgDatabaseBuilder } from '#shared/infrastructure/database/pg-database.js';
-import { createPool } from '#shared/infrastructure/database/pool.js';
+import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
+import { createPool } from '#shared/database/pool.js';
 import { silenceConsoleError } from '#test-support/console.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 

@@ -1,6 +1,6 @@
 import express, { type Express, type Router } from 'express';
 
-import type { Database } from '#shared/infrastructure/database/database.js';
+import type { Database } from '#shared/database/database.js';
 
 import { bodyParserErrorHandler } from './body-parser-error-handler.js';
 import { errorHandler } from './error-handler.js';

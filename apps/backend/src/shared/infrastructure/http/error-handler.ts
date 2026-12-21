@@ -1,6 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 
-import type { HttpError } from './http-error.js';
+import type { HttpError } from '#shared/http/http-error.js';
 
 export function errorHandler(
   error: HttpError,

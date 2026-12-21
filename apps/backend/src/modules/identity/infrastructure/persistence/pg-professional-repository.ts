@@ -1,5 +1,5 @@
 import type { ProfessionalRepository } from '#modules/identity/domain/professional-repository.js';
-import type { Database } from '#shared/infrastructure/database/database.js';
+import type { Database } from '#shared/database/database.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
 import { type ProfessionalRow, toProfessional } from './professional-row.js';

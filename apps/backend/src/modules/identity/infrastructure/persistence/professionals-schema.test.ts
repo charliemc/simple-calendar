@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 
 import type { Pool } from 'pg';
 
-import { createPool } from '#shared/infrastructure/database/pool.js';
+import { createPool } from '#shared/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
 let pool: Pool;

@@ -1,7 +1,8 @@
 import type { NextFunction, Request, Response } from 'express';
 
+import { badRequest, httpError } from '#shared/http/http-error.js';
+
 import { isBodyParserError, isClientError, isInvalidJson } from './body-parser-error.js';
-import { badRequest, httpError } from './http-error.js';
 
 export function bodyParserErrorHandler(
   error: Error,

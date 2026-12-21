@@ -4,7 +4,7 @@ import { StatusCodes } from 'http-status-codes';
 import type { RegisterProfessional } from '#modules/identity/application/commands/register-professional.js';
 import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
 import { parseRequest } from '#modules/shared/infrastructure/http/parse-request.js';
-import { badRequest } from '#shared/infrastructure/http/http-error.js';
+import { badRequest } from '#shared/http/http-error.js';
 
 import { signupRequestSchema } from './signup-request-schema.js';
 

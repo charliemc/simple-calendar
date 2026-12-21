@@ -1,12 +1,16 @@
 import { StatusCodes } from 'http-status-codes';
 
-import type { FieldIssue } from '#modules/shared/domain/errors/validation-error.js';
 import { isNil } from '#shared/utils/type-checkers.js';
+
+export interface HttpErrorDetail {
+  field: string;
+  message: string;
+}
 
 export interface HttpError {
   status: number;
   message: string;
-  details?: FieldIssue[];
+  details?: HttpErrorDetail[];
 }
 
 export function isHttpError(error: Error | HttpError): error is HttpError {
@@ -18,7 +22,7 @@ export function httpError(status: number, message: string): HttpError {
   return { status, message };
 }
 
-export function badRequest(message: string, details?: FieldIssue[]): HttpError {
+export function badRequest(message: string, details?: HttpErrorDetail[]): HttpError {
   return { status: StatusCodes.BAD_REQUEST, message, ...(isNil(details) ? {} : { details }) };
 }
 
