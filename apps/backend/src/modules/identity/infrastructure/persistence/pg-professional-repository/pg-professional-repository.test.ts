@@ -1,8 +1,8 @@
 import type { Pool } from 'pg';
 
-import { aProfessional } from '#modules/identity/domain/professional.mother.js';
-import { professionalRepositoryContract } from '#modules/identity/domain/professional-repository.contract.js';
-import type { ProfessionalRepository } from '#modules/identity/domain/professional-repository.js';
+import { professionalRepositoryContract } from '#modules/identity/domain/professional/ports/professional-repository.contract.js';
+import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
+import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
 import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
 import { createPool } from '#shared/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';

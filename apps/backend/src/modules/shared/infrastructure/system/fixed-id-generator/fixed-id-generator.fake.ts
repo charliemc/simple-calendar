@@ -1,4 +1,4 @@
-import type { IdGenerator } from '#modules/shared/domain/id-generator.js';
+import type { IdGenerator } from '#modules/shared/domain/ports/id-generator.js';
 
 export function fixedIdGenerator(id: string): IdGenerator {
   return {

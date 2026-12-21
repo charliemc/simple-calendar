@@ -1,5 +1,6 @@
-import { createEmail } from './email.js';
-import { aProfessional } from './professional.mother.js';
+import { createEmail } from '#modules/identity/domain/professional/email.js';
+import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
+
 import type { ProfessionalRepository } from './professional-repository.js';
 
 export function professionalRepositoryContract(

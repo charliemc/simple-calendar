@@ -1,5 +1,5 @@
-import { createPassword } from '#modules/identity/domain/password.js';
-import { passwordHasherContract } from '#modules/identity/domain/password-hasher.contract.js';
+import { createPassword } from '#modules/identity/domain/professional/password.js';
+import { passwordHasherContract } from '#modules/identity/domain/professional/ports/password-hasher.contract.js';
 
 import { argon2PasswordHasherBuilder } from './argon2-password-hasher.js';
 

@@ -1,4 +1,5 @@
-import { createPassword } from './password.js';
+import { createPassword } from '#modules/identity/domain/professional/password.js';
+
 import type { PasswordHasher } from './password-hasher.js';
 
 export function passwordHasherContract(makePasswordHasher: () => PasswordHasher): void {

@@ -1,4 +1,4 @@
-import { professionalRepositoryContract } from '#modules/identity/domain/professional-repository.contract.js';
+import { professionalRepositoryContract } from '#modules/identity/domain/professional/ports/professional-repository.contract.js';
 
 import { inMemoryProfessionalRepositoryBuilder } from './in-memory-professional-repository.fake.js';
 

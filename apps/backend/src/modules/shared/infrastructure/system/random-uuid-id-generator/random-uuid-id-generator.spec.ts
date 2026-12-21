@@ -1,4 +1,4 @@
-import { idGeneratorContract } from '#modules/shared/domain/id-generator.contract.js';
+import { idGeneratorContract } from '#modules/shared/domain/ports/id-generator.contract.js';
 
 import { randomUuidIdGenerator } from './random-uuid-id-generator.js';
 

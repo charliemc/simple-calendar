@@ -1,4 +1,7 @@
-import { createProfessional, type Professional } from '#modules/identity/domain/professional.js';
+import {
+  createProfessional,
+  type Professional,
+} from '#modules/identity/domain/professional/professional.js';
 
 export interface ProfessionalRow {
   id: string;

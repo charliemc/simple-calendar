@@ -1,4 +1,4 @@
-import type { Password } from './password.js';
+import type { Password } from '#modules/identity/domain/professional/password.js';
 
 export interface PasswordHasher {
   hash(password: Password): Promise<string>;

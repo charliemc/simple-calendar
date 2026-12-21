@@ -4,7 +4,7 @@ import { validateFields } from '#modules/shared/domain/validate-fields.js';
 
 import { createEmail, type Email } from './email.js';
 import { createPassword } from './password.js';
-import type { PasswordHasher } from './password-hasher.js';
+import type { PasswordHasher } from './ports/password-hasher.js';
 import { createProfessionalName, type ProfessionalName } from './professional-name.js';
 
 export interface Professional {

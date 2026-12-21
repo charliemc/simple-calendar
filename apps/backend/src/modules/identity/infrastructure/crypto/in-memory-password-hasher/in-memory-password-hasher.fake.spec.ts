@@ -1,4 +1,4 @@
-import { passwordHasherContract } from '#modules/identity/domain/password-hasher.contract.js';
+import { passwordHasherContract } from '#modules/identity/domain/professional/ports/password-hasher.contract.js';
 
 import { inMemoryPasswordHasherBuilder } from './in-memory-password-hasher.fake.js';
 

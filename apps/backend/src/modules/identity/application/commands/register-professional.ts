@@ -1,7 +1,7 @@
-import type { PasswordHasher } from '#modules/identity/domain/password-hasher.js';
-import { createProfessionalWithPassword } from '#modules/identity/domain/professional.js';
-import type { ProfessionalRepository } from '#modules/identity/domain/professional-repository.js';
-import type { IdGenerator } from '#modules/shared/domain/id-generator.js';
+import type { PasswordHasher } from '#modules/identity/domain/professional/ports/password-hasher.js';
+import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
+import { createProfessionalWithPassword } from '#modules/identity/domain/professional/professional.js';
+import type { IdGenerator } from '#modules/shared/domain/ports/id-generator.js';
 import type { ProfessionalId } from '#modules/shared/domain/professional-id.js';
 
 export interface RegisterProfessionalInput {

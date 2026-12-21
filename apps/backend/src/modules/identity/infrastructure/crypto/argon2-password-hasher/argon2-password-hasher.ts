@@ -1,6 +1,6 @@
 import argon2 from 'argon2';
 
-import type { PasswordHasher } from '#modules/identity/domain/password-hasher.js';
+import type { PasswordHasher } from '#modules/identity/domain/professional/ports/password-hasher.js';
 
 export function argon2PasswordHasherBuilder(): PasswordHasher {
   return {

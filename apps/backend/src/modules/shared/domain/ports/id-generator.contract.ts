@@ -1,4 +1,5 @@
-import { createId } from './id.js';
+import { createId } from '#modules/shared/domain/id.js';
+
 import type { IdGenerator } from './id-generator.js';
 
 export function idGeneratorContract(makeIdGenerator: () => IdGenerator): void {
