@@ -30,13 +30,13 @@ Sixth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It ad
 
 ```text
 apps/backend/src/modules/identity/
-├── domain/errors/invalid-token-error.ts           # InvalidTokenError
+├── domain/professional/errors/invalid-token-error.ts  # InvalidTokenError
 ├── application/
 │   ├── ports/token-service.ts                      # + verify
 │   └── queries/professional-queries.ts             # ProfessionalQueries port + ProfessionalProfile DTO
 └── infrastructure/
-    ├── crypto/jose-token-service.ts                # + verify
-    ├── persistence/pg-professional-queries.ts
+    ├── crypto/jose-token-service/jose-token-service.ts # + verify
+    ├── persistence/pg-professional-queries/pg-professional-queries.ts
     ├── http/require-auth.ts                        # Bearer middleware → res.locals.professionalId
     ├── http/auth-router.ts                         # + mounts GET /auth/me
     ├── http/me/me-controller.ts                    # meControllerBuilder (ADR-015)

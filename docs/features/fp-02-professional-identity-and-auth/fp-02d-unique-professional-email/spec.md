@@ -12,7 +12,7 @@ It applies ADR-018 for the first time: the use case checks the rule explicitly, 
 
 ### In Scope
 
-- `EmailAlreadyRegisteredError` (`identity/domain/errors/`).
+- `EmailAlreadyRegisteredError` (`identity/domain/professional/errors/`).
 - The explicit check in `RegisterProfessional`.
 - `ProfessionalRepository.save`:
   - becomes a plain `INSERT` (the upsert by id existed only for the seed);
@@ -33,14 +33,14 @@ apps/backend/src/
 ├── shared/http/
 │   └── http-error.ts                                # + conflict
 └── modules/identity/
-    ├── domain/
+    ├── domain/professional/
     │   ├── errors/email-already-registered-error.ts
-    │   ├── professional-repository.ts               # @throws on save
-    │   ├── professional-repository.contract.ts      # + duplicate email case
-    │   └── in-memory-professional-repository.fake.ts
+    │   ├── ports/professional-repository.ts          # @throws on save
+    │   └── ports/professional-repository.contract.ts # + duplicate email case
     ├── application/commands/register-professional.ts # + explicit check
     └── infrastructure/
-        ├── persistence/pg-professional-repository.ts # INSERT only; 23505 → EmailAlreadyRegisteredError
+        ├── persistence/pg-professional-repository/pg-professional-repository.ts               # INSERT only; 23505 → EmailAlreadyRegisteredError
+        ├── persistence/in-memory-professional-repository/in-memory-professional-repository.fake.ts
         └── http/signup/signup-controller.ts          # + 409
 ```
 

@@ -20,7 +20,7 @@ It reuses what `fp-02b`–`fp-02d` established: `composeApp`, `createApp({ datab
 - `Clock` shared port (`interface Clock { now(): Date }`), its `systemClock` adapter, which returns `new Date()`, and a fixed-value `Clock` fake.
 - `TokenService` port with `issue`, and its `jose` adapter.
 - `AuthenticateProfessional` command with timing-safe handling of unknown emails.
-- `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher.ts`) and matching no password.
+- `DUMMY_PASSWORD_HASH`, a valid `argon2id` hash constant exported by the `argon2` adapter (`infrastructure/crypto/argon2-password-hasher/argon2-password-hasher.ts`) and matching no password.
 - `POST /auth/login` in `authRouterBuilder`.
 - Wiring in `http-server/server.ts` and `modules/compose-modules.ts`, and `JWT_SECRET` in CI.
 
@@ -38,15 +38,17 @@ apps/backend/src/
 └── modules/
     ├── compose-modules.ts                              # + builds systemClock; passes it and the JWT config to the identity module
     ├── shared/
-    │   ├── domain/clock.ts                             # Clock port
-    │   └── infrastructure/system/system-clock.ts       # systemClock
+    │   ├── domain/ports/clock.ts                       # Clock port
+    │   └── infrastructure/system/
+    │       ├── system-clock/system-clock.ts            # systemClock
+    │       └── fixed-clock/fixed-clock.fake.ts         # fixed-value Clock fake
     └── identity/
-        ├── domain/errors/invalid-credentials-error.ts  # InvalidCredentialsError
+        ├── domain/professional/errors/invalid-credentials-error.ts  # InvalidCredentialsError
         ├── application/
         │   ├── ports/token-service.ts                  # TokenService port (issue)
         │   └── commands/authenticate-professional.ts
         └── infrastructure/
-            ├── crypto/jose-token-service.ts
+            ├── crypto/jose-token-service/jose-token-service.ts
             ├── http/auth-router.ts                     # + mounts POST /auth/login
             ├── http/login/                             # login-controller.ts + login-request-schema.ts (ADR-015)
             └── identity-module.ts                      # + clock and JWT config; builds the token service; exposes authenticateProfessional
@@ -87,7 +89,7 @@ The `test-support/` app helper from `fp-02c` gains a test secret.
   - `dummyPasswordHash` is `DUMMY_PASSWORD_HASH` from the `argon2` adapter, injected so the application layer does not know the hash format.
 - **Input**: `{ email: string, password: string }`.
 - **Steps**:
-  1. Reject a password longer than `MAX_PASSWORD_LENGTH` (`domain/password.ts`) with a `ValidationError` for `password`, before any lookup or `argon2id` work.
+  1. Reject a password longer than `MAX_PASSWORD_LENGTH` (`domain/professional/password.ts`) with a `ValidationError` for `password`, before any lookup or `argon2id` work.
   2. Build the `Email` and look the professional up with `findByEmail`.
      - If the input is not a valid `Email`, treat it like an unknown email.
   3. If no professional is found, still run `verify(password, dummyPasswordHash)`. This keeps the response time from revealing whether an email is registered.

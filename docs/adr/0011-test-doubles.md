@@ -1,6 +1,6 @@
 # ADR-011: Test doubles — fakes verified by shared contract suites
 
-- **Status:** Accepted (2026-12-11)
+- **Status:** Accepted (2026-12-11). Amended (2026-12-21) by [ADR-021](0021-folder-structure.md), rule 7: a fake is an adapter of its port and lives in `infrastructure/`, in its own adapter folder beside the real adapter's; the contract stays next to the port, in `domain/<aggregate>/ports/`.
 - **Rules:** [`tech-stack.md` §6, Test Doubles](../constitution/tech-stack.md#test-doubles)
 
 ## Context
