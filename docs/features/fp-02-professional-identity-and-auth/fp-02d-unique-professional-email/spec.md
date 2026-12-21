@@ -12,13 +12,13 @@ It applies ADR-018 for the first time: the use case checks the rule explicitly, 
 
 ### In Scope
 
-- `EmailAlreadyRegisteredError` (`identity/domain/errors/`).
+- `EmailAlreadyRegisteredError` (`identity/domain/professional/errors/`).
 - The explicit check in `RegisterProfessional`.
 - `ProfessionalRepository.save`:
   - becomes a plain `INSERT` (the upsert by id existed only for the seed);
   - documents with `@throws` that it rejects with `EmailAlreadyRegisteredError` when another professional has the email;
   - the PostgreSQL adapter translates the violation of `professionals_email_unique` (`23505`), and the in-memory fake rejects the same way.
-- The `conflict(message)` factory in `shared/infrastructure/http/http-error.ts` (ADR-015).
+- The `conflict(message)` factory in `src/shared/http/http-error.ts` (ADR-015).
 - The signup controller mapping `EmailAlreadyRegisteredError` to `409`.
 
 ### Out of Scope
@@ -29,18 +29,18 @@ It applies ADR-018 for the first time: the use case checks the rule explicitly, 
 ## 3. Architecture & File Layout
 
 ```text
-apps/api/src/
-├── shared/infrastructure/http/
+apps/backend/src/
+├── shared/http/
 │   └── http-error.ts                                # + conflict
-└── contexts/identity/
-    ├── domain/
+└── modules/identity/
+    ├── domain/professional/
     │   ├── errors/email-already-registered-error.ts
-    │   ├── professional-repository.ts               # @throws on save
-    │   ├── professional-repository.contract.ts      # + duplicate email case
-    │   └── in-memory-professional-repository.fake.ts
+    │   ├── ports/professional-repository.ts          # @throws on save
+    │   └── ports/professional-repository.contract.ts # + duplicate email case
     ├── application/commands/register-professional.ts # + explicit check
     └── infrastructure/
-        ├── persistence/pg-professional-repository.ts # INSERT only; 23505 → EmailAlreadyRegisteredError
+        ├── persistence/pg-professional-repository/pg-professional-repository.ts               # INSERT only; 23505 → EmailAlreadyRegisteredError
+        ├── persistence/in-memory-professional-repository/in-memory-professional-repository.fake.ts
         └── http/signup/signup-controller.ts          # + 409
 ```
 

@@ -15,12 +15,14 @@ Run from the repository root:
 
 ```bash
 npm install
-cp apps/api/.env.example apps/api/.env
-docker compose -f apps/api/docker-compose.yml up -d --wait
-npm run migrate:up -w @simple-calendar/api
+cp apps/backend/.env.example apps/backend/.env
+docker compose -f apps/backend/docker-compose.yml up -d --wait
+npm run migrate:up -w @simple-calendar/backend
 npm run build
-npm start -w @simple-calendar/api
+npm start -w @simple-calendar/backend
 ```
+
+If the database container was created before the workspace moved from `apps/api` to `apps/backend`, remove that Compose project once with `docker compose -p api down` before starting the new one.
 
 The API listens on port 3000 by default:
 

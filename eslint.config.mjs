@@ -6,13 +6,33 @@ import tseslint from 'typescript-eslint';
 
 const IDENTITY_INTERNALS = {
   regex: '(^|/|#)identity/(domain|application)(/|$)',
-  message: 'Only the identity context may import its domain or application.',
+  message: 'Only the identity module may import its domain or application.',
 };
 
 const PARENT_RELATIVE = {
   regex: '^\\.\\./',
   message:
-    'Use a subpath alias (#shared/*, #identity/*, #composition/*, #test-support/*) instead of ../ imports.',
+    'Use a subpath alias (#modules/*, #http-server/*, #shared/*, #test-support/*) instead of ../ imports.',
+};
+
+const NO_ENTRYPOINT = {
+  regex: '^#http-server/',
+  message: 'Entrypoints depend on modules and shared code, never the reverse.',
+};
+
+const NO_MODULES_SHARED = {
+  regex: '^#modules/shared/',
+  message: 'modules/shared/ is imported only inside modules/.',
+};
+
+const NO_MODULES = {
+  regex: '^#modules/',
+  message: 'shared/ must not depend on modules.',
+};
+
+const NO_TEST_APP = {
+  regex: '^#test-support/app(\\.js)?$',
+  message: 'shared/ must not reach an entrypoint, not even through test-support/app.ts.',
 };
 
 const VITEST_GLOBALS = [
@@ -79,43 +99,55 @@ export default tseslint.config(
       ],
     },
   },
-  // Bounded-context import boundaries (tech-stack.md Section 4). A later config object replaces
-  // the same rule from an earlier one, so files matched by several objects repeat every pattern.
+  // Folder import boundaries (tech-stack.md Section 4, ADR-021): one config object per folder, since a
+  // later config object replaces the same rule from an earlier one.
   {
-    files: ['apps/api/**/*.ts'],
-    rules: {
-      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE] }],
-    },
-  },
-  {
-    files: ['apps/api/src/contexts/*/infrastructure/*-module.ts'],
+    files: ['apps/backend/**/*.ts'],
+    ignores: ['apps/backend/src/modules/**', 'apps/backend/src/shared/**'],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            PARENT_RELATIVE,
-            {
-              regex: '^express(/|$)',
-              message:
-                'Context modules are framework-free; Express belongs in infrastructure/http/.',
-            },
-          ],
-        },
+        { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS, NO_MODULES_SHARED] },
       ],
     },
   },
   {
-    files: ['apps/api/src/contexts/identity/domain/**/*.ts'],
+    files: ['apps/backend/src/shared/**/*.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
+        { patterns: [PARENT_RELATIVE, NO_MODULES, NO_ENTRYPOINT, NO_TEST_APP] },
+      ],
+    },
+  },
+  {
+    files: ['apps/backend/src/modules/**/*.ts'],
+    ignores: ['apps/backend/src/modules/identity/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [PARENT_RELATIVE, NO_ENTRYPOINT, IDENTITY_INTERNALS] },
+      ],
+    },
+  },
+  {
+    files: ['apps/backend/src/modules/identity/**/*.ts'],
+    rules: {
+      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, NO_ENTRYPOINT] }],
+    },
+  },
+  // Framework bans by layer use the typescript-eslint copy of the rule, so they never replace the
+  // folder boundaries above.
+  {
+    files: ['apps/backend/src/modules/*/domain/**/*.ts'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
         {
           patterns: [
-            PARENT_RELATIVE,
             {
               regex: '^(express|zod|pg|jose)(/|$)',
-              message: 'The identity domain must not depend on frameworks or infrastructure.',
+              message: 'A module domain must not depend on frameworks or infrastructure.',
             },
           ],
         },
@@ -123,24 +155,15 @@ export default tseslint.config(
     },
   },
   {
-    files: ['apps/api/src/**/*.ts'],
-    ignores: ['apps/api/src/contexts/identity/**'],
+    files: ['apps/backend/src/modules/*/infrastructure/*-module.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS] }],
-    },
-  },
-  {
-    files: ['apps/api/src/shared/**/*.ts'],
-    rules: {
-      'no-restricted-imports': [
+      '@typescript-eslint/no-restricted-imports': [
         'error',
         {
           patterns: [
-            PARENT_RELATIVE,
-            IDENTITY_INTERNALS,
             {
-              regex: '(^|/)contexts/|^#identity/',
-              message: 'shared/ must not depend on bounded contexts.',
+              regex: '^express(/|$)',
+              message: 'Modules are framework-free; Express belongs in infrastructure/http/.',
             },
           ],
         },
@@ -149,16 +172,16 @@ export default tseslint.config(
   },
   // Vitest globals (tech-stack.md Section 6) are typed for the whole app, so only test code may use them.
   {
-    files: ['apps/api/**/*.ts'],
-    ignores: ['apps/api/**/*.{spec,test,contract}.ts', 'apps/api/test-support/**/*.ts'],
+    files: ['apps/backend/**/*.ts'],
+    ignores: ['apps/backend/**/*.{spec,test,contract}.ts', 'apps/backend/test-support/**/*.ts'],
     rules: {
       'no-restricted-globals': ['error', ...VITEST_GLOBALS],
     },
   },
   // no-restricted-syntax rather than no-restricted-imports, which the boundary blocks above override.
   {
-    files: ['apps/api/**/*.ts'],
-    ignores: ['apps/api/**/*.{spec,test,fake,contract,mother}.ts'],
+    files: ['apps/backend/**/*.ts'],
+    ignores: ['apps/backend/**/*.{spec,test,fake,contract,mother}.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

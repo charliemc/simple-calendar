@@ -9,7 +9,7 @@ Sixth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It ad
 
 `GET /auth/me` proves the whole chain end to end: signup → login → token → middleware → query → PostgreSQL.
 
-`scheduling` (`fp-03`+) consumes only two things from `identity`: the `ProfessionalId` value object and the `requireAuth` middleware, which identity's HTTP adapter builds and the composition root hands to `scheduling`'s HTTP adapter (ADR-014). It never imports `identity` domain or application code.
+`scheduling` (`fp-03`+) consumes only two things from `identity`: the `ProfessionalId` value object and the `requireAuth` middleware, which identity's HTTP adapter builds and `composeApp` (`http-server/compose-app.ts`) hands to `scheduling`'s HTTP adapter (ADR-014, ADR-021). It never imports `identity` domain or application code.
 
 **Depends on:** `fp-02e`.
 
@@ -29,14 +29,14 @@ Sixth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It ad
 ## 3. Architecture & File Layout
 
 ```text
-apps/api/src/contexts/identity/
-├── domain/errors/invalid-token-error.ts           # InvalidTokenError
+apps/backend/src/modules/identity/
+├── domain/professional/errors/invalid-token-error.ts  # InvalidTokenError
 ├── application/
 │   ├── ports/token-service.ts                      # + verify
 │   └── queries/professional-queries.ts             # ProfessionalQueries port + ProfessionalProfile DTO
 └── infrastructure/
-    ├── crypto/jose-token-service.ts                # + verify
-    ├── persistence/pg-professional-queries.ts
+    ├── crypto/jose-token-service/jose-token-service.ts # + verify
+    ├── persistence/pg-professional-queries/pg-professional-queries.ts
     ├── http/require-auth.ts                        # Bearer middleware → res.locals.professionalId
     ├── http/auth-router.ts                         # + mounts GET /auth/me
     ├── http/me/me-controller.ts                    # meControllerBuilder (ADR-015)
@@ -71,7 +71,7 @@ apps/api/src/contexts/identity/
   - extra segments;
   - an invalid or expired token.
 - `requireAuthBuilder` (`http/require-auth.ts`) builds it from the token check that `IdentityModule` exposes (ADR-014). The identity module holds no Express objects.
-- The composition root hands the middleware to other contexts' HTTP adapters (`fp-03`+), never to their modules.
+- `composeApp` (`http-server/compose-app.ts`) hands the middleware to other modules' HTTP adapters (`fp-03`+), never to the modules themselves.
 
 **Open decision — the `401` message:** `HttpError` requires a `message` (ADR-015, amended 2026-12-16). Agree the text for a missing or invalid token and for a deleted professional, and whether both share one exported constant.
 
@@ -114,7 +114,7 @@ apps/api/src/contexts/identity/
   - `401 { error: { status: StatusCodes.UNAUTHORIZED, message } }` with `WWW-Authenticate: Bearer` for each case in Edge Case 3, the message checked as agreed in 4.2;
   - the same `401` for expired, tampered and deleted-professional tokens;
   - `passwordHash` (and the stored hash value) never appears in any response.
-- [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other contexts may use only `shared/domain/professional-id.ts` and the `requireAuth` middleware the composition root hands to their HTTP adapters (lint rule from `fp-02a`).
+- [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other modules may use only `modules/shared/domain/professional-id.ts` and the `requireAuth` middleware `composeApp` hands to their HTTP adapters (lint rule from `fp-02a`).
 - [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
 
