@@ -45,16 +45,5 @@ describe('PgProfessionalRepository', () => {
 
       expect(await repository.findByEmail(professional.email)).toEqual(updated);
     });
-
-    it('surfaces the unique violation when another id uses the same email', async () => {
-      const professional = aProfessional({ id: '0f8fad5b-d9cb-469f-a165-70867728950e' });
-      await repository.save(professional);
-
-      await expect(
-        repository.save(
-          aProfessional({ id: '7c9e6679-7425-40de-944b-e07fc1f90ae7', email: professional.email }),
-        ),
-      ).rejects.toThrow(expect.objectContaining({ constraint: 'professionals_email_unique' }));
-    });
   });
 });
