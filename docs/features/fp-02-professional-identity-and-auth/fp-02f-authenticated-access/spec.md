@@ -73,7 +73,7 @@ apps/backend/src/modules/identity/
 - `requireAuthBuilder` (`http/require-auth.ts`) builds it from the token check that `IdentityModule` exposes (ADR-014). The identity module holds no Express objects.
 - `composeApp` (`http-server/compose-app.ts`) hands the middleware to other modules' HTTP adapters (`fp-03`+), never to the modules themselves.
 
-**Open decision — the `401` message:** `HttpError` requires a `message` (ADR-015, amended 2026-12-16). Agree the text for a missing or invalid token and for a deleted professional, and whether both share one exported constant.
+**Open decision — the `401` message:** `HttpError` requires a `message` (ADR-015, amended 2026-12-16). Agree the text for a missing or invalid token and for a deleted professional, and whether both use the same text.
 
 **Open decision — the token check exposed by the module:** a dedicated application query (for example `verifyAccessToken(token) → ProfessionalId`) or `TokenService.verify` exposed as is.
 
