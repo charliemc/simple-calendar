@@ -30,14 +30,6 @@ afterAll(async () => {
   await pool.end();
 });
 
-/**
- * Makes the pool hold `count` open connections, so that many requests reach the database at once.
- * With a single one, the first request finishes while the others are still connecting.
- */
-async function openConnections(count: number): Promise<void> {
-  await Promise.all(Array.from({ length: count }, () => pool.query('SELECT 1')));
-}
-
 describe('POST /auth/signup', () => {
   it('answers 201 with the new id', async () => {
     const response = await request(app).post('/auth/signup').send(VALID_BODY);
@@ -128,22 +120,5 @@ describe('POST /auth/signup', () => {
     expect(response.body).toEqual({
       error: { status: StatusCodes.CONFLICT, message: expect.any(String) },
     });
-  });
-
-  it('answers one 201 and 409 to the rest for concurrent signups with the same email', async () => {
-    const signups = 5;
-    await openConnections(signups);
-
-    const responses = await Promise.all(
-      Array.from({ length: signups }, () => request(app).post('/auth/signup').send(VALID_BODY)),
-    );
-
-    expect(responses.map(({ status }) => status).sort()).toEqual([
-      StatusCodes.CREATED,
-      StatusCodes.CONFLICT,
-      StatusCodes.CONFLICT,
-      StatusCodes.CONFLICT,
-      StatusCodes.CONFLICT,
-    ]);
   });
 });

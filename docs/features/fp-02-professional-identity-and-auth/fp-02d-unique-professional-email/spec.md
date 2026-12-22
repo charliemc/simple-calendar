@@ -92,7 +92,7 @@ A duplicate pays one password hash before it is detected: checking before buildi
 ## 5. Edge Cases
 
 1. **Different casing:** with `owner@example.com` registered, signing up as `Owner@Example.com ` answers `409`.
-2. **Concurrent signups:** simultaneous signups with the same email can all pass the check before any of them is stored; the database lets one insert through, and the rest answer `409`, never `500`.
+2. **Concurrent signups:** simultaneous signups with the same email can all pass the check before any of them is stored; the database lets one insert through, and the rest answer `409`, never `500`. It has no HTTP test of its own: whether parallel requests reach the constraint depends on timing, so such a test can pass with the translation broken. AC-1 proves the translation against PostgreSQL on every run, and AC-3 proves that the error answers `409`.
 3. **Invalid fields and a registered email:** answered with the `400` validation format. It has no test of its own: the use case has no `Email` to look up until every field is valid.
 4. **Repeated id:** only a bug or a UUID collision can cause it (ADR-019). PostgreSQL reports `professionals_pkey`, even when the email is repeated too, and the error propagates to the generic `500`. The upsert would have overwritten the existing account. The port's contract does not cover it.
 
@@ -104,8 +104,6 @@ Each criterion names the seam its tests go through (ADR-016).
 
 - [ ] **AC-1 (Contract):** a contract case shows `save` rejecting with `EmailAlreadyRegisteredError` for a second professional with the same email and a different id, both passed explicitly, run against the in-memory fake (unit) and `PgProfessionalRepository` (integration). It fails first on both sides: the fake accepts the second professional, and the PostgreSQL adapter surfaces the raw `pg` error. It replaces the PostgreSQL-only unique-violation case; the other PostgreSQL-only case, "update by id", is deleted with the upsert.
 - [ ] **AC-2 (Command, unit):** with a professional built with `aProfessional` already in the fake, under a different id from the generated one, registering the same email in another casing throws `EmailAlreadyRegisteredError`.
-- [ ] **AC-3 (`POST /auth/signup` integration):** over real PostgreSQL, checking responses only (`tech-stack.md` §6, pending decision on test levels):
-  - `409` for a registered email, with the body checked by shape: `{ error: { status: StatusCodes.CONFLICT, message: expect.any(String) } }`, since the message is the domain error's (`tech-stack.md` §6, Error Assertions). Casing is covered by AC-2 and `email.spec.ts`;
-  - five concurrent signups with the same email (`Promise.all`): one `201` and four `409`. The test opens five pool connections first: with a single one, the first signup finishes before the others look the email up, and every `409` comes from the explicit check instead of the constraint. It proves the outcome, not which path produced each `409`, so the reliable proof of the translation is still AC-1.
+- [ ] **AC-3 (`POST /auth/signup` integration):** over real PostgreSQL, checking the response only (`tech-stack.md` §6, pending decision on test levels): `409` for a registered email, with the body checked by shape: `{ error: { status: StatusCodes.CONFLICT, message: expect.any(String) } }`, since the message is the domain error's (`tech-stack.md` §6, Error Assertions). Casing is covered by AC-2 and `email.spec.ts`.
 - [ ] **AC-4 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-5 (English-only):** All code, tests, comments and docs are in English.
