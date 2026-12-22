@@ -25,7 +25,7 @@
 | `fp-02a-professional-provisioning`           | Professional Provisioning (Seed CLI)             | Block 1 | `fp-01`    | Completed |
 | `fp-02b-api-foundations`                     | API Foundations (composition, error bodies)      | Block 1 | `fp-02a`   | Completed |
 | `fp-02c-professional-signup`                 | Professional Signup                              | Block 1 | `fp-02b`   | Completed |
-| `fp-02d-unique-professional-email`           | Unique Professional Email (`409`)                | Block 1 | `fp-02c`   | Pending   |
+| `fp-02d-unique-professional-email`           | Unique Professional Email (`409`)                | Block 1 | `fp-02c`   | Completed |
 | `fp-02e-professional-login`                  | Professional Login (JWT)                         | Block 1 | `fp-02d`   | Pending   |
 | `fp-02f-authenticated-access`                | Authenticated Access (`requireAuth`, `/auth/me`) | Block 1 | `fp-02e`   | Pending   |
 | `fp-03-calendar-settings-and-availability`   | Calendar Settings & Weekly Availability          | Block 2 | `fp-02f`   | Pending   |
