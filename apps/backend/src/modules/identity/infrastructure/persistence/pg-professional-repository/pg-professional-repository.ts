@@ -26,11 +26,7 @@ export function pgProfessionalRepositoryBuilder({
     async save({ id, email, name, passwordHash }) {
       try {
         await database.query(
-          `INSERT INTO professionals (id, email, name, password_hash)
-           VALUES ($1, $2, $3, $4)
-           ON CONFLICT (id) DO UPDATE
-           SET email = EXCLUDED.email, name = EXCLUDED.name, password_hash = EXCLUDED.password_hash,
-               updated_at = now()`,
+          'INSERT INTO professionals (id, email, name, password_hash) VALUES ($1, $2, $3, $4)',
           [id, email, name, passwordHash],
         );
       } catch (error) {

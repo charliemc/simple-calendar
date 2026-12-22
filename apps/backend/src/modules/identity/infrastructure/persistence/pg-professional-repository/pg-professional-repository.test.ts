@@ -2,7 +2,6 @@ import type { Pool } from 'pg';
 
 import { professionalRepositoryContract } from '#modules/identity/domain/professional/ports/professional-repository.contract.js';
 import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
-import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
 import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
 import { createPool } from '#shared/database/pool.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
@@ -27,23 +26,4 @@ async function makeRepository(): Promise<ProfessionalRepository> {
 
 describe('PgProfessionalRepository', () => {
   professionalRepositoryContract(makeRepository);
-
-  describe('PostgreSQL only', () => {
-    let repository: ProfessionalRepository;
-
-    beforeEach(async () => {
-      repository = await makeRepository();
-    });
-
-    it('updates an existing professional by id', async () => {
-      const professional = aProfessional({ passwordHash: 'hash-1' });
-      await repository.save(professional);
-
-      const updated = { ...professional, passwordHash: 'hash-2' };
-
-      await repository.save(updated);
-
-      expect(await repository.findByEmail(professional.email)).toEqual(updated);
-    });
-  });
 });
