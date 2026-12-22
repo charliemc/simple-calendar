@@ -248,7 +248,7 @@ Pure DI, with no container, decorators or module-level construction (ADR-014, am
 - Preventing double-bookings and `BlockedPeriod` / `Appointment` overlaps **must not** rely solely on application-level "check-then-insert" reads.
 - Write use cases (`CreateAppointment`, `CreateBlockedPeriod`) must enforce atomicity inside a PostgreSQL transaction using database-level concurrency control (e.g., PostgreSQL `EXCLUDE USING gist` range constraints on active `scheduled` appointments and/or transactional advisory/row locks) so concurrent requests for the same time window fail deterministically with a conflict error.
 - **Rules over a set of entities** (a unique email, no overlapping appointments) are checked explicitly in the use case, so the rule reads where the use case is written (`findByEmail` → `EmailAlreadyRegisteredError`). The database constraint (`UNIQUE`, `EXCLUDE`) is the backstop for concurrent requests: the repository translates its violation into **the same domain error**, documents it on the port method (`@throws`), and the port's contract suite requires it from the fake and the real adapter. Nothing above the repository knows PostgreSQL error codes (ADR-018).
-- Repositories insert new entities with a plain `INSERT`; an update gets its own method when a phase first needs one.
+- Repositories insert new entities with a plain `INSERT`, never an upsert, and reject a repeated id with the shared `IdAlreadyInUseError` (`modules/shared/domain/errors/`), which the port's contract requires. No controller maps it: a repeated id is a bug, so it answers the generic `500` and is logged. An update gets its own method when a phase first needs one.
 
 ## 6. Testing Strategy (TDD)
 
