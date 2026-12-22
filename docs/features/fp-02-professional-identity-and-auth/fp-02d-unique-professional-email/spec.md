@@ -15,7 +15,7 @@ It applies ADR-018 for the first time: the use case checks the rule explicitly, 
 - `EmailAlreadyRegisteredError` (`identity/domain/professional/errors/`).
 - The explicit check in `RegisterProfessional`.
 - `ProfessionalRepository.save`:
-  - becomes a plain `INSERT` (the upsert by id existed only for the seed);
+  - becomes a plain `INSERT` (the upsert by id existed only for the seed), so a repeated id is rejected;
   - documents with `@throws` that it rejects with `EmailAlreadyRegisteredError` when another professional has the email;
   - the PostgreSQL adapter translates the violation of `professionals_email_unique` (`23505`), and the in-memory fake rejects the same way.
 - The `conflict(message)` factory in `src/shared/http/http-error.ts` (ADR-015).
@@ -36,7 +36,7 @@ apps/backend/src/
     ├── domain/professional/
     │   ├── errors/email-already-registered-error.ts
     │   ├── ports/professional-repository.ts          # @throws on save
-    │   └── ports/professional-repository.contract.ts # + duplicate email case
+    │   └── ports/professional-repository.contract.ts # + duplicate email and repeated id cases
     ├── application/commands/register-professional.ts # + explicit check
     └── infrastructure/
         ├── persistence/pg-professional-repository/pg-professional-repository.ts               # INSERT only; 23505 → EmailAlreadyRegisteredError
@@ -72,7 +72,7 @@ The message is fixed and never carries the email, so no personal data reaches a 
   ```
 
 - **PostgreSQL adapter:** `INSERT` without `ON CONFLICT`. A unique violation on `professionals_email_unique` becomes `EmailAlreadyRegisteredError`; any other error propagates unchanged.
-- **Fake:** rejects a professional whose email is already stored. It does not reproduce a repeated id (Edge Case 4).
+- **Fake:** rejects a repeated id with a plain `Error` (Edge Case 4) and a repeated email with `EmailAlreadyRegisteredError`.
 
 ### 4.3 Command — `RegisterProfessional`
 
@@ -94,7 +94,7 @@ A duplicate pays one password hash before it is detected: checking before buildi
 1. **Different casing:** with `owner@example.com` registered, signing up as `Owner@Example.com ` answers `409`.
 2. **Concurrent signups:** simultaneous signups with the same email can all pass the check before any of them is stored; the database lets one insert through, and the rest answer `409`, never `500`. It has no HTTP test of its own: whether parallel requests reach the constraint depends on timing, so such a test can pass with the translation broken. AC-1 proves the translation against PostgreSQL on every run, and AC-3 proves that the error answers `409`.
 3. **Invalid fields and a registered email:** answered with the `400` validation format. It has no test of its own: the use case has no `Email` to look up until every field is valid.
-4. **Repeated id:** only a bug or a UUID collision can cause it (ADR-019). PostgreSQL reports `professionals_pkey`, even when the email is repeated too, and the error propagates to the generic `500`. The upsert would have overwritten the existing account. The port's contract does not cover it.
+4. **Repeated id:** only a bug or a UUID collision can cause it (ADR-019). PostgreSQL reports `professionals_pkey`, even when the email is repeated too, and the error propagates to the generic `500`. The upsert would have overwritten the existing account. The port's contract requires every implementation to reject it, and not with `EmailAlreadyRegisteredError`: the email is not the cause, so a `409` would be wrong and would keep the bug out of the log.
 
 ## 6. Acceptance Criteria
 
@@ -102,7 +102,7 @@ Each criterion names the seam its tests go through (ADR-016).
 
 **Order:** AC-2 is built before AC-1. While the fake still accepts a repeated email, the command's test fails without the explicit check. Once the contract makes the fake's `save` reject it too, no test tells the check apart from the backstop, because both throw the same error. This gap is accepted: the check is there so the rule reads in the use case (ADR-018).
 
-- [ ] **AC-1 (Contract):** a contract case shows `save` rejecting with `EmailAlreadyRegisteredError` for a second professional with the same email and a different id, both passed explicitly, run against the in-memory fake (unit) and `PgProfessionalRepository` (integration). It fails first on both sides: the fake accepts the second professional, and the PostgreSQL adapter surfaces the raw `pg` error. It replaces the PostgreSQL-only unique-violation case; the other PostgreSQL-only case, "update by id", is deleted with the upsert.
+- [ ] **AC-1 (Contract):** a contract case shows `save` rejecting with `EmailAlreadyRegisteredError` for a second professional with the same email and a different id, both passed explicitly, run against the in-memory fake (unit) and `PgProfessionalRepository` (integration). It fails first on both sides: the fake accepts the second professional, and the PostgreSQL adapter surfaces the raw `pg` error. It replaces the PostgreSQL-only unique-violation case; the other PostgreSQL-only case, "update by id", is deleted with the upsert. A second contract case shows `save` rejecting a repeated id, and not with `EmailAlreadyRegisteredError` (Edge Case 4).
 - [ ] **AC-2 (Command, unit):** with a professional built with `aProfessional` already in the fake, under a different id from the generated one, registering the same email in another casing throws `EmailAlreadyRegisteredError`.
 - [ ] **AC-3 (`POST /auth/signup` integration):** over real PostgreSQL, checking the response only (`tech-stack.md` §6, pending decision on test levels): `409` for a registered email, with the body checked by shape: `{ error: { status: StatusCodes.CONFLICT, message: expect.any(String) } }`, since the message is the domain error's (`tech-stack.md` §6, Error Assertions). Casing is covered by AC-2 and `email.spec.ts`.
 - [ ] **AC-4 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.

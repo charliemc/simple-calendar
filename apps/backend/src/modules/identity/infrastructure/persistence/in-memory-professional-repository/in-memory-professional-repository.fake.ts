@@ -11,6 +11,9 @@ export function inMemoryProfessionalRepositoryBuilder(): ProfessionalRepository 
     },
 
     async save(professional) {
+      if (professionals.some(({ id }) => id === professional.id)) {
+        throw new Error('Id is already stored');
+      }
       if (professionals.some(({ email }) => email === professional.email)) {
         throw new EmailAlreadyRegisteredError();
       }
