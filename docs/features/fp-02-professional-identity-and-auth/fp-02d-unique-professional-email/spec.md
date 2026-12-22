@@ -17,7 +17,7 @@ It applies ADR-018 for the first time: the use case checks the rule explicitly, 
 - `ProfessionalRepository.save`:
   - becomes a plain `INSERT` (the upsert by id existed only for the seed), so a repeated id is rejected;
   - documents with `@throws` that it rejects with `EmailAlreadyRegisteredError` when another professional has the email;
-  - the PostgreSQL adapter translates the violation of `professionals_email_unique` (`23505`), and the in-memory fake rejects the same way.
+  - the PostgreSQL adapter translates the violation of `professionals_email_unique`, and the in-memory fake rejects the same way.
 - The `conflict(message)` factory in `src/shared/http/http-error.ts` (ADR-015).
 - The signup controller mapping `EmailAlreadyRegisteredError` to `409`.
 
@@ -39,7 +39,7 @@ apps/backend/src/
     │   └── ports/professional-repository.contract.ts # + duplicate email and repeated id cases
     ├── application/commands/register-professional.ts # + explicit check
     └── infrastructure/
-        ├── persistence/pg-professional-repository/pg-professional-repository.ts               # INSERT only; 23505 → EmailAlreadyRegisteredError
+        ├── persistence/pg-professional-repository/pg-professional-repository.ts               # INSERT only; professionals_email_unique violation → EmailAlreadyRegisteredError
         ├── persistence/in-memory-professional-repository/in-memory-professional-repository.fake.ts
         └── http/signup/signup-controller.ts          # + 409
 ```
@@ -72,6 +72,10 @@ The message is fixed and never carries the email, so no personal data reaches a 
   ```
 
 - **PostgreSQL adapter:** `INSERT` without `ON CONFLICT`. A unique violation on `professionals_email_unique` becomes `EmailAlreadyRegisteredError`; any other error propagates unchanged.
+  - **Recognised by the constraint's name** (`constraint` in `pg`'s `DatabaseError`), not by the code `23505`, which a repeated id raises too (`professionals_pkey`).
+  - **Translated in the `catch` of `save`**, the lowest level that sees the error, so nothing above the adapter knows `pg`. When `fp-05` brings a second constraint to recognise, the check moves to `src/shared/database/`.
+  - **Thrown without a `cause`:** a `409` is an expected answer and is never logged, so nothing would read the original error, whose `detail` carries the email.
+  - **Source:** Vladimir Khorikov, ["How to handle unique constraint violations"](https://enterprisecraftsmanship.com/posts/handling-unique-constraint-violations/) (2020), who also recognises the constraint by its name and catches the error at the lowest level.
 - **Fake:** rejects a repeated id with a plain `Error` (Edge Case 4) and a repeated email with `EmailAlreadyRegisteredError`.
 
 ### 4.3 Command — `RegisterProfessional`
