@@ -2,6 +2,7 @@ import { DatabaseError } from 'pg';
 
 import { EmailAlreadyRegisteredError } from '#modules/identity/domain/professional/errors/email-already-registered-error.js';
 import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
+import { IdAlreadyInUseError } from '#modules/shared/domain/errors/id-already-in-use-error.js';
 import type { Database } from '#shared/database/database.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
@@ -32,6 +33,9 @@ export function pgProfessionalRepositoryBuilder({
       } catch (error) {
         if (error instanceof DatabaseError && error.constraint === 'professionals_email_unique') {
           throw new EmailAlreadyRegisteredError();
+        }
+        if (error instanceof DatabaseError && error.constraint === 'professionals_pkey') {
+          throw new IdAlreadyInUseError();
         }
         throw error;
       }

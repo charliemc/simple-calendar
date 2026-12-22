@@ -1,6 +1,7 @@
 import { EmailAlreadyRegisteredError } from '#modules/identity/domain/professional/errors/email-already-registered-error.js';
 import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
 import type { Professional } from '#modules/identity/domain/professional/professional.js';
+import { IdAlreadyInUseError } from '#modules/shared/domain/errors/id-already-in-use-error.js';
 
 export function inMemoryProfessionalRepositoryBuilder(): ProfessionalRepository {
   const professionals: Professional[] = [];
@@ -12,7 +13,7 @@ export function inMemoryProfessionalRepositoryBuilder(): ProfessionalRepository 
 
     async save(professional) {
       if (professionals.some(({ id }) => id === professional.id)) {
-        throw new Error('Id is already stored');
+        throw new IdAlreadyInUseError();
       }
       if (professionals.some(({ email }) => email === professional.email)) {
         throw new EmailAlreadyRegisteredError();

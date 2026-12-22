@@ -4,6 +4,9 @@ import type { Nullable } from '#shared/utils/nullable.js';
 
 export interface ProfessionalRepository {
   findByEmail(email: Email): Promise<Nullable<Professional>>;
-  /** @throws {EmailAlreadyRegisteredError} when another professional already has the email. */
+  /**
+   * @throws {EmailAlreadyRegisteredError} when another professional already has the email.
+   * @throws {IdAlreadyInUseError} when a professional with the same id is already stored.
+   */
   save(professional: Professional): Promise<void>;
 }

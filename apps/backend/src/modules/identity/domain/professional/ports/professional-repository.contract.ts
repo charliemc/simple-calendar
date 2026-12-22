@@ -1,6 +1,7 @@
 import { createEmail } from '#modules/identity/domain/professional/email.js';
 import { EmailAlreadyRegisteredError } from '#modules/identity/domain/professional/errors/email-already-registered-error.js';
 import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
+import { IdAlreadyInUseError } from '#modules/shared/domain/errors/id-already-in-use-error.js';
 
 import type { ProfessionalRepository } from './professional-repository.js';
 
@@ -34,12 +35,12 @@ export function professionalRepositoryContract(
     ).rejects.toThrow(EmailAlreadyRegisteredError);
   });
 
-  it('rejects a repeated id, and not as a registered email', async () => {
+  it('rejects a second professional with the same id', async () => {
     const id = '0f8fad5b-d9cb-469f-a165-70867728950e';
     await repository.save(aProfessional({ id, email: 'owner@example.com' }));
 
     await expect(
       repository.save(aProfessional({ id, email: 'other@example.com' })),
-    ).rejects.not.toThrow(EmailAlreadyRegisteredError);
+    ).rejects.toThrow(IdAlreadyInUseError);
   });
 }
