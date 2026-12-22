@@ -5,23 +5,29 @@ import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/infrast
 import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
 import { fixedIdGenerator } from '#modules/shared/infrastructure/system/fixed-id-generator/fixed-id-generator.fake.js';
 
-import { registerProfessionalBuilder } from './register-professional.js';
+import {
+  registerProfessionalBuilder,
+  type RegisterProfessionalDeps,
+} from './register-professional.js';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
 const OTHER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const PASSWORD = 'correct horse battery staple';
 
-function setUp({ professionalRepository = inMemoryProfessionalRepositoryBuilder() } = {}) {
-  return registerProfessionalBuilder({
-    professionalRepository,
+function setUp(overrides: Partial<RegisterProfessionalDeps> = {}) {
+  const deps = {
+    professionalRepository: inMemoryProfessionalRepositoryBuilder(),
     passwordHasher: inMemoryPasswordHasherBuilder(),
     idGenerator: fixedIdGenerator(ID),
-  });
+    ...overrides,
+  };
+
+  return { ...deps, registerProfessional: registerProfessionalBuilder(deps) };
 }
 
 describe('RegisterProfessional', () => {
   it('returns the generated id for valid input', async () => {
-    const registerProfessional = setUp();
+    const { registerProfessional } = setUp({ idGenerator: fixedIdGenerator(ID) });
 
     const result = await registerProfessional({
       name: 'Ada Lovelace',
@@ -33,7 +39,7 @@ describe('RegisterProfessional', () => {
   });
 
   it('rejects invalid input with a ValidationError', async () => {
-    const registerProfessional = setUp();
+    const { registerProfessional } = setUp();
 
     await expect(
       registerProfessional({ name: ' ', email: 'owner@example.com', password: PASSWORD }),
@@ -41,9 +47,8 @@ describe('RegisterProfessional', () => {
   });
 
   it('rejects an email that is already registered, whatever its casing', async () => {
-    const professionalRepository = inMemoryProfessionalRepositoryBuilder();
+    const { registerProfessional, professionalRepository } = setUp();
     await professionalRepository.save(aProfessional({ id: OTHER_ID, email: 'owner@example.com' }));
-    const registerProfessional = setUp({ professionalRepository });
 
     await expect(
       registerProfessional({
