@@ -106,6 +106,6 @@ Each criterion names the seam its tests go through (ADR-016).
 - [ ] **AC-2 (Command, unit):** with a professional built with `aProfessional` already in the fake, under a different id from the generated one, registering the same email in another casing throws `EmailAlreadyRegisteredError`.
 - [ ] **AC-3 (`POST /auth/signup` integration):** over real PostgreSQL, checking responses only (`tech-stack.md` §6, pending decision on test levels):
   - `409` for a registered email, with the body checked by shape: `{ error: { status: StatusCodes.CONFLICT, message: expect.any(String) } }`, since the message is the domain error's (`tech-stack.md` §6, Error Assertions). Casing is covered by AC-2 and `email.spec.ts`;
-  - five concurrent signups with the same email (`Promise.all`): one `201` and four `409`. The test proves the outcome, not which path produced each `409`: a run may never reach the constraint, so the reliable proof of its translation is AC-1.
+  - five concurrent signups with the same email (`Promise.all`): one `201` and four `409`. The test opens five pool connections first: with a single one, the first signup finishes before the others look the email up, and every `409` comes from the explicit check instead of the constraint. It proves the outcome, not which path produced each `409`, so the reliable proof of the translation is still AC-1.
 - [ ] **AC-4 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-5 (English-only):** All code, tests, comments and docs are in English.
