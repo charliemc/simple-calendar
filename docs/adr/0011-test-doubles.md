@@ -134,7 +134,7 @@ Under this option, use cases would run against PostgreSQL, `argon2` and `jose`, 
   - wrote the first fakes and contracts (`ProfessionalRepository`, `PasswordHasher`, `IdGenerator`);
   - rewrote AC-3 ("in-memory fakes" plus a spy on the dummy hash) under these rules.
 - Specs that rely on database guarantees must state integration acceptance criteria for them. For example, the concurrency check for appointments:
-  - N simultaneous bookings of the same slot through `Promise.all`;
+  - N simultaneous bookings of the same slot, with the race forced on every run (first written with a bare `Promise.all`, which depends on timing; amended 2026-12-22);
   - exactly one `201`, the rest `409`;
   - a single stored appointment.
 - A fake that grows real logic is a signal. Its contract suite keeps it honest, and if imitating the adapter becomes expensive, this ADR is the place to revisit.
