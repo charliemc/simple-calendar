@@ -110,4 +110,29 @@ describe('POST /auth/signup', () => {
     expect(response.body.error.details).toHaveLength(3);
     expect(response.text).not.toMatch(/leaked-(name|email|pass)/);
   });
+
+  it('answers 409 for an email that is already registered', async () => {
+    await request(app).post('/auth/signup').send(VALID_BODY);
+
+    const response = await request(app).post('/auth/signup').send(VALID_BODY);
+
+    expect(response.status).toBe(StatusCodes.CONFLICT);
+    expect(response.body).toEqual({
+      error: { status: StatusCodes.CONFLICT, message: expect.any(String) },
+    });
+  });
+
+  it('answers one 201 and 409 to the rest for concurrent signups with the same email', async () => {
+    const responses = await Promise.all(
+      Array.from({ length: 5 }, () => request(app).post('/auth/signup').send(VALID_BODY)),
+    );
+
+    expect(responses.map(({ status }) => status).sort()).toEqual([
+      StatusCodes.CREATED,
+      StatusCodes.CONFLICT,
+      StatusCodes.CONFLICT,
+      StatusCodes.CONFLICT,
+      StatusCodes.CONFLICT,
+    ]);
+  });
 });
