@@ -1,6 +1,6 @@
 # ADR-011: Test doubles — fakes verified by shared contract suites
 
-- **Status:** Accepted (2026-12-11). Amended (2026-12-21) by [ADR-021](0021-folder-structure.md), rule 7: a fake is an adapter of its port and lives in `infrastructure/`, in its own adapter folder beside the real adapter's; the contract stays next to the port, in `domain/<aggregate>/ports/`.
+- **Status:** Accepted (2026-12-11). Amended (2026-12-21) by [ADR-021](0021-folder-structure.md), rule 7: a fake is an adapter of its port and lives in `infrastructure/`, in its own adapter folder beside the real adapter's; the contract stays next to the port, in `domain/<aggregate>/ports/`. Amended (2026-12-22, `fp-02d`): behaviour any implementation of the port should share goes in the contract, even when PostgreSQL is what enforces it.
 - **Rules:** [`tech-stack.md` §6, Test Doubles](../constitution/tech-stack.md#test-doubles)
 
 ## Context
@@ -39,7 +39,7 @@ Inputs to the debate:
 
      it('returns null when no professional has the email', async () => { … });
      it('finds a saved professional by email', async () => { … });
-     it('updates an existing professional by id', async () => { … });
+     it('rejects a second professional with the same email', async () => { … });
    }
    ```
 
@@ -58,12 +58,11 @@ Inputs to the debate:
        return pgProfessionalRepository({ database });
      });
 
-     // Real-only cases: behavior that depends on PostgreSQL itself.
-     it('surfaces the unique violation when another id uses the same email', async () => { … });
+     // Real-only cases go here: what only PostgreSQL does, such as concurrency or transactions.
    });
    ```
 
-   Writing the fake is the only new work (a `Map` and a few lines). The tests already existed and now check both implementations, so a fake that drifts from the real adapter fails a test.
+   Writing the fake is the only new work (a `Map` and a few lines). The tests already existed and now check both implementations, so a fake that drifts from the real adapter fails a test. (First written with the unique email violation as a real-only case; any other database should reject it too, so it belongs in the contract.)
 
 4. **PostgreSQL guarantees are proven against PostgreSQL.** `EXCLUDE` overlaps, concurrency, transactions and constraints get integration tests against the real database, agreed in each feature's spec.
 5. **No doubles of third-party code.** Adapters (`pg`, `argon2`, `jose`) get narrow integration tests against the real library. A path that cannot be triggered for real stays untested and is accepted as a known gap.
@@ -135,7 +134,7 @@ Under this option, use cases would run against PostgreSQL, `argon2` and `jose`, 
   - wrote the first fakes and contracts (`ProfessionalRepository`, `PasswordHasher`, `IdGenerator`);
   - rewrote AC-3 ("in-memory fakes" plus a spy on the dummy hash) under these rules.
 - Specs that rely on database guarantees must state integration acceptance criteria for them. For example, the concurrency check for appointments:
-  - N simultaneous bookings of the same slot through `Promise.all`;
+  - N simultaneous bookings of the same slot, with the race forced on every run (first written with a bare `Promise.all`, which depends on timing; amended 2026-12-22);
   - exactly one `201`, the rest `409`;
   - a single stored appointment.
 - A fake that grows real logic is a signal. Its contract suite keeps it honest, and if imitating the adapter becomes expensive, this ADR is the place to revisit.

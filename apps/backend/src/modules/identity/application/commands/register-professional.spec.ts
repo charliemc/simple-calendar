@@ -1,3 +1,5 @@
+import { EmailAlreadyRegisteredError } from '#modules/identity/domain/professional/errors/email-already-registered-error.js';
+import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
 import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/in-memory-password-hasher/in-memory-password-hasher.fake.js';
 import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/infrastructure/persistence/in-memory-professional-repository/in-memory-professional-repository.fake.js';
 import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
@@ -6,12 +8,12 @@ import { fixedIdGenerator } from '#modules/shared/infrastructure/system/fixed-id
 import { registerProfessionalBuilder } from './register-professional.js';
 
 const ID = '0f8fad5b-d9cb-469f-a165-70867728950e';
+const OTHER_ID = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 const PASSWORD = 'correct horse battery staple';
 
-/** Builds the command over fresh fakes and the fixed `IdGenerator`. */
-function setUp() {
+function setUp({ professionalRepository = inMemoryProfessionalRepositoryBuilder() } = {}) {
   return registerProfessionalBuilder({
-    professionalRepository: inMemoryProfessionalRepositoryBuilder(),
+    professionalRepository,
     passwordHasher: inMemoryPasswordHasherBuilder(),
     idGenerator: fixedIdGenerator(ID),
   });
@@ -36,5 +38,19 @@ describe('RegisterProfessional', () => {
     await expect(
       registerProfessional({ name: ' ', email: 'owner@example.com', password: PASSWORD }),
     ).rejects.toThrow(ValidationError);
+  });
+
+  it('rejects an email that is already registered, whatever its casing', async () => {
+    const professionalRepository = inMemoryProfessionalRepositoryBuilder();
+    await professionalRepository.save(aProfessional({ id: OTHER_ID, email: 'owner@example.com' }));
+    const registerProfessional = setUp({ professionalRepository });
+
+    await expect(
+      registerProfessional({
+        name: 'Ada Lovelace',
+        email: 'Owner@Example.com',
+        password: PASSWORD,
+      }),
+    ).rejects.toThrow(EmailAlreadyRegisteredError);
   });
 });
