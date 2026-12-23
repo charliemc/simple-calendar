@@ -22,12 +22,14 @@ function logConnectionError(error: Error): void {
 }
 
 export function postgresClientBuilder({ config }: PostgresClientDeps): PostgresClient {
-  const pool = new Pool({
-    connectionString: config.url,
-    connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
-  });
+  const pool = createPool();
 
-  pool.on('error', logConnectionError);
+  function createPool(): Pool {
+    return new Pool({
+      connectionString: config.url,
+      connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
+    }).on('error', logConnectionError);
+  }
 
   return {
     async query(sql, values) {
