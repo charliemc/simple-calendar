@@ -11,7 +11,7 @@ const envSchema = z.object({
     .string()
     .trim()
     .refine(isPostgresUrl, 'must be a postgresql:// or postgres:// connection string'),
-  JWT_SECRET: z.string(),
+  JWT_SECRET: z.string().min(32),
 });
 
 export type Env = z.infer<typeof envSchema>;

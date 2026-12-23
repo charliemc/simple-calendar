@@ -57,4 +57,16 @@ describe('loadEnv', () => {
   it('throws when JWT_SECRET is missing', () => {
     expect(() => loadEnv({ ...VALID_ENV, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
   });
+
+  it('throws when JWT_SECRET is shorter than 32 characters, without showing its value', () => {
+    const shortSecret = 'x'.repeat(31);
+    function act() {
+      return loadEnv({ ...VALID_ENV, JWT_SECRET: shortSecret });
+    }
+
+    expect(act).toThrow(/JWT_SECRET/);
+    expect(act).toThrow(
+      expect.objectContaining({ message: expect.not.stringContaining(shortSecret) }),
+    );
+  });
 });
