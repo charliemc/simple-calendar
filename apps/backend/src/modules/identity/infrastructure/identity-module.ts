@@ -10,12 +10,12 @@ import type { Clock } from '#modules/shared/domain/ports/clock.js';
 import type { IdGenerator } from '#modules/shared/domain/ports/id-generator.js';
 import type { PostgresDatabase } from '#shared/database/postgres/postgres-database.js';
 
-import { argon2PasswordHasherBuilder } from './crypto/argon2-password-hasher/argon2-password-hasher.js';
+import { argon2PasswordHasherBuilder } from './crypto/password-hasher/argon2-password-hasher/argon2-password-hasher.js';
 import {
   joseTokenServiceBuilder,
   type JoseTokenServiceConfig,
-} from './crypto/jose-token-service/jose-token-service.js';
-import { pgProfessionalRepositoryBuilder } from './persistence/pg-professional-repository/pg-professional-repository.js';
+} from './crypto/token-service/jose-token-service/jose-token-service.js';
+import { pgProfessionalRepositoryBuilder } from './persistence/professional-repository/pg-professional-repository/pg-professional-repository.js';
 
 export interface IdentityModule {
   registerProfessional: RegisterProfessional;

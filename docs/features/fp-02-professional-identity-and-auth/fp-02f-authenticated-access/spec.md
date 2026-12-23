@@ -35,8 +35,8 @@ apps/backend/src/modules/identity/
 │   ├── ports/token-service.ts                      # + verify
 │   └── queries/professional-queries.ts             # ProfessionalQueries port + ProfessionalProfile DTO
 └── infrastructure/
-    ├── crypto/jose-token-service/jose-token-service.ts # + verify
-    ├── persistence/pg-professional-queries/pg-professional-queries.ts
+    ├── crypto/token-service/jose-token-service/jose-token-service.ts # + verify
+    ├── persistence/professional-queries/pg-professional-queries/pg-professional-queries.ts
     ├── http/require-auth.ts                        # Bearer middleware → res.locals.professionalId
     ├── http/auth-router.ts                         # + mounts GET /auth/me
     ├── http/me/me-controller.ts                    # meControllerBuilder (ADR-015)

@@ -1,9 +1,9 @@
 import { InvalidCredentialsError } from '#modules/identity/domain/professional/errors/invalid-credentials-error.js';
 import { createPassword } from '#modules/identity/domain/professional/password.js';
 import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
-import { fixedTokenService } from '#modules/identity/infrastructure/crypto/fixed-token-service/fixed-token-service.fake.js';
-import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/in-memory-password-hasher/in-memory-password-hasher.fake.js';
-import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/infrastructure/persistence/in-memory-professional-repository/in-memory-professional-repository.fake.js';
+import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/password-hasher/in-memory-password-hasher/in-memory-password-hasher.fake.js';
+import { fixedTokenService } from '#modules/identity/infrastructure/crypto/token-service/fixed-token-service/fixed-token-service.fake.js';
+import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/infrastructure/persistence/professional-repository/in-memory-professional-repository/in-memory-professional-repository.fake.js';
 import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
 
 import {
