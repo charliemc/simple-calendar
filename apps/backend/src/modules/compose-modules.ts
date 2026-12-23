@@ -2,19 +2,20 @@ import {
   type IdentityModule,
   identityModuleBuilder,
 } from '#modules/identity/infrastructure/identity-module.js';
-import { randomUuidIdGenerator } from '#modules/shared/infrastructure/system/random-uuid-id-generator/random-uuid-id-generator.js';
-import type { Database } from '#shared/database/database.js';
+import type { IdGenerator } from '#modules/shared/domain/ports/id-generator.js';
+import type { PostgresDatabase } from '#shared/database/postgres/postgres-database.js';
 
 export interface Modules {
   identity: IdentityModule;
 }
 
 export interface ModulesDeps {
-  database: Database;
+  postgres: PostgresDatabase;
+  idGenerator: IdGenerator;
 }
 
-export function composeModules({ database }: ModulesDeps): Modules {
+export function composeModules({ postgres, idGenerator }: ModulesDeps): Modules {
   return {
-    identity: identityModuleBuilder({ database, idGenerator: randomUuidIdGenerator }),
+    identity: identityModuleBuilder({ postgres, idGenerator }),
   };
 }

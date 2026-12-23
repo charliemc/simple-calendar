@@ -1,4 +1,5 @@
 import { composeModules } from '#modules/compose-modules.js';
+import { randomUuidIdGenerator } from '#modules/shared/infrastructure/system/random-uuid-id-generator/random-uuid-id-generator.js';
 import { loadEnv } from '#shared/config/env.js';
 import { postgresClientBuilder } from '#shared/database/postgres/postgres-client.js';
 
@@ -6,7 +7,7 @@ import { composeApp } from './compose-app.js';
 
 const env = loadEnv(process.env);
 const postgres = postgresClientBuilder({ config: { url: env.DATABASE_URL } });
-const modules = composeModules({ database: postgres });
+const modules = composeModules({ postgres, idGenerator: randomUuidIdGenerator });
 const app = composeApp({ healthChecks: [postgres], modules });
 
 const server = app.listen(env.PORT, (error) => {
