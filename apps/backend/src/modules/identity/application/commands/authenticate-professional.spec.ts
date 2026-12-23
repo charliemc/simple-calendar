@@ -29,7 +29,7 @@ function setUp(overrides: Partial<AuthenticateProfessionalDeps> = {}) {
 }
 
 describe('AuthenticateProfessional', () => {
-  it('returns the issued token for valid credentials', async () => {
+  it('returns the issued token for valid credentials, whatever the casing of the email', async () => {
     const { authenticateProfessional, professionalRepository, passwordHasher } = setUp({
       tokenService: fixedTokenService(ISSUED_TOKEN),
     });
@@ -37,7 +37,7 @@ describe('AuthenticateProfessional', () => {
     await professionalRepository.save(aProfessional({ email: 'owner@example.com', passwordHash }));
 
     const result = await authenticateProfessional({
-      email: 'owner@example.com',
+      email: 'Owner@Example.com',
       password: PASSWORD,
     });
 

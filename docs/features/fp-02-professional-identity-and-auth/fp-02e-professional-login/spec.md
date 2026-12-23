@@ -145,12 +145,12 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014, ADR-023).
   - the `sub`, `iat` and `exp` claims;
   - that `expiresAt` is `expiresInHours` after the fixed time, and matches `exp`.
 - [ ] **AC-3 (Command):** Unit tests build the command through a local `setUp` (ADR-022) and save the professional, built with `aProfessional`, through the `ProfessionalRepository` fake. They cover:
-  - success: the result equals the `IssuedToken` given to `fixedTokenService`;
+  - success, with the email in another casing than the saved one: the result equals the `IssuedToken` given to `fixedTokenService`;
   - unknown email: `InvalidCredentialsError`;
   - wrong password: `InvalidCredentialsError`;
   - a malformed email: `ValidationError`.
 - [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, through `composeTestApp`, with a professional registered through `POST /auth/signup`:
-  - `200` with `{ token, expiresAt }` for valid credentials, including a mixed-case email, with `token` and `expiresAt` checked by shape only. That the token identifies the professional who logged in is proven in use by `fp-02f` (AC-3: `GET /auth/me` with a token from `POST /auth/login`);
+  - `200` with `{ token, expiresAt }` for valid credentials, with `token` and `expiresAt` checked by shape only. That the token identifies the professional who logged in is proven in use by `fp-02f` (AC-3: `GET /auth/me` with a token from `POST /auth/login`);
   - a `401` for an unknown email and for a wrong password, checked by shape (`{ error: { status: StatusCodes.UNAUTHORIZED, message: expect.any(String) } }`) and equal to each other;
   - `400` validation format for an invalid body and for a malformed email, with no submitted values echoed.
 - [ ] **AC-5 (Boundaries):** Only `modules/compose-modules.ts` assembles the identity module, and only `http-server/compose-app.ts` its HTTP adapter; `test-support/` reuses both.

@@ -89,14 +89,4 @@ describe('POST /auth/login', () => {
     expect(response.body.error.details).toEqual([{ field: 'email', message: expect.any(String) }]);
     expect(response.text).not.toMatch(/leaked-(email|password)/);
   });
-
-  it('answers 200 whatever the casing of the email', async () => {
-    await signUp();
-
-    const response = await request(app)
-      .post('/auth/login')
-      .send({ ...CREDENTIALS, email: 'Owner@Example.com' });
-
-    expect(response.status).toBe(StatusCodes.OK);
-  });
 });
