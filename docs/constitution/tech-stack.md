@@ -95,7 +95,7 @@ apps/backend/src/
 │   │   ├── domain/          # CalendarSettings, Availability, BlockedPeriod, AvailableSlot, Appointment, grouped by aggregate
 │   │   ├── application/     # commands/, queries/, ports/
 │   │   └── infrastructure/  # http/ (Express routes, Zod DTOs), persistence/ (one folder per adapter), module builder
-│   └── shared/              # Shared kernel, imported only inside modules/
+│   └── shared/              # Shared kernel, imported only inside modules/, with one exception (Folder Boundaries)
 │       ├── domain/          # Id<Entity>, ProfessionalId, validateFields; ports/ (Clock, IdGenerator); errors/ (ValidationError…)
 │       └── infrastructure/  # http/ (parseRequest), system/ (one folder per clock and id adapter, fakes included)
 ├── http-server/             # REST entrypoint
