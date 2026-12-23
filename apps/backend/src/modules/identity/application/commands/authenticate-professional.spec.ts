@@ -53,10 +53,10 @@ describe('AuthenticateProfessional', () => {
   });
 
   it.each([
-    ['valid for signup', 'another valid password'],
+    ['valid for signup, but not matching', 'another valid password'],
     ['too short for signup', 'a'.repeat(14)],
     ['too long for signup', 'a'.repeat(129)],
-  ])("rejects a password that is not the professional's: %s", async (_case, password) => {
+  ])('rejects a wrong password: %s', async (_case, password) => {
     const { authenticateProfessional, professionalRepository, passwordHasher } = setUp();
     const passwordHash = await passwordHasher.hash(createPassword(PASSWORD));
     await professionalRepository.save(aProfessional({ email: 'owner@example.com', passwordHash }));
