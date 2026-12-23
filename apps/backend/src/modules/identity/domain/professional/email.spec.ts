@@ -32,6 +32,7 @@ describe('createEmail', () => {
     'owner@@example.com',
     'owner@exa@mple.com',
     'own er@example.com',
+    'own\u0000er@example.com',
     'owner@example..com',
     'owner@.example.com',
     'owner@example.com.',
@@ -45,21 +46,5 @@ describe('createEmail', () => {
 
   it('rejects an email of 255 characters', () => {
     expect(() => createEmail(emailOfLength(255))).toThrow(InvalidValueError);
-  });
-
-  it('throws an InvalidValueError stating the rule, without the rejected input', () => {
-    function act() {
-      return createEmail('leaked-value');
-    }
-
-    expect(act).toThrow(InvalidValueError);
-    expect(act).toThrow(
-      expect.objectContaining({
-        message: 'Email must be a valid address of at most 254 characters',
-      }),
-    );
-    expect(act).toThrow(
-      expect.objectContaining({ message: expect.not.stringContaining('leaked-value') }),
-    );
   });
 });

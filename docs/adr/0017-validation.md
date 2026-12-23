@@ -1,6 +1,6 @@
 # ADR-017: Validation — shape at the boundary, rules aggregated in the domain
 
-- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day). Amended (2026-12-17, review of #21): decision 2, value objects throw one shared `InvalidValueError(message)` instead of a subclass each.
+- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day). Amended (2026-12-17, review of #21): decision 2, value objects throw one shared `InvalidValueError(message)` instead of a subclass each. Amended (2026-12-23, `fp-02e`): decision 6, login applies no part of the password policy.
 - **Rules:** [`tech-stack.md` §4, Ports & Code Style, Validation Separation Rule and HTTP Adapters](../constitution/tech-stack.md#4-architecture--validation-boundaries-appsapi)
 
 ## Context
@@ -104,7 +104,7 @@ Inputs to the debate:
    - printable ASCII and the space only (U+0020–U+007E), so every symbol a password manager generates is accepted, and a character, a code point and a byte are the same thing (no Unicode normalization needed);
    - no composition rules (no "one digit, one symbol");
    - the password's `InvalidValueError` never contains the password;
-   - the maximum is checked before hashing, so it also bounds `argon2id` cost. Login (`fp-02e`) checks only the maximum, so an older password policy never locks anyone out.
+   - only signup applies the policy. Login (`fp-02e`) does not, so a later policy change never locks anyone out. (First written: login checked the maximum, to bound `argon2id` cost. Measured in `fp-02e`, that cost does not depend on the password's length.)
 
    A blocklist of breached passwords is left out of scope (`fp-02` overview).
 
@@ -165,8 +165,8 @@ const professional = createProfessional({ id, email, name, passwordHash });
 
 ## Consequences
 
-- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `createEmail` and `createProfessionalName` throw `InvalidValueError` (decision 2, amended). `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects.
-- `fp-02e` (login): its schema checks types only; the command rejects a password over `MAX_PASSWORD_LENGTH` before verifying, without applying the minimum.
+- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `createEmail` and `createProfessionalName` throw `InvalidValueError` (decision 2, amended). `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects, and so do the password's limits since `fp-02e`.
+- `fp-02e` (login): its schema checks types only; the command validates the email and applies no password rule.
 - Every later command that builds several value objects outside an entity uses `validateFields` too, and every request schema checks shape only.
 - A request with a wrong type is answered by Zod before the domain runs, so a client can see type errors first and rule errors on the next submission. The domain cannot validate a number as an email.
 - Errors stay thrown, not returned, as ADR-010 and ADR-015 expect. Fowler's Notification returns the collected errors instead; whether expected errors become `Result` values is a pending decision in `tech-stack.md` §4.

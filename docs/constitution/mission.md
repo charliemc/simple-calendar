@@ -99,4 +99,4 @@ All repository documentation, API contracts, tests, and source code must use the
 
 - **One account per email:** an email, compared trimmed and lowercased, belongs to at most one `Professional`. Signing up with a registered email is rejected and says so; hiding it would need email verification, which is out of the MVP.
 - **Name:** between 1 and 100 characters after trimming.
-- **Password:** between 15 and 128 characters, letters, digits, spaces and keyboard symbols (printable ASCII), with no composition rules such as "one digit and one symbol". Signup enforces the whole policy; login only rejects passwords over the maximum, so a later policy change never locks anyone out.
+- **Password:** between 15 and 128 characters, letters, digits, spaces and keyboard symbols (printable ASCII), with no composition rules such as "one digit and one symbol". Signup enforces the whole policy; login does not apply it, so a later policy change never locks anyone out.

@@ -36,10 +36,11 @@ The architectural conventions this phase introduces are recorded in `tech-stack.
 
 ## 3. Out of Scope (whole phase, recorded as backlog / later hardening)
 
-- **Login rate limiting / brute-force lockout.** In this phase it is mitigated only by generic `401` responses and constant-time credential checks. It must be revisited before any production deployment.
+- **Login rate limiting / brute-force lockout.** In this phase it is mitigated only by generic `401` responses. It must be revisited before any production deployment.
 - Refresh tokens, server-side token revocation, and a logout endpoint (logout means the client discards the token).
 - Cookie-based session transport. It may be revisited in `fp-08`; only the transport would change, not JWT verification.
 - Password change and email change endpoints.
-- Email verification, so signup reveals that an email is registered (`409`), and a blocklist of breached or common passwords (NIST SP 800-63B-4), both to revisit before any production deployment.
+- Hiding which emails are registered. Signup reveals it with its `409` until there is email verification, and login with its response time, since an unknown email skips the password check. Both are closed together: fixing only one hides nothing.
+- A blocklist of breached or common passwords (NIST SP 800-63B-4). This one and the previous one are to be revisited before any production deployment.
 - CORS configuration, decided with `apps/web` in `fp-07`.
 - Businesses grouping professionals (`mission.md`, Future Direction).

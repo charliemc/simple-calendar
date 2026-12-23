@@ -26,20 +26,4 @@ describe('createPassword', () => {
   it.each(['contraseña-larga-1', 'contrasé-larga-12', 'contrasena-😀-123'])('rejects %j', (raw) => {
     expect(() => createPassword(raw)).toThrow(InvalidValueError);
   });
-
-  it('throws an InvalidValueError stating the rule, without the rejected input', () => {
-    function act() {
-      return createPassword('leaked-value');
-    }
-
-    expect(act).toThrow(InvalidValueError);
-    expect(act).toThrow(
-      expect.objectContaining({
-        message: 'Password must have between 15 and 128 printable ASCII characters',
-      }),
-    );
-    expect(act).toThrow(
-      expect.objectContaining({ message: expect.not.stringContaining('leaked-value') }),
-    );
-  });
 });

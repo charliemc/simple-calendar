@@ -2,7 +2,7 @@
 
 A lightweight appointment scheduling app for a single professional: clients book available time slots without creating an account.
 
-**Status:** early development. The API foundation and professional signup are in place; login and scheduling features come next. See the [roadmap](docs/constitution/roadmap.md).
+**Status:** early development. The API foundation, professional signup and login are in place; protected routes and scheduling features come next. See the [roadmap](docs/constitution/roadmap.md).
 
 ## Requirements
 
@@ -36,6 +36,14 @@ Sign up a professional (passwords need 15 to 128 printable ASCII characters); th
 curl -X POST http://localhost:3000/auth/signup \
   -H 'Content-Type: application/json' \
   -d '{ "name": "Ada Lovelace", "email": "ada@example.com", "password": "correct horse battery" }'
+```
+
+Log in with the same email and password; the response is `200` with a signed JWT and its expiry date:
+
+```bash
+curl -X POST http://localhost:3000/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{ "email": "ada@example.com", "password": "correct horse battery" }'
 ```
 
 ## Scripts

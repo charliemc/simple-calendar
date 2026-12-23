@@ -1,7 +1,7 @@
 import { InvalidValueError } from '#modules/shared/domain/errors/invalid-value-error.js';
 
 const MAX_EMAIL_LENGTH = 254;
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@.]+(\.[^\s@.]+)+$/;
+const EMAIL_PATTERN = /^[^\s@\p{Cc}]+@[^\s@.\p{Cc}]+(\.[^\s@.\p{Cc}]+)+$/u;
 
 export type Email = string & { readonly __brand: 'Email' };
 
