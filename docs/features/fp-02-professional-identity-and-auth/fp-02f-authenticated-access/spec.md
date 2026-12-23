@@ -19,7 +19,7 @@ Sixth and last sub-phase of `fp-02` (see [`overview.md`](../overview.md)). It ad
 
 - `TokenService.verify` in the port and in the `jose` adapter.
 - `requireAuth` middleware, built by `requireAuthBuilder` in `identity/infrastructure/http/` from the token check the identity module exposes.
-- `ProfessionalQueries` read port, its PostgreSQL adapter (`pgProfessionalQueriesBuilder({ database })`), and the `ProfessionalProfile` DTO.
+- `ProfessionalQueries` read port, its PostgreSQL adapter (`pgProfessionalQueriesBuilder({ postgres })`), and the `ProfessionalProfile` DTO.
 - `GET /auth/me`.
 
 ### Out of Scope
@@ -83,7 +83,7 @@ apps/backend/src/modules/identity/
   - `findProfileById(id: ProfessionalId): Promise<ProfessionalProfile | null>`
   - `interface ProfessionalProfile { id: string; email: string; name: string }`
 - **`pgProfessionalQueriesBuilder`** selects only `id` and `email`. The password hash is never loaded on the read side.
-- It reads from the same `professionals` table and `Database` as the repository: there are no projections and no separate read store.
+- It reads from the same `professionals` table and `PostgresDatabase` as the repository: there are no projections and no separate read store.
 
 ### 4.4 `GET /auth/me` (protected)
 
