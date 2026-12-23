@@ -1,6 +1,6 @@
 import { composeModules } from '#modules/compose-modules.js';
-import { systemClock } from '#modules/shared/infrastructure/system/clock/system-clock/system-clock.js';
-import { randomUuidIdGenerator } from '#modules/shared/infrastructure/system/id-generator/random-uuid-id-generator/random-uuid-id-generator.js';
+import { systemClock } from '#modules/shared/infrastructure/runtime/clock/system-clock/system-clock.js';
+import { randomUuidIdGenerator } from '#modules/shared/infrastructure/runtime/id-generator/random-uuid-id-generator/random-uuid-id-generator.js';
 import { loadEnv } from '#shared/config/env.js';
 import { postgresClientBuilder } from '#shared/database/postgres/postgres-client.js';
 
