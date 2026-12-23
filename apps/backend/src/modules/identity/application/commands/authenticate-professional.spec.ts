@@ -4,6 +4,7 @@ import { aProfessional } from '#modules/identity/domain/professional/professiona
 import { fixedTokenService } from '#modules/identity/infrastructure/crypto/fixed-token-service/fixed-token-service.fake.js';
 import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/in-memory-password-hasher/in-memory-password-hasher.fake.js';
 import { inMemoryProfessionalRepositoryBuilder } from '#modules/identity/infrastructure/persistence/in-memory-professional-repository/in-memory-professional-repository.fake.js';
+import { ValidationError } from '#modules/shared/domain/errors/validation-error.js';
 
 import {
   authenticateProfessionalBuilder,
@@ -62,5 +63,13 @@ describe('AuthenticateProfessional', () => {
         password: 'wrong horse battery staple',
       }),
     ).rejects.toThrow(InvalidCredentialsError);
+  });
+
+  it('rejects a malformed email with a ValidationError', async () => {
+    const { authenticateProfessional } = setUp();
+
+    await expect(
+      authenticateProfessional({ email: 'not-an-email', password: PASSWORD }),
+    ).rejects.toThrow(ValidationError);
   });
 });

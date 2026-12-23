@@ -6,6 +6,7 @@ import { createEmail } from '#modules/identity/domain/professional/email.js';
 import { InvalidCredentialsError } from '#modules/identity/domain/professional/errors/invalid-credentials-error.js';
 import type { PasswordHasher } from '#modules/identity/domain/professional/ports/password-hasher.js';
 import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
+import { validateFields } from '#modules/shared/domain/validate-fields.js';
 import { isNil } from '#shared/utils/type-checkers.js';
 
 export interface AuthenticateProfessionalInput {
@@ -28,13 +29,15 @@ export function authenticateProfessionalBuilder({
   passwordHasher,
   tokenService,
 }: AuthenticateProfessionalDeps): AuthenticateProfessional {
-  return async function authenticateProfessional({ email, password }) {
-    const professional = await professionalRepository.findByEmail(createEmail(email));
+  return async function authenticateProfessional(input) {
+    const { email } = validateFields({ email: () => createEmail(input.email) });
+
+    const professional = await professionalRepository.findByEmail(email);
     if (isNil(professional)) {
       throw new InvalidCredentialsError();
     }
 
-    const passwordMatches = await passwordHasher.verify(password, professional.passwordHash);
+    const passwordMatches = await passwordHasher.verify(input.password, professional.passwordHash);
     if (!passwordMatches) {
       throw new InvalidCredentialsError();
     }
