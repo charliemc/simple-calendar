@@ -165,7 +165,7 @@ const professional = createProfessional({ id, email, name, passwordHash });
 
 ## Consequences
 
-- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `createEmail` and `createProfessionalName` throw `InvalidValueError` (decision 2, amended). `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects.
+- `fp-02c` (signup) creates `InvalidValueError`, `ValidationError`, `validateFields`, `parseRequest`, the signup controller's mapping, `domain/password.ts`, `createProfessionalWithPassword`, and moves `PasswordHasher` to `domain/`. `createEmail` and `createProfessionalName` throw `InvalidValueError` (decision 2, amended). `MAX_EMAIL_LENGTH` and `MAX_NAME_LENGTH` stay private to their value objects, and so do the password's limits since `fp-02e`.
 - `fp-02e` (login): its schema checks types only; the command validates the email and applies no password rule.
 - Every later command that builds several value objects outside an entity uses `validateFields` too, and every request schema checks shape only.
 - A request with a wrong type is answered by Zod before the domain runs, so a client can see type errors first and rule errors on the next submission. The domain cannot validate a number as an email.
