@@ -1,6 +1,6 @@
 # ADR-021: Backend folders — modules, entrypoints and shared code by level
 
-- **Status:** Accepted (2026-12-21). Amends ADR-007 (contexts live in `src/modules/`), ADR-011 (rule 7: a fake lives in `infrastructure/`, in its own adapter folder) and ADR-014 (rules 1 and 5: `composeModules` and `composeApp({ database, modules })`). Amended (2026-12-22) by [ADR-023](0023-composition-root-pieces.md): decision 2 (the two files that choose pieces may import `modules/shared/infrastructure/`), decisions 5 and 6 (`composeModules` receives the shared ports instead of building them) and decision 7 (settled: a test passes another piece to `composeTestApp`).
+- **Status:** Accepted (2026-12-21). Amends ADR-007 (contexts live in `src/modules/`), ADR-011 (rule 7: a fake lives in `infrastructure/`, in its own adapter folder) and ADR-014 (rules 1 and 5: `composeModules` and `composeApp({ database, modules })`). Amended (2026-12-22) by [ADR-023](0023-composition-root-pieces.md): decision 2 (the two files that choose pieces may import `modules/shared/infrastructure/`), decisions 5 and 6 (`composeModules` receives the shared ports instead of building them) and decision 7 (settled: a test passes another piece to `composeTestApp`). Amended (2026-12-23): decision 12, a category groups its adapters by port.
 - **Rules:** [`tech-stack.md` §4, Folder Boundaries](../constitution/tech-stack.md#folder-boundaries), [Inside a Module](../constitution/tech-stack.md#inside-a-module) and [Composition & Wiring](../constitution/tech-stack.md#composition--wiring); aliases in §3.3; test doubles in §6.
 
 ## Context
@@ -83,7 +83,7 @@ Inputs to that part of the debate:
     - concepts used by several aggregates of the module go in `domain/shared/`, with the same layout, under the level rule of decision 2;
     - the kernel's `modules/shared/domain/` follows the same layout: its model at the root, `ports/` (`IdGenerator`, later `Clock`) and `errors/`;
     - when a phase brings an inner entity with value objects of its own, its spec decides between a subfolder inside the aggregate and splitting the aggregate.
-12. **Inside a module's `infrastructure/`:** each adapter of a port, real or fake, has its own folder inside its category, holding the adapter, its own pieces (row types, DTOs) and its tests: `persistence/pg-professional-repository/`, `persistence/in-memory-professional-repository/`, `crypto/argon2-password-hasher/`. `http/` keeps one folder per endpoint, and the module builder stays at the root of `infrastructure/`.
+12. **Inside a module's `infrastructure/`** (amended 2026-12-23): `<category>/<port>/<adapter>/`. Each category has one folder per port, named after the port's file, and each adapter of that port, real or fake, has its own folder inside, holding the adapter, its own pieces (row types, DTOs) and its tests: `persistence/professional-repository/pg-professional-repository/`, `persistence/professional-repository/in-memory-professional-repository/`, `crypto/password-hasher/argon2-password-hasher/`. The port folder exists even while its category holds a single port. `http/` keeps one folder per endpoint, and the module builder stays at the root of `infrastructure/`.
 13. **Test doubles:**
     - a fake is an adapter of its port, so it lives in `infrastructure/` in its own adapter folder, beside the real adapter's;
     - the contract, the port's executable specification, stays next to the port in `ports/`;
@@ -200,6 +200,8 @@ The layout of Codely's `typescript-ddd-example` (`src/apps/mooc/backend/controll
 - **Flat categories, as before:** `persistence/` mixes the PostgreSQL adapter's row type and schema test with the in-memory fake. **Rejected.**
 - **One folder per technology** (`persistence/postgres/`, `persistence/in-memory/`): separates PostgreSQL from memory, but in `scheduling` `postgres/` would hold every repository, test and row type on one level again. **Rejected.**
 - **One folder per adapter** (`persistence/pg-professional-repository/`): each adapter keeps its own pieces and tests, and a folder does not grow with the number of repositories. The folder name repeats the file name, and imports grow, though only the module builder and tests import adapters. **Chosen,** for every category with adapters of a port (`persistence/`, `crypto/`, the kernel's `system/`).
+- **Adapters grouped by port inside the category** (`system/clock/system-clock/`, added 2026-12-23): with `Clock` and `TokenService`, `system/` and `crypto/` each listed four adapters of two ports on one level, and `persistence/` was about to do the same with `ProfessionalQueries`. A port folder puts the implementations of one port side by side, and `persistence/` stays the single place for database code. Paths gain one level. **Chosen,** as an amendment that keeps one folder per adapter.
+- **The port folder instead of the category** (`infrastructure/clock/system-clock/`): paths keep their depth and no category has to be named, but database code is spread over the root of `infrastructure/`, which in `scheduling` would hold one folder per repository. **Rejected.**
 
 ### Test doubles
 
