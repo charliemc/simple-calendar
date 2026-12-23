@@ -47,10 +47,4 @@ describe('createEmail', () => {
   it('rejects an email of 255 characters', () => {
     expect(() => createEmail(emailOfLength(255))).toThrow(InvalidValueError);
   });
-
-  it('states the rule in the error message, without the rejected input', () => {
-    expect(() => createEmail('leaked-value')).toThrow(
-      new InvalidValueError('Email must be a valid address of at most 254 characters'),
-    );
-  });
 });

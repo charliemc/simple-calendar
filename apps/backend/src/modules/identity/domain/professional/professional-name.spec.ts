@@ -22,10 +22,4 @@ describe('createProfessionalName', () => {
   it('counts characters, not UTF-16 units', () => {
     expect(() => createProfessionalName('😀'.repeat(100))).not.toThrow();
   });
-
-  it('states the rule in the error message, without the rejected input', () => {
-    expect(() => createProfessionalName('leaked-value'.repeat(10))).toThrow(
-      new InvalidValueError('Professional name must have between 1 and 100 characters'),
-    );
-  });
 });

@@ -209,7 +209,7 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
 - [x] **AC-1 (IdGenerator, unit):** the `IdGenerator` contract runs against the fixed fake and the adapter; an adapter-only case shows two calls return distinct ids.
 - [x] **AC-2 (Domain validation, unit):**
   - `password.spec.ts` covers the length limits (14, 15, 128, 129) and the ASCII range (rejecting `ñ`, `é` and an emoji, accepting spaces and symbols);
-  - each value-object spec (`email`, `professional-name`, `password`) asserts its error in full: an `InvalidValueError` with the exact message of this spec or of `fp-02a`, written as a literal, and no submitted value in it (`tech-stack.md` §6, Error Assertions);
+  - each value-object spec (`email`, `professional-name`, `password`) asserts its error in full: an `InvalidValueError` with the exact message of this spec or of `fp-02a`, written as a literal, and no submitted value in it (`tech-stack.md` §6, Error Assertions). Superseded in `fp-02e`: the error class is enough, and AC-5 covers that no submitted value is echoed;
   - `professional.spec.ts` shows `createProfessional` reporting `email` and `name` together in one `ValidationError`, checked by its fields only;
   - `createProfessionalWithPassword` reports the three fields together and, when valid, stores a hash the `PasswordHasher` fake verifies against the password.
 
