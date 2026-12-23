@@ -71,7 +71,7 @@ describe('PostgresClient query', () => {
     await otherPostgres.close();
     await vi.waitFor(() => expect(log).toHaveBeenCalled());
 
-    expect(await connectionId(postgres)).not.toBe(closedConnection);
+    expect(await postgres.query('SELECT 1 AS value')).toEqual([{ value: 1 }]);
   });
 });
 
