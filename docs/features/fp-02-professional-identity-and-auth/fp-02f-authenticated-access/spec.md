@@ -58,6 +58,8 @@ apps/backend/src/modules/identity/
   - a malformed token;
   - a missing or non-UUID `sub`.
 
+**Open decision — `verify` in the fake:** `fixedTokenService` (`fp-02e`) only knows `issue`. Agree what its `verify` does and what the contract gains, or whether a use case needs that fake at all.
+
 ### 4.2 `requireAuth` Middleware
 
 - Expects the header `Authorization: Bearer <token>`. The scheme is case-insensitive and is followed by exactly one token.
@@ -117,5 +119,7 @@ apps/backend/src/modules/identity/
 - [ ] **AC-4 (Boundaries):** Nothing outside `identity` imports `identity/domain` or `identity/application`. Other modules may use only `modules/shared/domain/professional-id.ts` and the `requireAuth` middleware `composeApp` hands to their HTTP adapters (lint rule from `fp-02a`).
 - [ ] **AC-5 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
 - [ ] **AC-6 (English-only):** All code, tests, comments and docs are in English.
+
+**Open decision — expired tokens over HTTP:** AC-3 asks for an expired token through HTTP, which needs `...overrides` in `composeTestApp` to replace the `Clock` (ADR-023). `fp-02e` left them out because none of its tests uses them. The alternative is to test expiry only in the `jose` adapter (AC-1), and any invalid token through HTTP.
 
 There is no manual local check (ADR-020). Whether signup → login → `GET /auth/me` also gets a chained flow test is settled by the pending decision on test levels (`tech-stack.md` §6), debated after `fp-02e`.

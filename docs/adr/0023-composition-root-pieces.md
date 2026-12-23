@@ -55,7 +55,7 @@ Inputs to the debate:
    // on shutdown: await postgres.close();
    ```
 
-3. **No production signature exists for a test.** A test is another entry point that chooses other pieces. `composeTestApp({ postgres })` starts from the pieces of `server.ts`. When a test first needs to replace another piece (the `Clock`, in `fp-02e`), it gains `...overrides`, as `setUp` has for a use case (ADR-022).
+3. **No production signature exists for a test.** A test is another entry point that chooses other pieces. `composeTestApp({ postgres })` starts from the pieces of `server.ts`. When a test first needs to replace another piece (such as the `Clock`), it gains `...overrides`, as `setUp` has for a use case (ADR-022).
 
 4. **The PostgreSQL client hides the `Pool`** and has two views (`src/shared/database/postgres/`):
 

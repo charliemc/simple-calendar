@@ -68,7 +68,7 @@
 
 #### `fp-02e-professional-login`
 
-- **Goal:** Add `JWT_SECRET` / `JWT_EXPIRES_IN`, the `Clock` port, `jose` token issuance, the `AuthenticateProfessional` command, and `POST /auth/login`.
+- **Goal:** Add `JWT_SECRET` / `JWT_EXPIRES_IN_HOURS`, the `Clock` port, `jose` token issuance, the `AuthenticateProfessional` command, and `POST /auth/login`.
 - **Outcome:** A professional obtains a `Bearer` JWT with valid credentials; invalid credentials get a generic `401`.
 
 #### `fp-02f-authenticated-access`
