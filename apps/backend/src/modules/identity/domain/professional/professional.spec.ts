@@ -38,12 +38,10 @@ describe('createProfessional', () => {
   });
 
   it('reports an invalid email and name together in one ValidationError', () => {
-    function act() {
-      return createProfessional({ ...PROPS, email: 'not-an-email', name: ' ' });
-    }
+    const invalidProps = { ...PROPS, email: 'not-an-email', name: ' ' };
 
-    expect(act).toThrow(ValidationError);
-    expect(act).toThrow(
+    expect(() => createProfessional(invalidProps)).toThrow(ValidationError);
+    expect(() => createProfessional(invalidProps)).toThrow(
       expect.objectContaining({
         issues: [
           expect.objectContaining({ field: 'email' }),
