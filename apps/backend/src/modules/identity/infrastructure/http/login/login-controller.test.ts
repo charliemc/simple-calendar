@@ -42,4 +42,22 @@ describe('POST /auth/login', () => {
     expect(response.status).toBe(StatusCodes.OK);
     expect(response.body).toEqual({ token: expect.any(String), expiresAt: expect.any(String) });
   });
+
+  it('answers the same 401 for an unknown email and for a wrong password', async () => {
+    await signUp();
+
+    const unknownEmail = await request(app)
+      .post('/auth/login')
+      .send({ ...CREDENTIALS, email: 'nobody@example.com' });
+    const wrongPassword = await request(app)
+      .post('/auth/login')
+      .send({ ...CREDENTIALS, password: 'wrong horse battery staple' });
+
+    expect(unknownEmail.status).toBe(StatusCodes.UNAUTHORIZED);
+    expect(unknownEmail.body).toEqual({
+      error: { status: StatusCodes.UNAUTHORIZED, message: expect.any(String) },
+    });
+    expect(wrongPassword.status).toBe(StatusCodes.UNAUTHORIZED);
+    expect(wrongPassword.body).toEqual(unknownEmail.body);
+  });
 });

@@ -26,6 +26,10 @@ export function badRequest(message: string, details?: HttpErrorDetail[]): HttpEr
   return { status: StatusCodes.BAD_REQUEST, message, ...(isNil(details) ? {} : { details }) };
 }
 
+export function unauthorized(message: string): HttpError {
+  return { status: StatusCodes.UNAUTHORIZED, message };
+}
+
 export function notFound(message: string): HttpError {
   return { status: StatusCodes.NOT_FOUND, message };
 }
