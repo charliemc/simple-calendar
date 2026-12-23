@@ -6,21 +6,23 @@ const VALID_ENV = {
 };
 
 describe('loadEnv', () => {
-  it('accepts valid environment variables and applies defaults for NODE_ENV and PORT', () => {
+  it('accepts valid environment variables and applies defaults for the optional ones', () => {
     expect(loadEnv(VALID_ENV)).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
       JWT_SECRET: 'a-test-secret-of-at-least-32-characters',
+      JWT_EXPIRES_IN_HOURS: 8,
     });
   });
 
-  it('parses explicit NODE_ENV, PORT, and postgres:// DATABASE_URL', () => {
+  it('parses explicit NODE_ENV, PORT, postgres:// DATABASE_URL and JWT_EXPIRES_IN_HOURS', () => {
     const env = loadEnv({
       NODE_ENV: 'production',
       PORT: '8080',
       DATABASE_URL: 'postgres://user:pass@db.example.com:5432/app',
       JWT_SECRET: 'another-secret-of-at-least-32-characters',
+      JWT_EXPIRES_IN_HOURS: '12',
     });
 
     expect(env).toEqual({
@@ -28,6 +30,7 @@ describe('loadEnv', () => {
       PORT: 8080,
       DATABASE_URL: 'postgres://user:pass@db.example.com:5432/app',
       JWT_SECRET: 'another-secret-of-at-least-32-characters',
+      JWT_EXPIRES_IN_HOURS: 12,
     });
   });
 
