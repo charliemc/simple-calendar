@@ -1,6 +1,6 @@
 # ADR-017: Validation — shape at the boundary, rules aggregated in the domain
 
-- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day). Amended (2026-12-17, review of #21): decision 2, value objects throw one shared `InvalidValueError(message)` instead of a subclass each. Amended (`fp-02e`): decision 6, login applies no part of the password policy.
+- **Status:** Accepted (2026-12-14). Amends ADR-010 (value-object errors share a base; entities aggregate field errors) and ADR-015 (decision 4: request schemas check shape only). Amended (2026-12-16, `fp-02c`): decision 5, `ValidationError` is mapped in each controller like any other error (ADR-015, amended the same day). Amended (2026-12-17, review of #21): decision 2, value objects throw one shared `InvalidValueError(message)` instead of a subclass each. Amended (2026-12-23, `fp-02e`): decision 6, login applies no part of the password policy.
 - **Rules:** [`tech-stack.md` §4, Ports & Code Style, Validation Separation Rule and HTTP Adapters](../constitution/tech-stack.md#4-architecture--validation-boundaries-appsapi)
 
 ## Context
