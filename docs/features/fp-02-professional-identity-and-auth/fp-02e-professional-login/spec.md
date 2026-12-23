@@ -135,26 +135,26 @@ Follows `tech-stack.md` §4, Composition & Wiring (ADR-014, ADR-023).
 
 ## 6. Acceptance Criteria
 
-- [ ] **AC-1 (Env):** `loadEnv` unit tests cover:
+- [x] **AC-1 (Env):** `loadEnv` unit tests cover:
   - a valid `JWT_SECRET`, and the `JWT_EXPIRES_IN_HOURS` default `8`;
   - rejection of a missing or short (< 32) secret;
   - rejection of an invalid `JWT_EXPIRES_IN_HOURS` (`0`, `-1`, `1.5`, `8h`);
   - that error messages never contain the secret value.
-- [ ] **AC-2 (Token issuance):** Tests of the `jose` adapter with a fixed `Clock` verify:
+- [x] **AC-2 (Token issuance):** Tests of the `jose` adapter with a fixed `Clock` verify:
   - the `HS256` header;
   - the `sub`, `iat` and `exp` claims;
   - that `expiresAt` is `expiresInHours` after the fixed time, and matches `exp`.
-- [ ] **AC-3 (Command):** Unit tests build the command through a local `setUp` (ADR-022) and save the professional, built with `aProfessional`, through the `ProfessionalRepository` fake. They cover:
+- [x] **AC-3 (Command):** Unit tests build the command through a local `setUp` (ADR-022) and save the professional, built with `aProfessional`, through the `ProfessionalRepository` fake. They cover:
   - success, with the email in another casing than the saved one: the result equals the `IssuedToken` given to `fixedTokenService`;
   - unknown email: `InvalidCredentialsError`;
   - wrong password: `InvalidCredentialsError`;
   - a malformed email: `ValidationError`.
-- [ ] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, through `composeTestApp`, with a professional registered through `POST /auth/signup`:
+- [x] **AC-4 (`POST /auth/login` integration):** Against real PostgreSQL, through `composeTestApp`, with a professional registered through `POST /auth/signup`:
   - `200` with `{ token, expiresAt }` for valid credentials, with `token` and `expiresAt` checked by shape only. That the token identifies the professional who logged in is proven in use by `fp-02f` (AC-3: `GET /auth/me` with a token from `POST /auth/login`);
   - a `401` for an unknown email and for a wrong password, checked by shape (`{ error: { status: StatusCodes.UNAUTHORIZED, message: expect.any(String) } }`) and equal to each other;
   - `400` validation format for an invalid body and for a malformed email, with no submitted values echoed.
-- [ ] **AC-5 (Boundaries):** Only `modules/compose-modules.ts` assembles the identity module, and only `http-server/compose-app.ts` its HTTP adapter; `test-support/` reuses both.
-- [ ] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
-- [ ] **AC-7 (English-only):** All code, tests, comments and docs are in English.
+- [x] **AC-5 (Boundaries):** Only `modules/compose-modules.ts` assembles the identity module, and only `http-server/compose-app.ts` its HTTP adapter; `test-support/` reuses both.
+- [x] **AC-6 (Quality gates):** `npm run lint`, `format:check`, `typecheck`, `build` and the full test suite pass.
+- [x] **AC-7 (English-only):** All code, tests, comments and docs are in English.
 
 There is no manual local check (ADR-020).
