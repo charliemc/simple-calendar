@@ -21,17 +21,17 @@ export function joseTokenServiceBuilder({ config, clock }: JoseTokenServiceDeps)
 
   return {
     async issue(professionalId) {
-      const issuedAt = Math.floor(clock.now().getTime() / MILLISECONDS_PER_SECOND);
-      const expiresAt = issuedAt + config.expiresInHours * SECONDS_PER_HOUR;
+      const iat = Math.floor(clock.now().getTime() / MILLISECONDS_PER_SECOND);
+      const exp = iat + config.expiresInHours * SECONDS_PER_HOUR;
 
       const token = await new SignJWT()
         .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
         .setSubject(professionalId)
-        .setIssuedAt(issuedAt)
-        .setExpirationTime(expiresAt)
+        .setIssuedAt(iat)
+        .setExpirationTime(exp)
         .sign(key);
 
-      return { token, expiresAt: new Date(expiresAt * MILLISECONDS_PER_SECOND) };
+      return { token, expiresAt: new Date(exp * MILLISECONDS_PER_SECOND) };
     },
   };
 }
