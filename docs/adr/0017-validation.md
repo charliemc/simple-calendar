@@ -91,7 +91,10 @@ Inputs to the debate:
        "message": "Validation failed",
        "details": [
          { "field": "email", "message": "Email must be a valid address of at most 254 characters" },
-         { "field": "name", "message": "Professional name must have between 1 and 100 characters" }
+         {
+           "field": "name",
+           "message": "Professional name must have between 1 and 100 characters and no control characters"
+         }
        ]
      }
    }
