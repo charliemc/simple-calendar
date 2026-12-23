@@ -3,7 +3,7 @@ import { jwtVerify } from 'jose';
 import { tokenServiceContract } from '#modules/identity/application/ports/token-service.contract.js';
 import { createId } from '#modules/shared/domain/id.js';
 import type { ProfessionalId } from '#modules/shared/domain/professional-id.js';
-import { fixedClock } from '#modules/shared/infrastructure/system/clock/fixed-clock/fixed-clock.fake.js';
+import { fixedClock } from '#modules/shared/infrastructure/runtime/clock/fixed-clock/fixed-clock.fake.js';
 
 import { joseTokenServiceBuilder } from './jose-token-service.js';
 
