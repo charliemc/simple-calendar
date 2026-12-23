@@ -17,10 +17,6 @@ export interface PostgresClientDeps {
   config: PostgresClientConfig;
 }
 
-function logConnectionError(error: Error): void {
-  console.error(`PostgreSQL connection error: ${error.message}`);
-}
-
 export function postgresClientBuilder({ config }: PostgresClientDeps): PostgresClient {
   const pool = createPool();
 
@@ -28,7 +24,9 @@ export function postgresClientBuilder({ config }: PostgresClientDeps): PostgresC
     return new Pool({
       connectionString: config.url,
       connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
-    }).on('error', logConnectionError);
+    }).on('error', (error) => {
+      console.error(`PostgreSQL connection error: ${error.message}`);
+    });
   }
 
   return {
