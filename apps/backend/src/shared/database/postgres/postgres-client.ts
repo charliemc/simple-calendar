@@ -24,11 +24,9 @@ function logConnectionError(error: Error): void {
 export function postgresClientBuilder({ config }: PostgresClientDeps): PostgresClient {
   const pool = new Pool({
     connectionString: config.url,
-    // Without a timeout, an unreachable host would leave requests (e.g. /health) hanging.
     connectionTimeoutMillis: CONNECTION_TIMEOUT_MS,
   });
 
-  // An unhandled 'error' event from an idle connection would crash the process.
   pool.on('error', logConnectionError);
 
   return {
