@@ -7,7 +7,7 @@ describe('createProfessionalName', () => {
     expect(createProfessionalName('  Ada Lovelace ')).toBe('Ada Lovelace');
   });
 
-  it.each(['', '   '])('rejects %j', (raw) => {
+  it.each(['', '   ', 'Ada\u0000Lovelace', 'Ada\nLovelace'])('rejects %j', (raw) => {
     expect(() => createProfessionalName(raw)).toThrow(InvalidValueError);
   });
 
