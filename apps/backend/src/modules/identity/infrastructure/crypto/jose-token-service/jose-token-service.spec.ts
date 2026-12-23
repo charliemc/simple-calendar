@@ -25,5 +25,16 @@ describe('JoseTokenService', () => {
       expect(protectedHeader).toEqual({ alg: 'HS256', typ: 'JWT' });
       expect(payload.sub).toBe(PROFESSIONAL_ID);
     });
+
+    it('expires the configured hours after the current time', async () => {
+      const tokenService = joseTokenServiceBuilder({ config: CONFIG, clock: fixedClock(NOW) });
+
+      const { token, expiresAt } = await tokenService.issue(PROFESSIONAL_ID);
+
+      const { payload } = await jwtVerify(token, KEY, { currentDate: NOW });
+      expect(payload.iat).toBe(Date.parse('2026-01-15T10:00:00.000Z') / 1000);
+      expect(payload.exp).toBe(Date.parse('2026-01-15T18:00:00.000Z') / 1000);
+      expect(expiresAt).toEqual(new Date('2026-01-15T18:00:00.000Z'));
+    });
   });
 });
