@@ -21,7 +21,7 @@ export function joseTokenServiceBuilder({ config, clock }: JoseTokenServiceDeps)
 
   return {
     async issue(professionalId) {
-      const issuedAt = clock.now().getTime() / MILLISECONDS_PER_SECOND;
+      const issuedAt = Math.floor(clock.now().getTime() / MILLISECONDS_PER_SECOND);
       const expiresAt = issuedAt + config.expiresInHours * SECONDS_PER_HOUR;
 
       const token = await new SignJWT()

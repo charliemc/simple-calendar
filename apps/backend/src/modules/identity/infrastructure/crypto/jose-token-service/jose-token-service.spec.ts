@@ -36,5 +36,14 @@ describe('JoseTokenService', () => {
       expect(payload.exp).toBe(Date.parse('2026-01-15T18:00:00.000Z') / 1000);
       expect(expiresAt).toEqual(new Date('2026-01-15T18:00:00.000Z'));
     });
+
+    it('drops the milliseconds, since a JWT counts whole seconds', async () => {
+      const clock = fixedClock(new Date('2026-01-15T10:00:00.999Z'));
+      const tokenService = joseTokenServiceBuilder({ config: CONFIG, clock });
+
+      const { expiresAt } = await tokenService.issue(PROFESSIONAL_ID);
+
+      expect(expiresAt).toEqual(new Date('2026-01-15T18:00:00.000Z'));
+    });
   });
 });
