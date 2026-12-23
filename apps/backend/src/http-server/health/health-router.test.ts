@@ -6,9 +6,6 @@ import { postgresClientBuilder } from '#shared/database/postgres/postgres-client
 import { silenceConsoleError } from '#test-support/console.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
-/** Nothing listens on port 1, so its connections are refused. */
-const UNREACHABLE_DATABASE_URL = 'postgresql://secret:hunter2@127.0.0.1:1/nowhere_test';
-
 describe('GET /health', () => {
   it('returns 200 when PostgreSQL is reachable', async () => {
     const postgres = postgresClientBuilder({ config: { url: testDatabaseUrl() } });
@@ -25,7 +22,7 @@ describe('GET /health', () => {
     silenceConsoleError();
     const postgres = postgresClientBuilder({ config: { url: testDatabaseUrl() } });
     const unreachablePostgres = postgresClientBuilder({
-      config: { url: UNREACHABLE_DATABASE_URL },
+      config: { url: 'postgresql://secret:hunter2@127.0.0.1:1/nowhere_test' },
     });
     const app = createApp({ healthChecks: [postgres, unreachablePostgres], routers: [] });
 
