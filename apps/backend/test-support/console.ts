@@ -1,4 +1,8 @@
-/** Mutes `console.error` during an expected log and returns the spy to assert on. */
+/** Mutes `console.error` until the test ends and returns the spy to assert on. */
 export function silenceConsoleError() {
-  return vi.spyOn(console, 'error').mockImplementation(() => {});
+  const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+  onTestFinished(() => {
+    spy.mockRestore();
+  });
+  return spy;
 }

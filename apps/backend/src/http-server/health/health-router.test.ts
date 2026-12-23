@@ -9,10 +9,6 @@ import { testDatabaseUrl } from '#test-support/test-database.js';
 /** Nothing listens on port 1, so its connections are refused. */
 const UNREACHABLE_DATABASE_URL = 'postgresql://secret:hunter2@127.0.0.1:1/nowhere_test';
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe('GET /health', () => {
   it('returns 200 when PostgreSQL is reachable', async () => {
     const postgres = postgresClientBuilder({ config: { url: testDatabaseUrl() } });

@@ -12,10 +12,6 @@ beforeAll(() => {
   app = createApp({ healthChecks: [], routers: [] });
 });
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 describe('fallback handlers', () => {
   it('returns a JSON 404 for unknown routes', async () => {
     const response = await request(app).get('/unknown');
