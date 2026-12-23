@@ -1,22 +1,25 @@
 import { StatusCodes } from 'http-status-codes';
-import type { Pool } from 'pg';
 import request from 'supertest';
 
 import { createApp } from '#http-server/create-app.js';
-import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
-import { createPool } from '#shared/database/pool.js';
+import {
+  type PostgresClient,
+  postgresClientBuilder,
+} from '#shared/database/postgres/postgres-client.js';
 import { silenceConsoleError } from '#test-support/console.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
-let pool: Pool;
+let postgres: PostgresClient;
 
-/** Builds a pool whose connections are refused, since nothing listens on port 1. */
-function createUnreachablePool(): Pool {
-  return createPool('postgresql://secret:hunter2@127.0.0.1:1/nowhere_test');
+/** Builds a client whose connections are refused, since nothing listens on port 1. */
+function unreachablePostgresBuilder(): PostgresClient {
+  return postgresClientBuilder({
+    config: { url: 'postgresql://secret:hunter2@127.0.0.1:1/nowhere_test' },
+  });
 }
 
 beforeAll(() => {
-  pool = createPool(testDatabaseUrl());
+  postgres = postgresClientBuilder({ config: { url: testDatabaseUrl() } });
 });
 
 afterEach(() => {
@@ -24,12 +27,12 @@ afterEach(() => {
 });
 
 afterAll(async () => {
-  await pool.end();
+  await postgres.close();
 });
 
 describe('GET /health', () => {
   it('returns 200 when PostgreSQL is reachable', async () => {
-    const app = createApp({ database: pgDatabaseBuilder({ pool }), routers: [] });
+    const app = createApp({ healthChecks: [postgres], routers: [] });
 
     const response = await request(app).get('/health');
 
@@ -37,16 +40,16 @@ describe('GET /health', () => {
     expect(response.body).toEqual({ status: 'ok', database: 'up' });
   });
 
-  it('returns 503 without leaking connection details when the database is down', async () => {
+  it('returns 503 without leaking connection details when a health check fails', async () => {
     silenceConsoleError();
-    const unreachablePool = createUnreachablePool();
+    const unreachablePostgres = unreachablePostgresBuilder();
 
     const response = await request(
-      createApp({ database: pgDatabaseBuilder({ pool: unreachablePool }), routers: [] }),
+      createApp({ healthChecks: [postgres, unreachablePostgres], routers: [] }),
     ).get('/health');
 
     expect(response.status).toBe(StatusCodes.SERVICE_UNAVAILABLE);
     expect(response.body).toEqual({ status: 'error', database: 'down' });
-    await unreachablePool.end();
+    await unreachablePostgres.close();
   });
 });

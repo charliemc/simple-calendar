@@ -2,12 +2,15 @@ import type { Express } from 'express';
 
 import { composeApp } from '#http-server/compose-app.js';
 import { composeModules } from '#modules/compose-modules.js';
-import type { Database } from '#shared/database/database.js';
+import type { PostgresClient } from '#shared/database/postgres/postgres-client.js';
 
 export interface TestAppDeps {
-  database: Database;
+  postgres: PostgresClient;
 }
 
-export function composeTestApp({ database }: TestAppDeps): Express {
-  return composeApp({ database, modules: composeModules({ database }) });
+export function composeTestApp({ postgres }: TestAppDeps): Express {
+  return composeApp({
+    healthChecks: [postgres],
+    modules: composeModules({ database: postgres }),
+  });
 }

@@ -1,14 +1,13 @@
 import { composeModules } from '#modules/compose-modules.js';
 import { loadEnv } from '#shared/config/env.js';
-import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
-import { createPool } from '#shared/database/pool.js';
+import { postgresClientBuilder } from '#shared/database/postgres/postgres-client.js';
 
 import { composeApp } from './compose-app.js';
 
 const env = loadEnv(process.env);
-const pool = createPool(env.DATABASE_URL);
-const database = pgDatabaseBuilder({ pool });
-const app = composeApp({ database, modules: composeModules({ database }) });
+const postgres = postgresClientBuilder({ config: { url: env.DATABASE_URL } });
+const modules = composeModules({ database: postgres });
+const app = composeApp({ healthChecks: [postgres], modules });
 
 const server = app.listen(env.PORT, (error) => {
   if (error) throw error;
@@ -18,7 +17,7 @@ const server = app.listen(env.PORT, (error) => {
 function shutdown(signal: NodeJS.Signals): void {
   console.log(`${signal} received, shutting down`);
   server.close(async (error) => {
-    await pool.end();
+    await postgres.close();
     process.exit(error ? 1 : 0);
   });
 }
