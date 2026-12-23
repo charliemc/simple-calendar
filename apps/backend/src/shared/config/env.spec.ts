@@ -72,4 +72,13 @@ describe('loadEnv', () => {
       expect.objectContaining({ message: expect.not.stringContaining(shortSecret) }),
     );
   });
+
+  it.each(['0', '-1', '1.5', '8h'])(
+    'throws when JWT_EXPIRES_IN_HOURS is not a positive integer (%s)',
+    (invalidHours) => {
+      expect(() => loadEnv({ ...VALID_ENV, JWT_EXPIRES_IN_HOURS: invalidHours })).toThrow(
+        /JWT_EXPIRES_IN_HOURS/,
+      );
+    },
+  );
 });
