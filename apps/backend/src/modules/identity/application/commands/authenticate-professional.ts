@@ -25,11 +25,17 @@ export interface AuthenticateProfessionalDeps {
 
 export function authenticateProfessionalBuilder({
   professionalRepository,
+  passwordHasher,
   tokenService,
 }: AuthenticateProfessionalDeps): AuthenticateProfessional {
-  return async function authenticateProfessional({ email }) {
+  return async function authenticateProfessional({ email, password }) {
     const professional = await professionalRepository.findByEmail(createEmail(email));
     if (isNil(professional)) {
+      throw new InvalidCredentialsError();
+    }
+
+    const passwordMatches = await passwordHasher.verify(password, professional.passwordHash);
+    if (!passwordMatches) {
       throw new InvalidCredentialsError();
     }
 

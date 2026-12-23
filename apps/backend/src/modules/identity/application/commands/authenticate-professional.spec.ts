@@ -50,4 +50,17 @@ describe('AuthenticateProfessional', () => {
       authenticateProfessional({ email: 'nobody@example.com', password: PASSWORD }),
     ).rejects.toThrow(InvalidCredentialsError);
   });
+
+  it('rejects a wrong password', async () => {
+    const { authenticateProfessional, professionalRepository, passwordHasher } = setUp();
+    const passwordHash = await passwordHasher.hash(createPassword(PASSWORD));
+    await professionalRepository.save(aProfessional({ email: 'owner@example.com', passwordHash }));
+
+    await expect(
+      authenticateProfessional({
+        email: 'owner@example.com',
+        password: 'wrong horse battery staple',
+      }),
+    ).rejects.toThrow(InvalidCredentialsError);
+  });
 });
