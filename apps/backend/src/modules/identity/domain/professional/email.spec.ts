@@ -32,6 +32,7 @@ describe('createEmail', () => {
     'owner@@example.com',
     'owner@exa@mple.com',
     'own er@example.com',
+    'own\u0000er@example.com',
     'owner@example..com',
     'owner@.example.com',
     'owner@example.com.',
