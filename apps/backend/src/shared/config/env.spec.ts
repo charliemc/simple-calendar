@@ -1,15 +1,17 @@
 import { loadEnv } from './env.js';
 
+const VALID_ENV = {
+  DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
+  JWT_SECRET: 'a-test-secret-of-at-least-32-characters',
+};
+
 describe('loadEnv', () => {
   it('accepts valid environment variables and applies defaults for NODE_ENV and PORT', () => {
-    const env = loadEnv({
-      DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
-    });
-
-    expect(env).toEqual({
+    expect(loadEnv(VALID_ENV)).toEqual({
       NODE_ENV: 'development',
       PORT: 3000,
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
+      JWT_SECRET: 'a-test-secret-of-at-least-32-characters',
     });
   });
 
@@ -18,43 +20,41 @@ describe('loadEnv', () => {
       NODE_ENV: 'production',
       PORT: '8080',
       DATABASE_URL: 'postgres://user:pass@db.example.com:5432/app',
+      JWT_SECRET: 'another-secret-of-at-least-32-characters',
     });
 
     expect(env).toEqual({
       NODE_ENV: 'production',
       PORT: 8080,
       DATABASE_URL: 'postgres://user:pass@db.example.com:5432/app',
+      JWT_SECRET: 'another-secret-of-at-least-32-characters',
     });
   });
 
   it('throws a descriptive error when DATABASE_URL is missing or empty', () => {
-    expect(() => loadEnv({})).toThrow(/DATABASE_URL/);
-    expect(() => loadEnv({ DATABASE_URL: '   ' })).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv({ ...VALID_ENV, DATABASE_URL: undefined })).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv({ ...VALID_ENV, DATABASE_URL: '   ' })).toThrow(/DATABASE_URL/);
   });
 
   it('throws when DATABASE_URL is not a valid PostgreSQL connection string', () => {
-    expect(() => loadEnv({ DATABASE_URL: 'mysql://localhost:3306/db' })).toThrow(/DATABASE_URL/);
-    expect(() => loadEnv({ DATABASE_URL: 'not-a-url' })).toThrow(/DATABASE_URL/);
+    expect(() => loadEnv({ ...VALID_ENV, DATABASE_URL: 'mysql://localhost:3306/db' })).toThrow(
+      /DATABASE_URL/,
+    );
+    expect(() => loadEnv({ ...VALID_ENV, DATABASE_URL: 'not-a-url' })).toThrow(/DATABASE_URL/);
   });
 
   it.each(['0', '-1', '70000', 'abc', '3000.5', ''])(
     'throws when PORT is invalid (%s)',
     (invalidPort) => {
-      expect(() =>
-        loadEnv({
-          PORT: invalidPort,
-          DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
-        }),
-      ).toThrow(/PORT/);
+      expect(() => loadEnv({ ...VALID_ENV, PORT: invalidPort })).toThrow(/PORT/);
     },
   );
 
   it('throws when NODE_ENV is outside allowed values', () => {
-    expect(() =>
-      loadEnv({
-        NODE_ENV: 'staging',
-        DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
-      }),
-    ).toThrow(/NODE_ENV/);
+    expect(() => loadEnv({ ...VALID_ENV, NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
+  });
+
+  it('throws when JWT_SECRET is missing', () => {
+    expect(() => loadEnv({ ...VALID_ENV, JWT_SECRET: undefined })).toThrow(/JWT_SECRET/);
   });
 });
