@@ -3,6 +3,7 @@ import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { type PostgresClient, postgresClientBuilder } from './postgres-client.js';
 import type { PostgresDatabase } from './postgres-database.js';
+import { TransactionFailedError } from './transaction-failed-error.js';
 
 interface ProbeRow {
   value: string;
@@ -128,6 +129,34 @@ describe('PostgresClient transaction', () => {
         throw failure;
       }),
     ).rejects.toBe(failure);
+
+    expect(await storedValues()).toEqual([]);
+  });
+
+  it('rejects and saves nothing when a failed query is caught inside', async () => {
+    await expect(
+      postgres.transaction(async (transaction) => {
+        await transaction.query("INSERT INTO client_probe VALUES ('before the failure')");
+        await transaction.query('INSERT INTO client_probe VALUES (NULL)').catch(() => {});
+      }),
+    ).rejects.toThrow(TransactionFailedError);
+
+    expect(await storedValues()).toEqual([]);
+  });
+
+  it('rejects and saves nothing when a failed nested transaction is caught inside', async () => {
+    const failure = new Error('abort');
+
+    await expect(
+      postgres.transaction(async (transaction) => {
+        await transaction
+          .transaction(async (nested) => {
+            await nested.query("INSERT INTO client_probe VALUES ('nested')");
+            throw failure;
+          })
+          .catch(() => {});
+      }),
+    ).rejects.toThrow(new TransactionFailedError({ cause: failure }));
 
     expect(await storedValues()).toEqual([]);
   });

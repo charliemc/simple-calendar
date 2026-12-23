@@ -1,6 +1,9 @@
 import { Pool, type PoolClient } from 'pg';
 
+import { isEmpty } from '#shared/utils/array.js';
+
 import type { PostgresDatabase } from './postgres-database.js';
+import { TransactionFailedError } from './transaction-failed-error.js';
 
 const CONNECTION_TIMEOUT_MS = 5_000;
 
@@ -25,18 +28,32 @@ async function runInTransaction<T>(
   connection: PoolClient,
   work: (transaction: PostgresDatabase) => Promise<T>,
 ): Promise<T> {
+  const failures: unknown[] = [];
+
+  async function recordFailure<R>(operation: () => Promise<R>): Promise<R> {
+    try {
+      return await operation();
+    } catch (error) {
+      failures.push(error);
+      throw error;
+    }
+  }
+
   const transaction: PostgresDatabase = {
     async query(sql, values) {
-      const { rows } = await connection.query(sql, values);
+      const { rows } = await recordFailure(() => connection.query(sql, values));
       return rows;
     },
 
     async transaction(nestedWork) {
-      return nestedWork(transaction);
+      return recordFailure(() => nestedWork(transaction));
     },
   };
 
-  return work(transaction);
+  const result = await work(transaction);
+  // PostgreSQL answers ROLLBACK, without an error, to the COMMIT of a transaction with a failed query.
+  if (!isEmpty(failures)) throw new TransactionFailedError({ cause: failures[0] });
+  return result;
 }
 
 export function postgresClientBuilder({ config }: PostgresClientDeps): PostgresClient {
