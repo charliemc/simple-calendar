@@ -60,4 +60,20 @@ describe('POST /auth/login', () => {
     expect(wrongPassword.status).toBe(StatusCodes.UNAUTHORIZED);
     expect(wrongPassword.body).toEqual(unknownEmail.body);
   });
+
+  it('answers 400 with a detail per missing field or field of the wrong type', async () => {
+    const response = await request(app).post('/auth/login').send({ email: 42 });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body).toEqual({
+      error: {
+        status: StatusCodes.BAD_REQUEST,
+        message: expect.any(String),
+        details: [
+          { field: 'email', message: expect.any(String) },
+          { field: 'password', message: expect.any(String) },
+        ],
+      },
+    });
+  });
 });
