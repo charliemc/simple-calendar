@@ -1,27 +1,27 @@
-import type { Pool } from 'pg';
-
 import { professionalRepositoryContract } from '#modules/identity/domain/professional/ports/professional-repository.contract.js';
 import type { ProfessionalRepository } from '#modules/identity/domain/professional/ports/professional-repository.js';
-import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
-import { createPool } from '#shared/database/pool.js';
+import {
+  type PostgresClient,
+  postgresClientBuilder,
+} from '#shared/database/postgres/postgres-client.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { pgProfessionalRepositoryBuilder } from './pg-professional-repository.js';
 
-let pool: Pool;
+let postgres: PostgresClient;
 
 beforeAll(() => {
-  pool = createPool(testDatabaseUrl());
+  postgres = postgresClientBuilder({ config: { url: testDatabaseUrl() } });
 });
 
 afterAll(async () => {
-  await pool.end();
+  await postgres.close();
 });
 
 /** Empties the table and builds a repository over the test database. */
 async function makeRepository(): Promise<ProfessionalRepository> {
-  await pool.query('TRUNCATE professionals');
-  return pgProfessionalRepositoryBuilder({ database: pgDatabaseBuilder({ pool }) });
+  await postgres.query('TRUNCATE professionals');
+  return pgProfessionalRepositoryBuilder({ postgres });
 }
 
 describe('PgProfessionalRepository', () => {

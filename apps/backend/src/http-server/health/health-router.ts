@@ -1,18 +1,18 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
 
-import type { Database } from '#shared/database/database.js';
+import type { HealthCheck } from './health-check.js';
 
 export interface HealthRouterDeps {
-  database: Database;
+  healthChecks: HealthCheck[];
 }
 
-export function healthRouterBuilder({ database }: HealthRouterDeps): Router {
+export function healthRouterBuilder({ healthChecks }: HealthRouterDeps): Router {
   const router = Router();
 
   router.get('/health', async (_request, response) => {
     try {
-      await database.query('SELECT 1');
+      await Promise.all(healthChecks.map((healthCheck) => healthCheck.ping()));
       response.status(StatusCodes.OK).json({ status: 'ok', database: 'up' });
     } catch (error) {
       // Refused connections surface as an AggregateError with an empty message but a code.

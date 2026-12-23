@@ -3,7 +3,7 @@ import {
   registerProfessionalBuilder,
 } from '#modules/identity/application/commands/register-professional.js';
 import type { IdGenerator } from '#modules/shared/domain/ports/id-generator.js';
-import type { Database } from '#shared/database/database.js';
+import type { PostgresDatabase } from '#shared/database/postgres/postgres-database.js';
 
 import { argon2PasswordHasherBuilder } from './crypto/argon2-password-hasher/argon2-password-hasher.js';
 import { pgProfessionalRepositoryBuilder } from './persistence/pg-professional-repository/pg-professional-repository.js';
@@ -13,15 +13,15 @@ export interface IdentityModule {
 }
 
 export interface IdentityModuleDeps {
-  database: Database;
+  postgres: PostgresDatabase;
   idGenerator: IdGenerator;
 }
 
 export function identityModuleBuilder({
-  database,
+  postgres,
   idGenerator,
 }: IdentityModuleDeps): IdentityModule {
-  const professionalRepository = pgProfessionalRepositoryBuilder({ database });
+  const professionalRepository = pgProfessionalRepositoryBuilder({ postgres });
   const passwordHasher = argon2PasswordHasherBuilder();
 
   return {

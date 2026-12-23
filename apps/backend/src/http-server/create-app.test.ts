@@ -1,29 +1,15 @@
 import { type Express, Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import type { Pool } from 'pg';
 import request from 'supertest';
 
-import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
-import { createPool } from '#shared/database/pool.js';
 import { silenceConsoleError } from '#test-support/console.js';
-import { testDatabaseUrl } from '#test-support/test-database.js';
 
 import { createApp } from './create-app.js';
 
-let pool: Pool;
 let app: Express;
 
 beforeAll(() => {
-  pool = createPool(testDatabaseUrl());
-  app = createApp({ database: pgDatabaseBuilder({ pool }), routers: [] });
-});
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
-afterAll(async () => {
-  await pool.end();
+  app = createApp({ healthChecks: [], routers: [] });
 });
 
 describe('fallback handlers', () => {
@@ -70,9 +56,9 @@ describe('fallback handlers', () => {
       throw failure;
     });
 
-    const response = await request(
-      createApp({ database: pgDatabaseBuilder({ pool }), routers: [throwingRouter] }),
-    ).get('/boom');
+    const response = await request(createApp({ healthChecks: [], routers: [throwingRouter] })).get(
+      '/boom',
+    );
 
     expect(response.status).toBe(StatusCodes.INTERNAL_SERVER_ERROR);
     expect(response.body).toEqual({

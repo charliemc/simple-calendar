@@ -25,6 +25,11 @@ const NO_MODULES_SHARED = {
   message: 'modules/shared/ is imported only inside modules/.',
 };
 
+const NO_MODULES_SHARED_BUT_ADAPTERS = {
+  regex: '^#modules/shared/(?!infrastructure/)',
+  message: 'A composition root may import only the adapters of modules/shared/.',
+};
+
 const NO_MODULES = {
   regex: '^#modules/',
   message: 'shared/ must not depend on modules.',
@@ -108,6 +113,16 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS, NO_MODULES_SHARED] },
+      ],
+    },
+  },
+  // The two files that choose the pieces (ADR-023).
+  {
+    files: ['apps/backend/src/http-server/server.ts', 'apps/backend/test-support/app.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { patterns: [PARENT_RELATIVE, IDENTITY_INTERNALS, NO_MODULES_SHARED_BUT_ADAPTERS] },
       ],
     },
   },

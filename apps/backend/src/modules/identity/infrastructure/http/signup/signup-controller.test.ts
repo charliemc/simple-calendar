@@ -1,10 +1,11 @@
 import type { Express } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import type { Pool } from 'pg';
 import request from 'supertest';
 
-import { pgDatabaseBuilder } from '#shared/database/pg-database.js';
-import { createPool } from '#shared/database/pool.js';
+import {
+  type PostgresClient,
+  postgresClientBuilder,
+} from '#shared/database/postgres/postgres-client.js';
 import { composeTestApp } from '#test-support/app.js';
 import { testDatabaseUrl } from '#test-support/test-database.js';
 
@@ -14,20 +15,20 @@ const VALID_BODY = {
   password: 'correct horse battery staple',
 };
 
-let pool: Pool;
+let postgres: PostgresClient;
 let app: Express;
 
 beforeAll(() => {
-  pool = createPool(testDatabaseUrl());
-  app = composeTestApp({ database: pgDatabaseBuilder({ pool }) });
+  postgres = postgresClientBuilder({ config: { url: testDatabaseUrl() } });
+  app = composeTestApp({ postgres });
 });
 
 beforeEach(async () => {
-  await pool.query('TRUNCATE professionals');
+  await postgres.query('TRUNCATE professionals');
 });
 
 afterAll(async () => {
-  await pool.end();
+  await postgres.close();
 });
 
 describe('POST /auth/signup', () => {

@@ -1,6 +1,6 @@
 # ADR-021: Backend folders — modules, entrypoints and shared code by level
 
-- **Status:** Accepted (2026-12-21). Amends ADR-007 (contexts live in `src/modules/`), ADR-011 (rule 7: a fake lives in `infrastructure/`, in its own adapter folder) and ADR-014 (rules 1 and 5: `composeModules` and `composeApp({ database, modules })`).
+- **Status:** Accepted (2026-12-21). Amends ADR-007 (contexts live in `src/modules/`), ADR-011 (rule 7: a fake lives in `infrastructure/`, in its own adapter folder) and ADR-014 (rules 1 and 5: `composeModules` and `composeApp({ database, modules })`). Amended (2026-12-22) by [ADR-023](0023-composition-root-pieces.md): decision 2 (the two files that choose pieces may import `modules/shared/infrastructure/`), decisions 5 and 6 (`composeModules` receives the shared ports instead of building them) and decision 7 (settled: a test passes another piece to `composeTestApp`).
 - **Rules:** [`tech-stack.md` §4, Folder Boundaries](../constitution/tech-stack.md#folder-boundaries), [Inside a Module](../constitution/tech-stack.md#inside-a-module) and [Composition & Wiring](../constitution/tech-stack.md#composition--wiring); aliases in §3.3; test doubles in §6.
 
 ## Context
