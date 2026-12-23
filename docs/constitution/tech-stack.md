@@ -194,6 +194,8 @@ modules/identity/
 
 **Pending decision — Result types for expected errors:** whether expected failures (validation, duplicates, invalid credentials) are returned as typed `Result` values instead of thrown errors, so the compiler forces callers to handle them. To debate once the `identity` context is complete (after `fp-02f`); if adopted, `identity` is refactored first.
 
+**Pending decision — shared text value objects:** how value objects that hold free text share their rules (trimming, length in code points, no control characters, the message). Only `ProfessionalName` needs them today, so nothing is extracted yet. Starting point: a `createSingleLineText(raw, { label, maxLength })` function in `modules/shared/domain/` that each value object calls, keeping its own type and limits. To settle in the spec of the phase that brings the second case, probably the `BlockedPeriod` reason (`fp-04`), bearing in mind that the `notes` of an `Appointment` (`fp-05`) may need line breaks.
+
 **Pending decision — transactions:** how a repository or a use case saves several rows at once. No code opens a transaction yet, so there is no helper for it. To settle in the spec of the first phase that needs one, covering these cases: PostgreSQL answers `ROLLBACK`, without an error, to the `COMMIT` of a transaction in which a query failed; a query sent after the transaction ended (a `Promise.all` branch still running when another one fails) must not run outside it; and a connection that cannot roll back must not be reused.
 
 ### Validation Separation Rule
