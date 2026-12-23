@@ -76,4 +76,24 @@ describe('POST /auth/login', () => {
       },
     });
   });
+
+  it('answers 400 for a malformed email, without echoing the submitted values', async () => {
+    const response = await request(app)
+      .post('/auth/login')
+      .send({ email: 'leaked-email', password: 'leaked-password' });
+
+    expect(response.status).toBe(StatusCodes.BAD_REQUEST);
+    expect(response.body.error.details).toEqual([{ field: 'email', message: expect.any(String) }]);
+    expect(response.text).not.toMatch(/leaked-(email|password)/);
+  });
+
+  it('answers 200 whatever the casing of the email', async () => {
+    await signUp();
+
+    const response = await request(app)
+      .post('/auth/login')
+      .send({ ...CREDENTIALS, email: 'Owner@Example.com' });
+
+    expect(response.status).toBe(StatusCodes.OK);
+  });
 });
