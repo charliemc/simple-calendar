@@ -55,7 +55,7 @@ Inputs to the debate:
    // on shutdown: await postgres.close();
    ```
 
-3. **No production signature exists for a test.** A test is another entry point that chooses other pieces. `composeTestApp({ postgres, ...overrides })` starts from the pieces of `server.ts` and replaces any of them without changing its signature, as `setUp` does for a use case (ADR-022).
+3. **No production signature exists for a test.** A test is another entry point that chooses other pieces. `composeTestApp({ postgres })` starts from the pieces of `server.ts`. When a test first needs to replace another piece (the `Clock`, in `fp-02e`), it gains `...overrides`, as `setUp` has for a use case (ADR-022).
 
 4. **The PostgreSQL client hides the `Pool`** and has two views (`src/shared/database/postgres/`):
 
@@ -63,7 +63,6 @@ Inputs to the debate:
    // postgres-database.ts: what a repository sees
    export interface PostgresDatabase {
      query<T>(sql: string, values?: unknown[]): Promise<T[]>;
-     transaction<T>(work: (transaction: PostgresDatabase) => Promise<T>): Promise<T>;
    }
 
    // postgres-client.ts: what server.ts sees
@@ -75,9 +74,7 @@ Inputs to the debate:
 
    Whoever builds a resource closes it, so a repository cannot. The dependency is named `postgres`, not `database`, so another database can sit beside it. The client needs no `init()`: `pg` connects on the first query.
 
-5. **`transaction` replaces `withTransaction`.** Its callback receives another `PostgresDatabase`, bound to the transaction's connection, so a repository works the same inside and outside. A `transaction` opened inside another joins it.
-
-   If a query or a joined transaction fails inside, nothing is saved, even when the code that called it catches the error: the outer `transaction` rejects with `TransactionFailedError`, which carries the first failure in `cause`. An error nobody catches comes out as it is, so a controller can still map it.
+5. **`withTransaction` is deleted.** Only its own test calls it. The first phase that saves several rows at once designs how a transaction is opened, with a real case in hand (`Pending decision` in `tech-stack.md` §4).
 
 6. **`GET /health` receives a list of `HealthCheck { ping(): Promise<void> }`** and does not know what they are. Its response does not change: `200 { status: 'ok', database: 'up' }` when all of them answer, `503 { status: 'error', database: 'down' }` when one fails. `composeApp` and `createApp` no longer receive a database.
 
@@ -115,22 +112,14 @@ Adding MongoDB would then take a `shared/database/mongo/` folder, its URL in `en
 
 ### Transactions
 
-- **Deleting `withTransaction` until a phase needs it:** the least code. It is tested and handles a broken connection that must not be reused. **Rejected.**
-- **`transaction` only in `PostgresClient`:** a repository could not use it, and saving several rows at once is its usual use: in the user's earlier backend, 11 of the 12 files that open a transaction are a repository or a writer. **Rejected.**
-- **`transaction` in `PostgresDatabase`.** **Chosen.**
-
-### An error caught inside a transaction
-
-- **Committing anyway, as `withTransaction` does:** PostgreSQL answers `ROLLBACK` to the `COMMIT` of a transaction in which a query failed, without an error, so the caller believes its rows are saved. With a joined transaction that fails for another reason, `COMMIT` does save the rows it had written before failing. **Rejected.**
-- **Rejecting with the original error:** no new class, but the caller sees an error its own code already catches, with no hint that the transaction is the problem. **Rejected.**
-- **Rejecting with `TransactionFailedError`:** one rule for both cases. **Chosen.**
+- **Keeping a `transaction` in the client, ahead of its first use:** it was built and reviewed in this pull request, and each review found another case to settle, with no caller to settle it against. **Rejected.**
+- **Deleting `withTransaction` until a phase needs it.** **Chosen.**
 
 ## Consequences
 
-- Delivered in its own pull request before `fp-02e`. The only change in behaviour is `TransactionFailedError`, and no production code opens a transaction yet. `shared/database/` becomes `shared/database/postgres/`, repositories receive `postgres`, and the ESLint exception is added.
-- The pool can no longer be inspected from a test, so its guarantees are checked by their effect: an idle connection that PostgreSQL closes does not break the next query, and finished transactions leave the pool usable.
+- Delivered in its own pull request before `fp-02e`, with no change in behaviour: `shared/database/` becomes `shared/database/postgres/`, repositories receive `postgres`, and the ESLint exception is added.
+- The pool can no longer be inspected from a test, so its guarantee is checked by its effect: an idle connection that PostgreSQL closes does not break the next query.
 - `fp-02e` adds `clock` and `config` to `composeModules`, with `systemClock` chosen in `server.ts`.
-- **Two repositories in one transaction** is not built. When a use case needs it, it declares a port, and the port's adapter builds the repositories over the open transaction (`postgres.transaction((transaction) => work({ … }))`): a transaction lives in one connection, and the module's own repositories may use any connection of the pool.
 - No wiring makes a write to two databases atomic. A use case that needs it calls for its own decision.
 
 ## Sources
