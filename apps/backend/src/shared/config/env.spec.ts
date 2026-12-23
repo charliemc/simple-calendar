@@ -2,7 +2,7 @@ import { loadEnv } from './env.js';
 
 const VALID_ENV = {
   DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
-  JWT_SECRET: 'a-test-secret-of-at-least-32-characters',
+  JWT_SECRET: 'x'.repeat(32),
 };
 
 describe('loadEnv', () => {
@@ -11,7 +11,7 @@ describe('loadEnv', () => {
       NODE_ENV: 'development',
       PORT: 3000,
       DATABASE_URL: 'postgresql://postgres:postgres@localhost:5432/simple_calendar',
-      JWT_SECRET: 'a-test-secret-of-at-least-32-characters',
+      JWT_SECRET: 'x'.repeat(32),
       JWT_EXPIRES_IN_HOURS: 8,
     });
   });
