@@ -61,8 +61,10 @@ describe('POST /auth/login', () => {
     expect(wrongPassword.body).toEqual(unknownEmail.body);
   });
 
-  it('answers 400 with a detail per missing field or field of the wrong type', async () => {
-    const response = await request(app).post('/auth/login').send({ email: 42 });
+  it('answers 400 with a detail per missing or wrong-typed field, without echoing the submitted values', async () => {
+    const response = await request(app)
+      .post('/auth/login')
+      .send({ email: ['leaked-email'] });
 
     expect(response.status).toBe(StatusCodes.BAD_REQUEST);
     expect(response.body).toEqual({
@@ -75,6 +77,7 @@ describe('POST /auth/login', () => {
         ],
       },
     });
+    expect(response.text).not.toContain('leaked-email');
   });
 
   it('answers 400 for a malformed email, without echoing the submitted values', async () => {
