@@ -1,3 +1,4 @@
+import { createEmail } from '#modules/identity/domain/professional/email.js';
 import { EmailAlreadyRegisteredError } from '#modules/identity/domain/professional/errors/email-already-registered-error.js';
 import { aProfessional } from '#modules/identity/domain/professional/professional.mother.js';
 import { inMemoryPasswordHasherBuilder } from '#modules/identity/infrastructure/crypto/password-hasher/in-memory-password-hasher/in-memory-password-hasher.fake.js';
@@ -35,6 +36,21 @@ describe('RegisterProfessional', () => {
     });
 
     expect(result).toEqual({ id: ID });
+  });
+
+  it('saves the professional', async () => {
+    const { registerProfessional, professionalRepository } = setUp({
+      idGenerator: fixedIdGenerator(ID),
+    });
+
+    await registerProfessional({
+      name: 'Ada Lovelace',
+      email: 'owner@example.com',
+      password: PASSWORD,
+    });
+
+    const saved = await professionalRepository.findByEmail(createEmail('owner@example.com'));
+    expect(saved).toMatchObject({ id: ID, email: 'owner@example.com', name: 'Ada Lovelace' });
   });
 
   it('rejects invalid input with a ValidationError', async () => {
