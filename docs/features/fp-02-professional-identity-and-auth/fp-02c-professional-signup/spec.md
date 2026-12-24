@@ -223,10 +223,10 @@ Each criterion names the seam its tests go through (ADR-016). The removed seed, 
   - valid input returns `{ id }` with the generated id;
   - invalid input throws a `ValidationError`; its fields are not inspected here.
 
-  The test checks input → output only. That the registration is saved is not verified until the pending decision on test levels (`tech-stack.md` §6) settles where a command's state change is checked.
+  The test checks input → output only. Where to verify that the registration is saved was left open here and settled by ADR-024: this same spec also reads the saved professional back through the port.
 
 - [x] **AC-5 (`POST /auth/signup` integration):** through the `test-support/` helper over real PostgreSQL:
-  - `201 { id }`, checked by status and response shape only. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, pending decision on test levels): normalization is covered by AC-2, and persistence waits for that decision (AC-4);
+  - `201 { id }`, checked by status and response shape only. The test checks the endpoint's contract only and does not read back what was stored (`tech-stack.md` §6, Test levels; ADR-024): normalization is covered by AC-2, and persistence by the command's spec (AC-4);
   - `400` for invalid values (Edge Case 2), wrong types and a missing body: `error.status` expected through `StatusCodes.BAD_REQUEST`, `error.message` by shape (it is the `ValidationError`'s), and `error.details` checked by the fields that failed, not by their messages;
   - `400` for a 129-character password;
   - no submitted value appears anywhere in a `400` response.
