@@ -122,4 +122,4 @@ apps/backend/src/modules/identity/
 
 **Open decision — expired tokens over HTTP:** AC-3 asks for an expired token through HTTP, which needs `...overrides` in `composeTestApp` to replace the `Clock` (ADR-023). `fp-02e` left them out because none of its tests uses them. The alternative is to test expiry only in the `jose` adapter (AC-1), and any invalid token through HTTP.
 
-There is no manual local check (ADR-020). Whether signup → login → `GET /auth/me` also gets a chained flow test is settled by the pending decision on test levels (`tech-stack.md` §6), debated after `fp-02e`.
+There is no manual local check (ADR-020). Signup → login → `GET /auth/me` gets no flow test of its own for now (ADR-024): the `200` of AC-3 already goes through the three endpoints. How HTTP tests prepare their state is a pending decision (`tech-stack.md` §6), to debate before `fp-03`; until then AC-3 stays as it is.
