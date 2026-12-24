@@ -1,6 +1,6 @@
 # ADR-024: Test levels — a level exists only if it catches what the others cannot
 
-- **Status:** Accepted (2026-12-24). Amends ADR-020 (`tech-stack.md` §7): one automated test starts the server.
+- **Status:** Accepted (2026-12-24). Amends ADR-020 (`tech-stack.md` §7): flows that chain endpoints get no tests of their own for now.
 - **Rules:** [`tech-stack.md` §6, Testing Strategy](../constitution/tech-stack.md#6-testing-strategy-tdd)
 
 ## Context
@@ -32,16 +32,15 @@ Project facts:
 
    The port's contract, shared with the PostgreSQL adapter, guarantees that what goes in through `save` comes out through `findByEmail` there too. What a collaborator produces, such as the password hash, is left to its own tests.
 
-2. **There are four levels, and each one catches something the others cannot:**
+2. **There are three levels, and each one catches something the others cannot:**
 
-   | Level    | What only it catches                                                                               |
-   | :------- | :------------------------------------------------------------------------------------------------- |
-   | Unit     | Every rule and edge case of the domain, the use cases and the adapters that need no service        |
-   | Adapter  | SQL that does not do what its port promises                                                        |
-   | HTTP     | One endpoint's request, response and error mapping, over the real module                           |
-   | Start-up | A server that does not start (configuration, compiled imports, wiring in `server.ts`) or shut down |
+   | Level   | What only it catches                                                                        |
+   | :------ | :------------------------------------------------------------------------------------------ |
+   | Unit    | Every rule and edge case of the domain, the use cases and the adapters that need no service |
+   | Adapter | SQL that does not do what its port promises                                                 |
+   | HTTP    | One endpoint's request, response and error mapping, over the real module                    |
 
-3. **One start-up test, and only one** (`http-server/server.test.ts`). It compiles the backend, starts `dist/http-server/server.js` as a process, expects `200` from `GET /health` and stops it with `SIGTERM`, expecting exit code `0`. `server.ts` imports every module, so a broken compiled import fails without calling any of their endpoints. The test knows nothing about the domain and does not grow with features.
+3. **No test starts the server, and that gap is accepted.** CI type-checks and compiles `server.ts`, but never runs it.
 
 4. **No separate flow tests for now.** HTTP tests keep preparing their state through earlier endpoints, so the `GET /auth/me` test that `fp-02f` brings goes through signup and login. This is provisional: how HTTP tests prepare their state has its own pending decision in `tech-stack.md` §6, which may reopen this point.
 
@@ -60,9 +59,8 @@ Project facts:
 ### End-to-end
 
 - **Separate flow tests over the test app** (signup → login → `GET /auth/me`): the flow reads in one place, but it would repeat the `GET /auth/me` test of `fp-02f` and catch nothing new. **Rejected for now** (decision 4).
-- **No test above HTTP:** nothing to maintain, but nobody checks that the server starts, now that there are no manual checks (ADR-020). **Rejected.**
-- **A start-up test that signs up and logs in:** the first proposal. Those are features with tests of their own; the start-up test would write to the database and break when they change. **Rejected** for `GET /health`, which belongs to no module and already pings PostgreSQL.
-- **A start-up test through `GET /health`.** **Chosen.** It automates what `fp-02b` checked by hand.
+- **One start-up test:** compile the backend, start `dist/http-server/server.js`, expect `200` from `GET /health` and stop it with `SIGTERM`. It was built in this pull request, and it failed as expected with a compiled import and the shutdown broken on purpose. In review the user judged that it adds no value. Nothing is deployed yet, so a server that does not start affects nobody. **Rejected.**
+- **No test above HTTP.** **Chosen.**
 
 ### Organization
 
@@ -72,10 +70,10 @@ Project facts:
 
 ## Consequences
 
-- `register-professional.spec.ts` gains the test of decision 1, and `http-server/server.test.ts` is added. Production code does not change.
-- The start-up test compiles the backend itself, so it never tests an old `dist/`. CI compiles twice, for about one more second.
+- `register-professional.spec.ts` gains the test of decision 1. Production code does not change.
+- A server that does not start or shut down is noticed only when someone runs it.
 - That the token answered by login belongs to whoever logged in is still proven only by the chained test of `fp-02f`: `fixedTokenService` ignores the id it receives. The debate on state preparation must keep this covered.
-- Browser end-to-end tests are left to a pending decision for the `fp-07` spec. They would start the real API, so they may replace the start-up test.
+- Browser end-to-end tests are left to a pending decision for the `fp-07` spec. They would be the first tests to start the real server.
 
 ## Sources
 
@@ -85,5 +83,5 @@ Project facts:
   - [chapter 11](https://abseil.io/resources/swe-book/html/ch11.html): size (the resources a test needs) and scope (the code it verifies) are separate dimensions, which here are the suffix and the level;
   - [chapter 12](https://abseil.io/resources/swe-book/html/ch12.html): test state, not interactions; `createUser` is checked with `getUser`;
   - [chapter 14](https://abseil.io/resources/swe-book/html/ch14.html): "multiple smaller pairwise integration tests that represent the overall scenario" rather than one enormous test.
-- James Shore, ["Testing Without Mocks: A Pattern Language"](https://www.jamesshore.com/v2/projects/nullables/testing-without-mocks): overlapping tests create "a strong linked chain of tests"; "one or two end-to-end tests that make sure your code starts up and runs a common workflow", which are not there to catch errors. The start-up test follows the first half and leaves the workflow out.
+- James Shore, ["Testing Without Mocks: A Pattern Language"](https://www.jamesshore.com/v2/projects/nullables/testing-without-mocks): overlapping tests create "a strong linked chain of tests"; "one or two end-to-end tests that make sure your code starts up and runs a common workflow", which are not there to catch errors. Not followed here (decision 3).
 - Ham Vocke, ["The Practical Test Pyramid"](https://martinfowler.com/articles/practical-test-pyramid.html): "it's totally okay to come up with other names for your test layers, as long as you keep it consistent."
